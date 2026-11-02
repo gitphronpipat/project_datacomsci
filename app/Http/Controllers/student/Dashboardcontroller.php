@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Http\Controllers\student;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class Dashboardcontroller extends Controller
+{
+    /**
+     * แสดงหน้าหลัก Dashboard สำหรับนักศึกษา (Student)
+     * ดึงข้อมูลโครงงาน สมาชิก อาจารย์ที่ปรึกษา และที่อยู่ไฟล์เอกสารสำหรับพรีวิว
+     */
+    public function index(Request $request)
+    {
+        $studentId = session('student_id');
+        $project = null;
+        $members = [];
+        $docRecord = null;
+        $docFileUrl = null;
+        $hasDocFile = false;
+
+        // 1. ค้นหาข้อมูลโครงงานที่นักศึกษาคนนี้สังกัด
+        if ($studentId) {
+            $member = DB::table('project_members')->where('student_id', $studentId)->first();
+            if ($member) {
+                $project = DB::table('projects')
+                    ->leftJoin('admins as adv_pres', 'projects.advisor_president_id', '=', 'adv_pres.id')
+                    ->leftJoin('admins as adv_com1', 'projects.advisor_committee_1_id', '=', 'adv_com1.id')
+                    ->leftJoin('admins as adv_com2', 'projects.advisor_committee_2_id', '=', 'adv_com2.id')
+                    ->select(
+                        'projects.*',
+                        'adv_pres.name as advisor_president_name',
+                        'adv_com1.name as advisor_committee_1_name',
+                        'adv_com2.name as advisor_committee_2_name'
+                    )
+                    ->where('projects.id', $member->project_id)
+                    ->first();
+            }
+        }
+
+        // 2. ถ้าพบโครงงาน ให้ดึงรายชื่อเพื่อนร่วมกลุ่ม และตรวจสอบไฟล์เอกสาร DOCX
+        if ($project) {
+            // ดึงรายชื่อสมาชิกในกลุ่ม
+            $members = DB::table('project_members')
+                ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                ->where('project_members.project_id', $project->id)
+                ->select('student.student_id', 'student.name', 'student.profile_picture')
+                ->get();
+
+            // ดึงสถานะเอกสารจากตาราง documents
+            $docRecord = DB::table('documents')->where('project_id', $project->id)->first();
+
+            // คำนวณหา Path ไฟล์ .docx ของกลุ่มโครงงาน
+            $type = ($project->type === 'coop') ? 'coop' : 'project';
+            $rawYear = (int)($project->project_year ?? 0);
+            $year = ($rawYear >= 2500) ? (string)$rawYear : (string)(date('Y') + 543);
+
+            $memberStudentIds = $members->pluck('student_id')->toArray();
+            $last3Digits = [];
+            foreach ($memberStudentIds as $sid) {
+                $trimmed = trim($sid);
+                $last3Digits[] = strlen($trimmed) >= 3 ? substr($trimmed, -3) : $trimmed;
+            }
+            $groupFolder = !empty($last3Digits) ? implode('_', $last3Digits) : 'group_' . $project->id;
+
+            $rawTitle = !empty(trim($project->title_th ?? '')) 
+                ? trim($project->title_th) 
+                : (!empty(trim($project->title_en ?? '')) ? trim($project->title_en) : 'โครงงาน_' . $project->id);
+            $cleanTitle = preg_replace('/[\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
+            $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle)) ?: 'project_' . $project->id;
+
+            $relativeFilePath = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.docx";
+            $fullFilePath = public_path($relativeFilePath);
+
+            // ตรวจสอบว่ามีไฟล์บนดิสก์จริงหรือไม่
+            if (file_exists($fullFilePath)) {
+                $docFileUrl = asset($relativeFilePath);
+                $hasDocFile = true;
+            }
+        }
+
+        // ส่งข้อมูลให้ student.index เพื่อให้ครอบ Navbar และ Menu ตามธีมของระบบ
+        return view('student.index', [
+            'content'        => 'student.page_dashboard',
+            'active_menu'    => 'dashboard',
+            'project'        => $project,
+            'members'        => $members,
+            'docRecord'      => $docRecord,
+            'docFileUrl'     => $docFileUrl,
+            'pdfPreviewUrl'  => url('/student/preview-pdf'),
+            'hasDocFile'     => $hasDocFile,
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ฟังก์ชัน previewPdf: แปลงไฟล์ .docx เป็น PDF แบบ Real-time ผ่าน Collabora
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: รับ Request จาก iframe ในหน้า Dashboard นักศึกษา
+    | • การทำงาน: ค้นหาไฟล์ .docx ของกลุ่ม ส่งแปลงผ่าน Collabora /cool/convert-to/pdf ใน RAM
+    |             และส่งข้อมูล PDF กลับไปแสดงผลทันที ไม่เซฟลง Hard Disk ให้เปลืองพื้นที่
+    | • ส่งต่อ: เบราว์เซอร์รับข้อมูลไปแสดงผลเป็นหน้ากระดาษ A4 เสมือนจริง 100%
+    */
+    public function previewPdf(Request $request)
+    {
+        $studentId = session('student_id') ?? $request->query('student_id');
+        if (!$studentId) {
+            abort(403, 'กรุณาเข้าสู่ระบบก่อนดูเอกสาร');
+        }
+
+        // ค้นหาโครงงานของนักศึกษา
+        $member = DB::table('project_members')->where('student_id', $studentId)->first();
+        if (!$member) {
+            abort(404, 'ไม่พบข้อมูลโครงงาน');
+        }
+
+        $project = DB::table('projects')->where('id', $member->project_id)->first();
+        if (!$project) {
+            abort(404, 'ไม่พบข้อมูลโครงงาน');
+        }
+
+        // คำนวณหาที่อยู่ไฟล์ .docx ตามโครงสร้างของกลุ่ม
+        $type = ($project->type === 'coop') ? 'coop' : 'project';
+        $rawYear = (int)($project->project_year ?? 0);
+        $year = ($rawYear >= 2500) ? (string)$rawYear : (string)(date('Y') + 543);
+
+        $memberIds = DB::table('project_members')
+            ->where('project_id', $project->id)
+            ->pluck('student_id')
+            ->toArray();
+
+        $last3Digits = [];
+        foreach ($memberIds as $sid) {
+            $trimmed = trim($sid);
+            $last3Digits[] = strlen($trimmed) >= 3 ? substr($trimmed, -3) : $trimmed;
+        }
+        $groupFolder = !empty($last3Digits) ? implode('_', $last3Digits) : 'group_' . $project->id;
+
+        $rawTitle = !empty(trim($project->title_th ?? '')) 
+            ? trim($project->title_th) 
+            : (!empty(trim($project->title_en ?? '')) ? trim($project->title_en) : 'โครงงาน_' . $project->id);
+        $cleanTitle = preg_replace('/[\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
+        $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle)) ?: 'project_' . $project->id;
+
+        $relativeFilePath = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.docx";
+        $fullFilePath = public_path($relativeFilePath);
+
+        if (!file_exists($fullFilePath)) {
+            abort(404, 'ยังไม่มีไฟล์เอกสารสำหรับแสดงตัวอย่าง');
+        }
+
+        // ส่งไฟล์ .docx ไปแปลงเป็น PDF ผ่าน Collabora Online Engine ในหน่วยความจำ (RAM)
+        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
+        try {
+            $response = Http::timeout(20)
+                ->attach('data', file_get_contents($fullFilePath), basename($fullFilePath))
+                ->post("{$collaboraUrl}/cool/convert-to/pdf");
+
+            if ($response->successful()) {
+                $pdfData = $response->body();
+                // นับจำนวนหน้าทั้งหมดจากโครงสร้าง PDF
+                $pageCount = preg_match_all('/\/Type\s*\/Page[^s]/', $pdfData, $matches);
+                $totalPages = $pageCount > 0 ? $pageCount : 1;
+
+                return response($pdfData, 200, [
+                    'Content-Type'                  => 'application/pdf',
+                    'Content-Disposition'           => 'inline; filename="' . rawurlencode($cleanTitle) . '.pdf"',
+                    'Cache-Control'                 => 'no-cache, private',
+                    'X-Total-Pages'                 => (string)$totalPages,
+                    'Access-Control-Expose-Headers' => 'X-Total-Pages',
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error('Collabora PDF conversion error: ' . $e->getMessage());
+        }
+
+        abort(500, 'ไม่สามารถแปลงไฟล์เอกสารเป็น PDF ได้ในขณะนี้');
+    }
+}

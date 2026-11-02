@@ -45,21 +45,17 @@
                         <div class="row justify-content-center">
                             <div class="col-12 col-lg-10">
 
-                                <!-- คำแนะนำโครงสร้างไฟล์ -->
-                                <div class="card bg-light border-0 rounded-3">
-                                    <div class="card-body p-3 p-md-4 small text-muted">
-                                        <div class="fw-bold text-dark mb-2"><i
-                                                class="fas fa-info-circle text-info me-1"></i>รูปแบบและข้อกำหนดของไฟล์
-                                            CSV:</div>
-                                        <ul class="mb-0 ps-3">
-                                            <li>รองรับทั้ง <strong>วิชา 10300498 (โครงงาน)</strong> และ <strong>วิชา วท
-                                                    497 (สหกิจศึกษา)</strong> รวมกันได้ในไฟล์เดียว</li>
-                                            <li>หัวตารางจะถูกตรวจจับอัตโนมัติ: ลำดับ, รหัสนักศึกษา, ชื่อ-สกุล,
-                                                ชื่อโครงงาน, ประธาน, กรรมการ</li>
-                                            <li><strong>นักศึกษาที่ยังไม่มีกลุ่มโครงงาน</strong>
-                                                ระบบจะแยกออกมาให้อัตโนมัติ เพื่อไม่ให้ไปปนกับกลุ่มอื่น</li>
-                                            <li><strong>อาจารย์ที่ปรึกษา</strong> ระบบจะค้นหาและจับคู่ ID
-                                                อาจารย์ในระบบให้โดยอัตโนมัติ</li>
+                                <!-- คำแนะนำโครงสร้างไฟล์ (Info Box แยกสไตล์เฉพาะ ไม่ผูกกับคลาสกลาง) -->
+                                <div class="card rounded-3 border-0" style="background-color: #f0f7ff; border: 1px solid #dbeafe !important;">
+                                    <div class="card-body p-3 p-md-4 small" style="color: #374151; font-size: 13.5px; line-height: 1.6;">
+                                        <div class="fw-bold mb-2" style="color: #1e3a8a; font-size: 14px;">
+                                            <i class="fas fa-info-circle me-1" style="color: #2563eb;"></i>รูปแบบและข้อกำหนดของไฟล์ CSV:
+                                        </div>
+                                        <ul class="mb-0 ps-3" style="color: #374151;">
+                                            <li>รองรับทั้ง <strong style="color: #0f172a;">วิชา 10300498 (โครงงาน)</strong> และ <strong style="color: #0f172a;">วิชา วท 497 (สหกิจศึกษา)</strong> รวมกันได้ในไฟล์เดียว</li>
+                                            <li>หัวตารางจะถูกตรวจจับอัตโนมัติ: ลำดับ, รหัสนักศึกษา, ชื่อ-สกุล, ชื่อโครงงาน, ประธาน, กรรมการ</li>
+                                            <li><strong style="color: #0f172a;">นักศึกษาที่ยังไม่มีกลุ่มโครงงาน</strong> ระบบจะแยกออกมาให้อัตโนมัติ เพื่อไม่ให้ไปปนกับกลุ่มอื่น</li>
+                                            <li><strong style="color: #0f172a;">อาจารย์ที่ปรึกษา</strong> ระบบจะค้นหาและจับคู่ ID อาจารย์ในระบบให้โดยอัตโนมัติ</li>
                                         </ul>
                                     </div>
                                 </div>
@@ -125,65 +121,90 @@
                      ----------------------------------------------------- -->
                 <div id="stepPreviewBox" class="d-none">
 
-                    <!-- สรุปตัวเลขสถิติภาพรวม (Summary Stats Cards) -->
+                    <!-- สรุปตัวเลขสถิติภาพรวม (Summary Stats Cards) สไตล์ Minimal คลีนสากล -->
                     <div class="row g-3 mb-4">
+                        <!-- 1. จำนวนนักศึกษาทั้งหมด -->
                         <div class="col-12 col-sm-6 col-xl-3">
-                            <div class="card border-0 shadow-sm rounded-3 border-start border-primary border-4 h-100"
-                                style="border: 1px solid #e2e8f0 !important;">
+                            <div class="card stat-card-clean h-100">
                                 <div class="card-body p-3">
-                                    <div class="text-muted small fw-semibold">จำนวนนักศึกษาทั้งหมด</div>
-                                    <div class="fs-4 fw-bold text-primary" id="statTotalStudents">0 คน</div>
-                                    <div class="small text-muted mb-2" id="statStudentsDetail">มีกลุ่ม 0 / ไม่มีกลุ่ม 0
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="stat-card-title">จำนวนนักศึกษาทั้งหมด</span>
+                                        <div class="stat-icon-box stat-icon-blue">
+                                            <i class="fas fa-users"></i>
+                                        </div>
                                     </div>
-                                    <div class="pt-2 border-top border-light d-flex flex-wrap align-items-center gap-1"
-                                        id="statStudentBatches">
+                                    <div class="stat-metric-value" id="statTotalStudents">0 คน</div>
+                                    <div class="stat-metric-subtext" id="statStudentsDetail">มีกลุ่ม 0 / ไม่มีกลุ่ม 0</div>
+                                    <div class="stat-footer-bar" id="statStudentBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้า (เช่น รหัส 66, 65) จะแสดงที่นี่ -->
                                     </div>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- 2. กลุ่มโครงงานทั้งหมด -->
                         <div class="col-12 col-sm-6 col-xl-3">
-                            <div class="card border-0 shadow-sm rounded-3 border-start border-success border-4 h-100"
-                                style="border: 1px solid #e2e8f0 !important;">
+                            <div class="card stat-card-clean h-100">
                                 <div class="card-body p-3">
-                                    <div class="text-muted small fw-semibold">กลุ่มโครงงานทั้งหมด</div>
-                                    <div class="fs-4 fw-bold text-success" id="statTotalProjects">0 กลุ่ม</div>
-                                    <div class="small text-muted mb-2" id="statProjectsDetail">โครงงาน 0 / สหกิจ 0</div>
-                                    <div class="pt-2 border-top border-light" id="statProjectBatches">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="stat-card-title">กลุ่มโครงงานทั้งหมด</span>
+                                        <div class="stat-icon-box stat-icon-emerald">
+                                            <i class="fas fa-project-diagram"></i>
+                                        </div>
+                                    </div>
+                                    <div class="stat-metric-value" id="statTotalProjects">0 กลุ่ม</div>
+                                    <div class="stat-metric-subtext" id="statProjectsDetail">โครงงาน 0 / สหกิจ 0</div>
+                                    <div class="stat-footer-bar d-block" id="statProjectBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้าของโครงงานและสหกิจจะแสดงที่นี่ -->
                                     </div>
                                 </div>
                             </div>
                         </div>
+
+                        <!-- 3. ยังไม่มีกลุ่มโครงงาน -->
                         <div class="col-12 col-sm-6 col-xl-3">
-                            <div class="card border-0 shadow-sm rounded-3 border-start border-warning border-4 h-100"
-                                style="border: 1px solid #e2e8f0 !important;">
+                            <div class="card stat-card-clean h-100">
                                 <div class="card-body p-3">
-                                    <div class="text-muted small fw-semibold">ยังไม่มีกลุ่มโครงงาน</div>
-                                    <div class="fs-4 fw-bold text-warning" id="statNoProjectStudents">0 คน</div>
-                                    <div class="small text-muted mb-2">แยกไว้สำหรับจัดกลุ่มภายหลัง</div>
-                                    <div class="pt-2 border-top border-light d-flex flex-wrap align-items-center gap-1"
-                                        id="statNoProjectBatches">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="stat-card-title">ยังไม่มีกลุ่มโครงงาน</span>
+                                        <div class="stat-icon-box stat-icon-amber">
+                                            <i class="fas fa-user-clock"></i>
+                                        </div>
+                                    </div>
+                                    <div class="stat-metric-value" id="statNoProjectStudents">0 คน</div>
+                                    <div class="stat-metric-subtext">จะไม่ถูกนำเข้า (ไม่มีกลุ่มโครงงาน)</div>
+                                    <div class="stat-footer-bar" id="statNoProjectBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้าของคนที่ยังไม่มีโครงงานจะแสดงที่นี่ -->
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="col-12 col-sm-6 col-xl-3">
-                            <div class="card border-0 shadow-sm rounded-3 border-start border-info border-4 h-100"
-                                style="border: 1px solid #e2e8f0 !important;">
-                                <div class="card-body p-3">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="text-muted small fw-semibold">ปีที่ทำโครงงาน</span>
 
+                        <!-- 4. ปีที่ทำโครงงาน / ตรวจสอบประวัติตกค้าง -->
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="card stat-card-clean h-100">
+                                <div class="card-body p-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="stat-card-title">ปีที่ทำโครงงาน</span>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-0.5 rounded-pill d-none" id="badgeDuplicateHistoryCount" style="font-size: 0.72rem;">
+                                                <i class="fas fa-history me-1"></i>เคยทำ 0 คน
+                                            </span>
+                                            <div class="stat-icon-box stat-icon-sky">
+                                                <i class="fas fa-calendar-alt"></i>
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="fs-4 fw-bold text-info" id="previewProjectYearDisplay">-</div>
-                                    <small class="text-muted">ปีการศึกษาที่ตรวจพบจากไฟล์</small>
+                                    <div class="stat-metric-value" id="previewProjectYearDisplay">-</div>
+                                    <div class="stat-metric-subtext">ปีการศึกษาที่ตรวจพบจากไฟล์</div>
                                     <input type="hidden" id="previewProjectYearInput">
+                                    <div class="stat-footer-bar d-block" id="statDuplicateHistoryContainer">
+                                        <!-- รายการนักศึกษาที่เคยทำโครงงานปีก่อนหน้าจะแสดงที่นี่ -->
+                                        <span class="text-muted small"><i class="fas fa-check-circle text-success me-1"></i>ไม่พบประวัติตกค้างปีก่อนหน้า</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        
                     </div>
 
                     <style>
@@ -215,6 +236,53 @@
                             border-bottom: 3px solid #1a56db !important;
                             background: transparent !important;
                             box-shadow: none !important;
+                        }
+
+                        /* ==============================================================
+                           ปรับแต่งขนาดฟอนต์และระยะห่างของตาราง Live Preview
+                           ให้เท่ากับตารางในหน้าข้อมูลโครงงาน (รูปที่ 2: 13px, font-weight: 600)
+                           ============================================================== */
+                        #stepPreviewBox table tbody td,
+                        #stepPreviewBox table thead th {
+                            padding: 10px 12px !important;
+                            vertical-align: middle !important;
+                            font-family: inherit !important;
+                            color: #505050 !important;
+                            font-size: 13px !important;
+                            font-weight: 600 !important;
+                            line-height: 1.45;
+                        }
+
+                        #stepPreviewBox table thead th {
+                            white-space: nowrap;
+                        }
+
+                        #stepPreviewBox table .project-title-th {
+                            font-size: 13px !important;
+                            font-weight: 600 !important;
+                            color: #212529 !important;
+                            line-height: 1.4 !important;
+                            word-break: break-word !important;
+                        }
+
+                        #stepPreviewBox table .project-title-en {
+                            font-size: 12.8px !important;
+                            font-weight: 600 !important;
+                            color: #64748b !important;
+                            line-height: 1.35 !important;
+                            word-break: break-word !important;
+                            font-style: normal !important;
+                            margin-top: 4px;
+                        }
+
+                        #stepPreviewBox table tbody td .badge {
+                            font-size: 0.75rem !important;
+                            font-weight: 500;
+                        }
+
+                        #stepPreviewBox table tbody td .btn-sm {
+                            padding: 0.25rem 0.5rem;
+                            font-size: 12px;
                         }
 
                         /* ไฮไลต์แถวที่พบข้อมูลผิดปกติ (สีแดงพาสเทลอ่อนๆ สบายตา) */
@@ -256,7 +324,7 @@
                             <button type="button" class="preview-tab-btn" id="btnPreviewTabAnomalies"
                                 onclick="switchPreviewSubTab('anomalies')">
                                 <i class="fas fa-exclamation-circle me-2 text-danger"></i>ข้อมูลพบข้อผิดปกติ (<span
-                                    id="tabCountAnomalies" class="fw-bold">0</span>)
+                                    id="tabCountAnomalies">0</span>)
                             </button>
                         </div>
 
@@ -367,12 +435,10 @@
                             <!-- แท็บย่อย 3: ตารางนักศึกษาที่ยังไม่มีโครงงาน -->
                             <div id="subTabPaneNoProject" class="d-none">
                                 <div class="alert alert-warning border-0 d-flex align-items-center gap-3 mb-3">
-                                    <i class="fas fa-info-circle fa-2x text-warning"></i>
+                                    <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
                                     <div>
-                                        <div class="fw-bold">นักศึกษากลุ่มนี้จะถูกสร้างบัญชีเข้าสู่ระบบตามปกติ
-                                            แต่จะยังไม่มีโครงงาน</div>
-                                        <div class="small">ระบบจะตั้งค่า (ยังไม่มีโครงงาน) ให้อัตโนมัติ
-                                            เพื่อรอให้นักศึกษาหรืออาจารย์ไปจัดกลุ่มในภายหลัง</div>
+                                        <div class="fw-bold text-dark">นักศึกษากลุ่มนี้จะไม่ถูกสร้างบัญชีหรือบันทึกลงสู่ระบบ</div>
+                                        <div class="small text-secondary">เนื่องจากยังไม่มีการระบุกลุ่มโครงงานในไฟล์นำเข้า ระบบจึงแสดงรายชื่อไว้เพื่อแจ้งเตือนให้ทราบเท่านั้น (จะไม่ถูกบันทึกลงฐานข้อมูล) หากต้องการนำเข้าข้อมูลนักศึกษาเหล่านี้ กรุณาระบุกลุ่มโครงงานในไฟล์นำเข้าให้ครบถ้วนก่อน หรือเพิ่มรายบุคคลภายหลัง</div>
                                     </div>
                                 </div>
                                 <div class="table-responsive">
@@ -573,11 +639,8 @@
                                                     <span class="text-danger">*</span></label>
                                                 <select name="status_student" id="status_student"
                                                     class="custom-select-smooth" required>
-                                                    <option value="no_project"
-                                                        {{ old('status_student', 'no_project') == 'no_project' ? 'selected' : '' }}>
-                                                        ยังไม่มีโครงงาน (no_project)</option>
                                                     <option value="doing"
-                                                        {{ old('status_student') == 'doing' ? 'selected' : '' }}>
+                                                        {{ old('status_student', 'doing') == 'doing' ? 'selected' : '' }}>
                                                         กำลังทำโครงงาน (doing)</option>
                                                     <option value="passed"
                                                         {{ old('status_student') == 'passed' ? 'selected' : '' }}>
@@ -602,7 +665,7 @@
                                     </div>
 
                                     <!-- หมวดที่ 2: ข้อมูลกลุ่มและโครงงาน (Project & Group Association) -->
-                                    <div class="mb-4 {{ old('status_student', 'no_project') == 'no_project' ? 'd-none' : '' }}" id="sectionProjectGroup">
+                                    <div class="mb-4" id="sectionProjectGroup">
                                         <h5 class="fw-semibold text-primary border-bottom pb-2 mb-3">
                                             <i class="fas fa-project-diagram me-2"></i>ข้อมูลกลุ่มและโครงงาน
                                         </h5>
@@ -610,7 +673,7 @@
                                         <!-- ตัวเลือกรูปแบบการจัดกลุ่ม (2 Interactive Mode Cards) -->
                                         <div class="row g-2 mb-3">
                                             <div class="col-12 col-md-6">
-                                                <div class="card h-100 border p-3 rounded-3 project-mode-card shadow-sm {{ old('project_mode', 'join_existing') == 'join_existing' ? 'active-mode' : '' }}" id="cardModeJoin" style="cursor: pointer; border-color: {{ old('project_mode', 'join_existing') == 'join_existing' ? '#3b82f6 !important; background-color: #eff6ff;' : '#cbd5e1;' }} transition: all 0.2s ease;">
+                                                <div class="card h-100 border p-3 rounded-3 project-mode-card {{ old('project_mode', 'join_existing') == 'join_existing' ? 'active-mode' : '' }}" id="cardModeJoin" style="cursor: pointer; border-color: {{ old('project_mode', 'join_existing') == 'join_existing' ? '#3b82f6 !important; background-color: #eff6ff;' : '#cbd5e1;' }} transition: all 0.2s ease;">
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="radio" name="project_mode" id="modeJoin" value="join_existing" {{ old('project_mode', 'join_existing') == 'join_existing' ? 'checked' : '' }} style="cursor: pointer;">
                                                         <label class="form-check-label fw-bold text-dark d-block" for="modeJoin" style="cursor: pointer;">
@@ -622,7 +685,7 @@
                                             </div>
 
                                             <div class="col-12 col-md-6">
-                                                <div class="card h-100 border p-3 rounded-3 project-mode-card shadow-sm {{ old('project_mode') == 'create_new' ? 'active-mode' : '' }}" id="cardModeCreate" style="cursor: pointer; border-color: {{ old('project_mode') == 'create_new' ? '#3b82f6 !important; background-color: #eff6ff;' : '#cbd5e1;' }} transition: all 0.2s ease;">
+                                                <div class="card h-100 border p-3 rounded-3 project-mode-card {{ old('project_mode') == 'create_new' ? 'active-mode' : '' }}" id="cardModeCreate" style="cursor: pointer; border-color: {{ old('project_mode') == 'create_new' ? '#3b82f6 !important; background-color: #eff6ff;' : '#cbd5e1;' }} transition: all 0.2s ease;">
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="radio" name="project_mode" id="modeCreate" value="create_new" {{ old('project_mode') == 'create_new' ? 'checked' : '' }} style="cursor: pointer;">
                                                         <label class="form-check-label fw-bold text-dark d-block" for="modeCreate" style="cursor: pointer;">
@@ -678,8 +741,8 @@
                                                     <label for="existing_project_id" class="form-label fw-medium">
                                                         เลือกกลุ่มโครงงานที่ต้องการเพิ่มนักศึกษาเข้าไป <span class="text-danger">*</span>
                                                     </label>
-                                                    <select id="existing_project_id" name="existing_project_id" class="form-select">
-                                                        <option value="">-- กรุณาเลือกกลุ่มโครงงาน --</option>
+                                                    <select id="existing_project_id" name="existing_project_id" class="custom-select-smooth">
+                                                        <option value="">กรุณาเลือกกลุ่มโครงงาน</option>
                                                     </select>
                                                     <div id="selectedProjectInfo" class="mt-2 small text-muted d-none p-2 rounded bg-white border">
                                                         <!-- แสดงพรีวิวสมาชิกเดิม -->
@@ -690,7 +753,7 @@
 
                                         <!-- กล่องฟอร์มย่อยเมื่อเลือก "สร้างกลุ่มใหม่" -->
                                         <div id="boxCreateNew" class="p-3 p-md-4 rounded-3 border bg-light mb-3 d-none">
-                                            <h6 class="fw-bold text-success mb-3">
+                                            <h6 class="fw-bold text-primary mb-3">
                                                 <i class="fas fa-folder-plus me-1"></i> กำหนดข้อมูลกลุ่มโครงงานใหม่
                                             </h6>
                                             <div class="row g-3">
@@ -728,7 +791,7 @@
                                                 <div class="col-12 col-md-6 col-lg-3">
                                                     <label for="new_advisor_president_id" class="form-label fw-medium">อาจารย์ที่ปรึกษาประธาน</label>
                                                     <select id="new_advisor_president_id" name="new_advisor_president_id" class="custom-select-smooth">
-                                                        <option value="">-- ไม่ระบุ / ระบุภายหลัง --</option>
+                                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
                                                         @foreach($teachers->where('role', 'teacher') as $t)
                                                             <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
                                                         @endforeach
@@ -738,7 +801,7 @@
                                                 <div class="col-12 col-md-6 col-lg-3">
                                                     <label for="new_advisor_committee_1_id" class="form-label fw-medium">กรรมการ 1</label>
                                                     <select id="new_advisor_committee_1_id" name="new_advisor_committee_1_id" class="custom-select-smooth">
-                                                        <option value="">-- ไม่ระบุ / ระบุภายหลัง --</option>
+                                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
                                                         @foreach($teachers->where('role', 'teacher') as $t)
                                                             <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
                                                         @endforeach
@@ -748,7 +811,7 @@
                                                 <div class="col-12 col-md-6 col-lg-3">
                                                     <label for="new_advisor_committee_2_id" class="form-label fw-medium">กรรมการ 2</label>
                                                     <select id="new_advisor_committee_2_id" name="new_advisor_committee_2_id" class="custom-select-smooth">
-                                                        <option value="">-- ไม่ระบุ / ระบุภายหลัง --</option>
+                                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
                                                         @foreach($teachers->where('role', 'teacher') as $t)
                                                             <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
                                                         @endforeach
@@ -758,7 +821,7 @@
                                                 <div class="col-12 col-md-6 col-lg-3">
                                                     <label for="new_advisor_special" class="form-label fw-medium">อาจารย์ที่ปรึกษาพิเศษ</label>
                                                     <select id="new_advisor_special" name="new_advisor_special" class="custom-select-smooth">
-                                                        <option value="">-- ไม่ระบุ / ระบุภายหลัง --</option>
+                                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
                                                         <optgroup label="อาจารย์ในระบบ">
                                                             @foreach($teachers->where('role', 'teacher') as $t)
                                                                 <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
@@ -782,7 +845,7 @@
                                                     <input type="text" id="new_project_title_en" name="new_project_title_en" class="form-control" placeholder="เช่น Smart Inventory Management System" maxlength="255">
                                                 </div>
 
-                                                <div class="col-12 col-md-6 d-none" id="boxNewCompany">
+                                                <div class="col-12 d-none" id="boxNewCompany">
                                                     <label for="new_company_name" class="form-label fw-medium">ชื่อสถานประกอบการ / บริษัท (สหกิจศึกษา)</label>
                                                     <input type="text" id="new_company_name" name="new_company_name" class="form-control" placeholder="เช่น บริษัท เอไอ โซลูชั่น จำกัด" maxlength="255">
                                                 </div>
@@ -898,6 +961,6 @@
 
 <!-- เรียกใช้โมดูลกล่องค้นหาส่วนกลาง (SearchBox), โมดูลตรวจจับข้อผิดพลาด (StudentVerify), โมดูล Modal แก้ไขข้อมูล และสคริปต์ควบคุมหน้าจอ -->
 <script src="{{ asset('js/searchbox.js') }}?v={{ time() }}"></script>
-<script src="{{ asset('js/student/student_verify_add.js') }}?v={{ time() }}"></script>
-<script src="{{ asset('js/student/modal_edit_studentandproject.js') }}?v={{ time() }}"></script>
-<script src="{{ asset('js/student/page_preview_info_add_studentandproject.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/admin/student_verify_add.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/admin/modal_edit_studentandproject.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/admin/page_preview_info_add_studentandproject.js') }}?v={{ time() }}"></script>

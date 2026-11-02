@@ -358,11 +358,15 @@ $(document).ready(function () {
         });
 
         if (filtered.length === 0) {
-            $select.append('<option value="">-- ไม่พบกลุ่มโครงงานในปี พ.ศ. ' + selectedYear + ' สำหรับประเภทนี้ --</option>');
+            $select.append('<option value="">ไม่พบกลุ่มโครงงานในปี พ.ศ. ' + selectedYear + ' สำหรับประเภทนี้</option>');
+            if (window.initCustomSelectSmooth) {
+                $select.next('.custom-select-wrapper').remove();
+                window.initCustomSelectSmooth($select);
+            }
             return;
         }
 
-        $select.append('<option value="">-- กรุณาเลือกกลุ่มโครงงาน (' + filtered.length + ' กลุ่ม) --</option>');
+        $select.append('<option value="">กรุณาเลือกกลุ่มโครงงาน (' + filtered.length + ' กลุ่ม)</option>');
 
         filtered.forEach(function (p) {
             const titleTh = p.project_name_th || '';
@@ -378,6 +382,11 @@ $(document).ready(function () {
                 text: optText
             }));
         });
+
+        if (window.initCustomSelectSmooth) {
+            $select.next('.custom-select-wrapper').remove();
+            window.initCustomSelectSmooth($select);
+        }
     }
 
     // เมื่อเปลี่ยนปีหรือเปลี่ยนประเภทวิชา ให้กรองรายชื่อกลุ่มโครงงานใหม่ทันที
@@ -478,7 +487,7 @@ function renderLivePreview(data) {
         const badgeClass = isMain 
             ? 'badge bg-primary-subtle text-primary border border-primary-subtle' 
             : 'badge bg-secondary-subtle text-secondary border border-secondary-subtle';
-        batchBadgesHtml += '<span class="' + badgeClass + ' font-monospace px-2 py-1" style="font-size: 0.72rem;">' +
+        batchBadgesHtml += '<span class="' + badgeClass + ' px-2 py-1" style="font-size: 0.72rem;">' +
             'รหัส ' + batch + ': ' + count + ' คน' +
             '</span>';
     });
@@ -518,7 +527,7 @@ function renderLivePreview(data) {
         if (batches.length === 0) return '<span class="text-muted small">-</span>';
         let html = '';
         batches.forEach(function (b) {
-            html += '<span class="badge bg-' + colorClass + '-subtle text-' + colorClass + ' border border-' + colorClass + '-subtle font-monospace px-1.5 py-0.5 me-1" style="font-size: 0.70rem;">' +
+            html += '<span class="badge bg-' + colorClass + '-subtle text-' + colorClass + ' border border-' + colorClass + '-subtle px-2 py-1 me-1" style="font-size: 0.70rem;">' +
                 'รหัส ' + b + ': ' + countsObj[b] + ' คน' +
                 '</span>';
         });
@@ -558,17 +567,61 @@ function renderLivePreview(data) {
     let noProjBadgesHtml = '';
     if (noProjBatches.length > 0) {
         noProjBatches.forEach(function (b) {
-            noProjBadgesHtml += '<span class="badge bg-warning-subtle text-black border border-warning-subtle font-monospace px-1.5 py-0.5 me-1" style="font-size: 0.72rem;">' +
+            noProjBadgesHtml += '<span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1 me-1" style="font-size: 0.72rem;">' +
                 'รหัส ' + b + ': ' + noProjBatchCounts[b] + ' คน' +
                 '</span>';
         });
     } else {
-        noProjBadgesHtml = '<span class="text-muted small">ไม่มีตกค้าง</span>';
+        noProjBadgesHtml = '<span class="text-muted small"><i class="fas fa-check-circle text-success me-1"></i>ไม่มีตกค้าง</span>';
     }
     $('#statNoProjectBatches').html(noProjBadgesHtml);
 
     $('#previewProjectYearInput').val(data.project_year);
     $('#previewProjectYearDisplay').text(data.project_year || '-');
+
+    // 2.3 จัดการแสดงผลประวัติการทำโครงงานปีก่อนหน้าของนักศึกษาในการ์ดใบที่ 4
+    const existingHistory = (data.existing_history && Array.isArray(data.existing_history)) ? data.existing_history : [];
+    const historyMap = {};
+    existingHistory.forEach(function (h) {
+        if (h.student_id) {
+            historyMap[String(h.student_id).trim()] = h;
+        }
+    });
+
+    const $historyContainer = $('#statDuplicateHistoryContainer');
+    const $historyBadgeCount = $('#badgeDuplicateHistoryCount');
+
+    if (existingHistory.length > 0) {
+        $historyBadgeCount.removeClass('d-none').html('<i class="fas fa-history me-1"></i>เคยทำ ' + existingHistory.length + ' คน');
+
+        let historyHtml = '<div class="d-flex flex-column gap-1 w-100" style="max-height: 110px; overflow-y: auto; padding-right: 2px;">';
+        existingHistory.forEach(function (h) {
+            const sid = h.student_id;
+            const sNickname = h.nickname ? ' (' + h.nickname + ')' : '';
+            const pastYearsStr = (h.past_years && h.past_years.length > 0) ? h.past_years.join(', ') : (h.latest_year || '');
+            const projTitles = (h.projects && h.projects.length > 0)
+                ? h.projects.map(p => (p.project_year ? '[' + p.project_year + '] ' : '') + (p.title_th || p.title_en || 'โครงงานเดิม')).join('\n')
+                : 'เคยทำโครงงานปี ' + pastYearsStr;
+
+            historyHtml += '<div class="d-flex align-items-center justify-content-between p-1.5 px-2 rounded-2" ' +
+                'style="font-size: 0.73rem; background-color: #f8fafc; border: 1px solid #f1f5f9; transition: background 0.15s ease;" ' +
+                'title="' + projTitles.replace(/"/g, '&quot;') + '">' +
+                '<div class="d-flex align-items-center gap-1 text-truncate me-1">' +
+                    '<i class="fas fa-user-clock" style="color: #0284c7;"></i>' +
+                    '<span class="fw-bold text-dark">' + sid + '</span>' +
+                    (sNickname ? '<span class="text-muted text-truncate" style="max-width: 65px;">' + sNickname + '</span>' : '') +
+                '</div>' +
+                '<span class="badge bg-info-subtle text-info border border-info-subtle text-nowrap" style="font-size: 0.68rem;">' +
+                    'เคยทำปี ' + pastYearsStr +
+                '</span>' +
+            '</div>';
+        });
+        historyHtml += '</div>';
+        $historyContainer.html(historyHtml);
+    } else {
+        $historyBadgeCount.addClass('d-none');
+        $historyContainer.html('<span class="text-muted small"><i class="fas fa-check-circle text-success me-1"></i>ไม่พบประวัติตกค้างปีก่อนหน้า</span>');
+    }
 
     // ปรับตัวเลข Badge บนแท็บ
     $('#tabCountProjects498').text(data.summary.project_498_count || 0);
@@ -616,76 +669,85 @@ function renderLivePreview(data) {
                 ? '<span class="badge bg-success-subtle text-success border px-2 py-1"><i class="fas fa-building me-1"></i>สหกิจ (497)</span>'
                 : '<span class="badge bg-primary-subtle text-primary border px-2 py-1"><i class="fas fa-project-diagram me-1"></i>โครงงาน (498)</span>';
 
-            // รายชื่อสมาชิกในกลุ่ม (ถ้าคนไหนไม่ใช่ 04101 ให้แสดง Badge สีแดงเตือนชัดเจน)
-            let membersList = '<ul class="list-unstyled mb-0">';
+            // รายชื่อสมาชิกในกลุ่ม (สไตล์คลีน ไร้กรอบ ไร้ไอคอน รหัสอยู่หน้าชื่อ ตามแบบรูปที่ 2)
+            let membersList = '<div class="d-flex flex-column gap-1">';
             if (p.members && p.members.length > 0) {
                 p.members.forEach(function (m) {
                     const memberIsCs = isComputerScienceMajor(m.student_id);
                     if (!memberIsCs) {
-                        membersList += '<li class="py-1 border-bottom border-light d-flex justify-content-between align-items-center bg-white px-2 rounded mb-1 border border-danger-subtle">' +
-                            '<span><i class="fas fa-user-graduate text-danger me-1"></i><strong class="text-danger">' + m.name + '</strong></span>' +
-                            '<span class="badge bg-danger text-white font-monospace" title="รหัสสาขาไม่ใช่ 04101"><i class="fas fa-exclamation-triangle me-1"></i>' + m.student_id + '</span>' +
-                            '</li>';
+                        membersList += '<div class="d-flex align-items-baseline gap-2 py-0.5">' +
+                            '<span class="badge bg-danger text-white" style="font-size: 12px;" title="รหัสสาขาไม่ใช่ 04101"><i class="fas fa-exclamation-triangle me-1"></i>' + m.student_id + '</span>' +
+                            '<span class="text-danger fw-semibold" style="font-size: 13px;">' + m.name + '</span>' +
+                            '</div>';
                     } else {
-                        membersList += '<li class="py-1 border-bottom border-light d-flex justify-content-between align-items-center">' +
-                            '<span><i class="fas fa-user-graduate text-secondary me-1"></i><strong>' + m.name + '</strong></span>' +
-                            '<span class="badge bg-light text-dark border font-monospace">' + m.student_id + '</span>' +
-                            '</li>';
+                        membersList += '<div class="d-flex align-items-baseline gap-2 py-0.5">' +
+                            '<span class="text-dark" style="font-size: 13px; font-weight: 500;">' + m.student_id + '</span>' +
+                            '<span class="text-dark fw-semibold" style="font-size: 13px;">' + m.name + '</span>' +
+                            '</div>';
                     }
                 });
+            } else {
+                membersList += '<span class="text-muted small">-</span>';
             }
-            membersList += '</ul>';
+            membersList += '</div>';
 
-            // รายชื่ออาจารย์ที่ปรึกษา/กรรมการ
-            let advisorsInfo = '<div><strong class="text-primary"><i class="fas fa-user-tie me-1"></i>ประธาน:</strong> ' + (p.advisor_president || '-') + '</div>';
+            // รายชื่ออาจารย์ที่ปรึกษา/กรรมการ (สไตล์คลีน ไร้ไอคอน หัวข้อเข้ม ชื่ออาจารย์จางลงเล็กน้อยเพื่อความชัดเจน)
+            let advisorsInfo = '<div class="d-flex flex-column gap-1" style="font-size: 13px; line-height: 1.45;">' +
+                '<div><span class="fw-semibold text-dark">ประธาน:</span> <span style="color: #475569; font-weight: 500;">' + (p.advisor_president || '-') + '</span></div>';
             if (p.advisor_committee_1) {
-                advisorsInfo += '<div><small class="text-muted"><strong>กรรมการ 1:</strong> ' + p.advisor_committee_1 + '</small></div>';
+                advisorsInfo += '<div><span class="fw-semibold text-dark">กรรมการ 1:</span> <span style="color: #475569; font-weight: 500;">' + p.advisor_committee_1 + '</span></div>';
             }
             if (p.advisor_committee_2) {
-                advisorsInfo += '<div><small class="text-muted"><strong>กรรมการ 2:</strong> ' + p.advisor_committee_2 + '</small></div>';
+                advisorsInfo += '<div><span class="fw-semibold text-dark">กรรมการ 2:</span> <span style="color: #475569; font-weight: 500;">' + p.advisor_committee_2 + '</span></div>';
             }
             if (p.special_advisors && Array.isArray(p.special_advisors) && p.special_advisors.length > 0) {
-                advisorsInfo += '<div class="mt-1 d-flex flex-column gap-1"><strong class="text-info small"><i class="fas fa-user-plus me-1"></i>ที่ปรึกษาพิเศษ:</strong>';
-                p.special_advisors.forEach(function (sa) {
-                    let badgeClass = 'bg-secondary-subtle text-secondary border';
-                    let roleLabel = 'บุคคลภายนอก';
-                    if (sa.role === 'teacher') {
-                        badgeClass = 'bg-primary-subtle text-primary border';
-                        roleLabel = 'อาจารย์';
-                    } else if (sa.role === 'officer') {
-                        badgeClass = 'bg-success-subtle text-success border';
-                        roleLabel = 'เจ้าหน้าที่';
-                    }
-                    advisorsInfo += '<div class="small d-flex align-items-center gap-1">' +
-                        '<span class="badge ' + badgeClass + ' px-1.5 py-0.5" style="font-size: 0.68rem;">' + roleLabel + '</span>' +
-                        '<span>' + (sa.name || '-') + '</span>' +
-                        '</div>';   
-                });
-                advisorsInfo += '</div>';
-            } else if (p.advisor_special) {
-                advisorsInfo += '<div><small class="text-info"><strong>พิเศษ:</strong> ' + p.advisor_special + '</small></div>';
+                if (p.special_advisors.length === 1) {
+                    const sa = p.special_advisors[0];
+                    const saName = (typeof sa === 'object' && sa !== null) ? (sa.name || '-') : String(sa || '-');
+                    advisorsInfo += '<div><span class="fw-semibold text-dark">ที่ปรึกษาพิเศษ:</span> <span style="color: #475569; font-weight: 500;">' + saName + '</span></div>';
+                } else {
+                    advisorsInfo += '<div><span class="fw-semibold text-dark">ที่ปรึกษาพิเศษ:</span></div>' +
+                        '<div class="d-flex flex-column gap-0.5 ps-2">';
+                    p.special_advisors.forEach(function (sa) {
+                        const saName = (typeof sa === 'object' && sa !== null) ? (sa.name || '-') : String(sa || '-');
+                        advisorsInfo += '<div><span style="color: #475569; font-weight: 500;">' + saName + '</span></div>';
+                    });
+                    advisorsInfo += '</div>';
+                }
+            } else if (p.advisor_special && p.advisor_special !== '-') {
+                advisorsInfo += '<div><span class="fw-semibold text-dark">ที่ปรึกษาพิเศษ:</span> <span style="color: #475569; font-weight: 500;">' + p.advisor_special + '</span></div>';
             }
+            advisorsInfo += '</div>';
+
             //หมายเหตุ
             const remarkTd = p.remark 
                 ? '<td><span class="small text-muted">' + p.remark + '</span></td>' 
                 : '<td class="text-center text-muted small">-</td>';
-            // ปุ่มแก้ไข ลบ
+
+            // ปุ่มแก้ไข ลบ (ไอคอนเดี่ยว สไตล์เดียวกับตารางหน้าจัดการโครงงาน)
             const actionBtns = '<div class="btn-group" role="group">' +
-                '<button type="button" class="btn btn-warning btn-sm" onclick="openEditProjectModal(' + idx + ')" title="แก้ไข">' +
+                '<button type="button" class="btn btn-warning btn-sm" onclick="openEditProjectModal(' + idx + ')" title="แก้ไขข้อมูลกลุ่มโครงงาน">' +
                     '<i class="fas fa-edit"></i>' +
                 '</button>' +
-                '<button type="button" class="btn btn-danger btn-sm" onclick="removeProject(' + idx + ')" title="ลบ">' +
+                '<button type="button" class="btn btn-danger btn-sm" onclick="removeProject(' + idx + ')" title="ลบข้อมูลกลุ่มโครงงาน">' +
                     '<i class="fas fa-trash-alt"></i>' +
                 '</button>' +
                 '</div>';
+
+            // รูปแบบชื่อโครงงาน (ภาษาไทย fw-semibold และภาษาอังกฤษ text-secondary ตัวตรง เป๊ะตามตารางรูปที่ 2)
+            const titleThHtml = '<div class="project-title-th fw-semibold text-dark">' + (p.title_th || '-') + '</div>';
+            const titleEnHtml = (p.title_en && p.title_en !== '-' && String(p.title_en).trim() !== '')
+                ? '<div class="project-title-en text-secondary">' + p.title_en + '</div>'
+                : '';
+            const projectTitleCell = '<td class="text-wrap" style="white-space: normal !important; min-width: 220px; max-width: 320px;">' + titleThHtml + titleEnHtml + '</td>';
+
             //สหกิจโปเจค
             if (isCoop) {
                 countCoop++;
                 htmlProjectsCoop += '<tr' + rowAnomalyClass + '>' +
                     '<td class="text-center">' + countCoop + '</td>' +
                     '<td class="text-center">' + typeBadge + anomalyAlertBadge + '</td>' +
-                    '<td><div class="fw-bold text-dark">' + (p.title_th || '-') + '</div>' +
-                        (p.title_en ? '<div class="text-muted small"><em>' + p.title_en + '</em></div>' : '') + '</td>' +
+                    projectTitleCell +
                     '<td>' + membersList + '</td>' +
                     '<td>' + advisorsInfo + '</td>' +
                     '<td class="text-center small text-muted">' + (p.company_name || '-') + '</td>' +
@@ -697,8 +759,7 @@ function renderLivePreview(data) {
                 htmlProjects498 += '<tr' + rowAnomalyClass + '>' +
                     '<td class="text-center">' + count498 + '</td>' +
                     '<td class="text-center">' + typeBadge + anomalyAlertBadge + '</td>' +
-                    '<td><div class="fw-bold text-dark">' + (p.title_th || '-') + '</div>' +
-                        (p.title_en ? '<div class="text-muted small"><em>' + p.title_en + '</em></div>' : '') + '</td>' +
+                    projectTitleCell +
                     '<td>' + membersList + '</td>' +
                     '<td>' + advisorsInfo + '</td>' +
                     remarkTd +
@@ -736,7 +797,7 @@ function renderLivePreview(data) {
                         ? '<span class="badge bg-success-subtle text-success px-2 py-1">ผ่านแล้ว</span>'
                         : (s.status_student === 'missing'
                             ? '<span class="badge bg-danger-subtle text-danger px-2 py-1">ขาดการติดต่อ</span>'
-                            : '<span class="badge bg-warning-subtle text-warning px-2 py-1">ยังไม่มีโครงงาน</span>')));
+                            : '<span class="badge px-2 py-1" style="background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-weight: 600;">ยังไม่มีโครงงาน</span>')));
 
             const existsBadge = s.exists_in_db
                 ? '<span class="badge bg-secondary text-white" title="มีในระบบแล้ว จะข้ามไป">มีอยู่ในระบบ</span>'
@@ -751,11 +812,11 @@ function renderLivePreview(data) {
                 : '<td class="text-center text-muted small">-</td>';
 
             const actionBtns = '<div class="btn-group" role="group">' +
-                '<button type="button" class="btn btn-warning btn-sm" onclick="openEditStudentModal(\'' + s.student_id + '\')" title="แก้ไข">' +
-                    'แก้ไข <i class="fas fa-edit"></i>' +
+                '<button type="button" class="btn btn-warning btn-sm" onclick="openEditStudentModal(\'' + s.student_id + '\')" title="แก้ไขข้อมูลนักศึกษา">' +
+                    '<i class="fas fa-edit"></i>' +
                 '</button>' +
-                '<button type="button" class="btn btn-danger btn-sm" onclick="removeStudent(\'' + s.student_id + '\')" title="ลบ">' +
-                    '<i class="fas fa-trash-alt"></i> ลบ' +
+                '<button type="button" class="btn btn-danger btn-sm" onclick="removeStudent(\'' + s.student_id + '\')" title="ลบข้อมูลนักศึกษา">' +
+                    '<i class="fas fa-trash-alt"></i>' +
                 '</button>' +
                 '</div>';
 
@@ -763,12 +824,18 @@ function renderLivePreview(data) {
                 ? '<td class="text-center fw-semibold text-primary">' + s.nickname + '</td>' 
                 : '<td class="text-center text-muted small">-</td>';
 
+            const pastHistory = historyMap[s.student_id];
+            const pastHistoryBadge = pastHistory
+                ? '<div class="mt-1"><span class="badge bg-info-subtle text-info border border-info-subtle px-1.5 py-0.5" style="font-size: 0.7rem;" title="เคยทำโครงงานปี ' + pastHistory.past_years.join(', ') + '"><i class="fas fa-history me-1"></i>เคยทำปี ' + pastHistory.past_years.join(', ') + '</span></div>'
+                : '';
+
             const studentIdTd = !isCs
                 ? '<td class="text-center">' +
-                    '<span class="badge bg-danger text-white border border-danger font-monospace px-2 py-1 fs-6">' + s.student_id + '</span>' +
+                    '<span class="badge bg-danger text-white border border-danger px-2 py-1" style="font-size: 12px;" title="รหัสสาขาไม่ใช่ 04101"><i class="fas fa-exclamation-triangle me-1"></i>' + s.student_id + '</span>' +
                     '<div class="text-danger small mt-1 fw-bold" style="font-size: 0.72rem;"><i class="fas fa-exclamation-circle me-1"></i>ไม่ใช่สาขา 04101</div>' +
+                    pastHistoryBadge +
                   '</td>'
-                : '<td class="text-center"><span class="badge bg-light text-dark border font-monospace px-2 py-1 fs-6">' + s.student_id + '</span></td>';
+                : '<td class="text-center"><span class="text-dark fw-semibold" style="font-size: 13px;">' + s.student_id + '</span>' + pastHistoryBadge + '</td>';
 
             htmlStudents += '<tr' + studentRowClass + '>' +
                 '<td class="text-center">' + (idx + 1) + '</td>' +
@@ -805,11 +872,11 @@ function renderLivePreview(data) {
                 : '<td class="text-center text-muted small">-</td>';
 
             const actionBtns = '<div class="btn-group" role="group">' +
-                '<button type="button" class="btn btn-warning btn-sm" onclick="openEditStudentModal(\'' + s.student_id + '\')" title="แก้ไข">' +
-                    'แก้ไข <i class="fas fa-edit"></i>' +
+                '<button type="button" class="btn btn-warning btn-sm" onclick="openEditStudentModal(\'' + s.student_id + '\')" title="แก้ไขข้อมูลนักศึกษา">' +
+                    '<i class="fas fa-edit"></i>' +
                 '</button>' +
-                '<button type="button" class="btn btn-danger btn-sm" onclick="removeStudent(\'' + s.student_id + '\')" title="ลบ">' +
-                    '<i class="fas fa-trash-alt"></i> ลบ' +
+                '<button type="button" class="btn btn-danger btn-sm" onclick="removeStudent(\'' + s.student_id + '\')" title="ลบข้อมูลนักศึกษา">' +
+                    '<i class="fas fa-trash-alt"></i>' +
                 '</button>' +
                 '</div>';
 
@@ -817,12 +884,18 @@ function renderLivePreview(data) {
                 ? '<td class="text-center fw-semibold text-primary">' + s.nickname + '</td>' 
                 : '<td class="text-center text-muted small">-</td>';
 
+            const pastHistoryNoProj = historyMap[s.student_id];
+            const pastHistoryNoProjBadge = pastHistoryNoProj
+                ? '<div class="mt-1"><span class="badge bg-info-subtle text-info border border-info-subtle px-1.5 py-0.5" style="font-size: 0.7rem;" title="เคยทำโครงงานปี ' + pastHistoryNoProj.past_years.join(', ') + '"><i class="fas fa-history me-1"></i>เคยทำปี ' + pastHistoryNoProj.past_years.join(', ') + '</span></div>'
+                : '';
+
             const studentIdTd = !isCs
                 ? '<td class="text-center">' +
-                    '<span class="badge bg-danger text-white border border-danger font-monospace px-2 py-1 fs-6">' + s.student_id + '</span>' +
+                    '<span class="badge bg-danger text-white border border-danger px-2 py-1" style="font-size: 12px;" title="รหัสสาขาไม่ใช่ 04101"><i class="fas fa-exclamation-triangle me-1"></i>' + s.student_id + '</span>' +
                     '<div class="text-danger small mt-1 fw-bold" style="font-size: 0.72rem;"><i class="fas fa-exclamation-circle me-1"></i>ไม่ใช่สาขา 04101</div>' +
+                    pastHistoryNoProjBadge +
                   '</td>'
-                : '<td class="text-center"><span class="badge bg-light text-dark border font-monospace px-2 py-1 fs-6">' + s.student_id + '</span></td>';
+                : '<td class="text-center"><span class="text-dark fw-semibold" style="font-size: 13px;">' + s.student_id + '</span>' + pastHistoryNoProjBadge + '</td>';
 
             htmlNoProj += '<tr' + noProjRowClass + '>' +
                 '<td class="text-center">' + (idx + 1) + '</td>' +
@@ -830,7 +903,7 @@ function renderLivePreview(data) {
                 nickTd +
                 '<td><strong>' + s.name + '</strong></td>' +
                 '<td class="text-center">' + typeText + '</td>' +
-                '<td class="text-center"><span class="badge bg-warning-subtle text-warning border border-warning px-2 py-1">ยังไม่มีโครงงาน (no_project)</span></td>' +
+                '<td class="text-center"><span class="badge px-2.5 py-1" style="background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-size: 12.5px; font-weight: 600;">ยังไม่มีโครงงาน</span></td>' +
                 studentRemarkTd +
                 '<td class="text-center text-nowrap">' + editedBadge + actionBtns + '</td>' +
                 '</tr>';
@@ -857,8 +930,8 @@ function renderLivePreview(data) {
 
             // 2. คอลัมน์รหัส / ลำดับกลุ่ม
             const codeCol = isProject
-                ? '<span class="badge bg-light text-dark border font-monospace px-2 py-1 fs-6">กลุ่มที่ ' + (a.project_no || '-') + '</span>'
-                : '<span class="badge bg-danger text-white font-monospace px-2 py-1 fs-6">' + (a.student_id || '-') + '</span>';
+                ? '<span class="text-dark fw-semibold" style="font-size: 13px;">' + (a.project_no ? 'กลุ่มที่ ' + a.project_no : '-') + '</span>'
+                : '<span class="badge bg-danger text-white border border-danger px-2 py-0.5" style="font-size: 12px;"><i class="fas fa-exclamation-triangle me-1"></i>' + (a.student_id || '-') + '</span>';
 
             // 3. คอลัมน์ชื่อรายการ
             let titleCol = '';
@@ -866,34 +939,34 @@ function renderLivePreview(data) {
                 titleCol = '<div class="fw-bold text-dark">' + a.title + '</div>';
             } else {
                 const nickBadge = a.nickname
-                    ? ' <span class="badge bg-primary-subtle text-primary font-monospace ms-1">(' + a.nickname + ')</span>'
+                    ? ' <span class="badge bg-primary-subtle text-primary ms-1">(' + a.nickname + ')</span>'
                     : '';
-                titleCol = '<div><strong class="text-dark">' + a.name + '</strong>' + nickBadge + '</div>' +
-                    '<div class="small text-muted mt-0.5"><i class="fas fa-folder me-1 text-secondary"></i>' + a.group + '</div>';
+                titleCol = '<div><strong>' + a.name + '</strong>' + nickBadge + '</div>' +
+                    '<div class="small text-muted"><i class="fas fa-folder me-1 text-secondary"></i>' + a.group + '</div>';
             }
 
             // 4. คอลัมน์ปัญหา / ข้อผิดปกติที่ตรวจพบ
             let issuesHtml = '';
             if (a.issues && a.issues.length > 0) {
-                issuesHtml = '<div class="d-flex flex-wrap gap-1 mb-1">' +
-                    a.issues.map(function (iss) { return iss.badge; }).join(' ') +
-                    '</div>' +
-                    '<div class="d-flex flex-column gap-0.5 text-muted small">' +
+                issuesHtml = '<div class="d-flex flex-column gap-2 py-1">' +
                     a.issues.map(function (iss) {
-                        return '<div><i class="fas fa-angle-right me-1 text-danger"></i>' + iss.desc + '</div>';
+                        return '<div class="d-flex flex-column gap-1">' +
+                            '<div>' + iss.badge + '</div>' +
+                            '<div style="font-size: 13px; color: #212529; line-height: 1.45;">' + iss.desc + '</div>' +
+                            '</div>';
                     }).join('') +
                     '</div>';
             } else {
-                issuesHtml = a.issue_badge || '<span class="badge bg-warning text-dark">พบข้อผิดปกติ</span>';
+                issuesHtml = a.issue_badge || '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5">พบข้อผิดปกติ</span>';
             }
 
             // 5. คอลัมน์ปุ่มจัดการ
             const actionCol = isProject
-                ? '<button type="button" class="btn btn-warning btn-sm shadow-sm" onclick="openEditProjectModal(' + a.project_idx + ')">' +
-                    '<i class="fas fa-edit me-1"></i> แก้ไขโครงงาน' +
+                ? '<button type="button" class="btn btn-warning btn-sm" onclick="openEditProjectModal(' + a.project_idx + ')" title="แก้ไขข้อมูลโครงงาน">' +
+                    '<i class="fas fa-edit"></i>' +
                   '</button>'
-                : '<button type="button" class="btn btn-warning btn-sm shadow-sm" onclick="openEditStudentModal(\'' + a.student_id + '\')">' +
-                    '<i class="fas fa-edit me-1"></i> แก้ไขนักศึกษา' +
+                : '<button type="button" class="btn btn-warning btn-sm" onclick="openEditStudentModal(\'' + a.student_id + '\')" title="แก้ไขข้อมูลนักศึกษา">' +
+                    '<i class="fas fa-edit"></i>' +
                   '</button>';
 
             htmlAnomalies += '<tr class="row-anomaly">' +
@@ -914,16 +987,10 @@ function renderLivePreview(data) {
     }
     $('#tbodyPreviewAnomalies').html(htmlAnomalies);
 
-    // ปรับตัวเลข Badge แท็บที่ 5
-    $('#tabCountAnomalies').text(anomaliesList.length);
+    // ปรับตัวเลขแท็บที่ 5 (แสดงเป็นตัวเลขธรรมดา ไร้กรอบ เหมือนแท็บอื่น)
+    $('#tabCountAnomalies').text(anomaliesList.length).removeClass('badge bg-danger text-white');
     $('#badgeTotalAnomalies').text(anomaliesList.length + ' รายการ');
-    if (anomaliesList.length > 0) {
-        $('#tabCountAnomalies').addClass('badge bg-danger text-white');
-        $('#btnPreviewTabAnomalies').addClass('text-danger fw-bold');
-    } else {
-        $('#tabCountAnomalies').removeClass('badge bg-danger text-white');
-        $('#btnPreviewTabAnomalies').removeClass('text-danger fw-bold');
-    }
+    $('#btnPreviewTabAnomalies').removeClass('text-danger fw-bold');
 
     // เปิดแท็บเริ่มต้น (หรือแท็บที่ผู้ใช้เปิดค้างไว้) พร้อมใส่คลาส active
     const activeSubTab = window.currentPreviewTab || 'projects498';
@@ -1057,7 +1124,7 @@ $(document).on('click', '#btnConfirmSave', function () {
     const modalEl = document.getElementById('modalConfirmSaveData');
     if (!modalEl) {
         if (!confirm(anomalyCount > 0 
-            ? `พบข้อมูลผิดปกติในไฟล์ ${anomalyCount} รายการ คุณแน่ใจหรือไม่ว่าต้องการบันทึกข้อมูล?` 
+            ? 'พบข้อมูลผิดปกติในไฟล์ ' + anomalyCount + ' รายการ คุณแน่ใจหรือไม่ว่าต้องการบันทึกข้อมูล?'
             : 'ยืนยันการนำเข้าข้อมูลนักศึกษาและกลุ่มโครงงานทั้งหมดเข้าสู่ฐานข้อมูลจริง?')) {
             return;
         }
@@ -1072,12 +1139,50 @@ $(document).on('click', '#btnConfirmSave', function () {
     const $btnExec = $('#btnExecuteSaveData');
     const $btnCancel = $('#btnCancelSaveData');
 
+    // สร้างกล่องแจ้งเตือนนักศึกษาที่มีโครงงานเดิมในระบบ (ถ้ามี)
+    const existingHistory = (globalParsedData.existing_history && Array.isArray(globalParsedData.existing_history)) 
+        ? globalParsedData.existing_history 
+        : [];
+
+    let historyNoticeHtml = '';
+    if (existingHistory.length > 0) {
+        let historyListHtml = '<ul class="mb-0 ps-3 mt-1.5 text-dark" style="max-height: 120px; overflow-y: auto;">';
+        existingHistory.forEach(function (h) {
+            const sid = h.student_id;
+            const sName = h.name ? h.name : '';
+            const sNick = h.nickname ? ' (' + h.nickname + ')' : '';
+            const pastYears = (h.past_years && h.past_years.length > 0) ? h.past_years.join(', ') : (h.latest_year || '');
+            const projTitle = (h.projects && h.projects.length > 0) 
+                ? (h.projects[0].title_th || h.projects[0].title_en || 'โครงงานเดิม')
+                : 'โครงงานเดิม';
+            historyListHtml += `<li class="mb-1">
+                <strong>${sid}</strong> ${sName}${sNick} 
+                <span class="text-muted small">(เคยทำปี ${pastYears}: <em>"${projTitle}"</em>)</span>
+            </li>`;
+        });
+        historyListHtml += '</ul>';
+
+        historyNoticeHtml = `
+            <div class="alert border-0 py-2.5 px-3 rounded-3 text-start small mb-2.5 shadow-sm" style="border-left: 4px solid #0284c7 !important; background: #f0f9ff; color: #0c4a6e;">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                    <span class="fw-bold text-dark"><i class="fas fa-history text-info me-1.5"></i>  ตรวจพบนักศึกษาที่มีโครงงานเดิมในระบบ (${existingHistory.length} คน)</span>
+                    <span class="badge bg-info text-white rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">ยกเลิกของเดิมอัตโนมัติ</span>
+                </div>
+                ${historyListHtml}
+                <div class="small text-muted border-top border-info-subtle pt-1 mt-1.5" style="font-size: 0.76rem;">
+                    <i class="fas fa-info-circle text-info me-1"></i>สถานะโครงงานเดิมที่ค้างอยู่จะถูกปรับเป็น <b>"ยกเลิก (cancel)"</b> ให้อัตโนมัติ เพื่อเปิดทางให้โครงงานใหม่ของปีนี้
+                </div>
+            </div>
+        `;
+    }
+
     if (anomalyCount > 0) {
-        // กรณีพบข้อมูลผิดปกติในไฟล์
+        // กรณีพบข้อมูลผิดปกติในไฟล์ (เช่น รหัสไม่ครบ 10 หลัก, ไม่มีชื่อโครงงาน)
         $iconBox.removeClass().addClass('d-inline-flex align-items-center justify-content-center rounded-circle shadow-sm bg-warning-subtle text-warning');
         $icon.removeClass().addClass('fas fa-exclamation-triangle');
         $label.text('พบข้อมูลที่ต้องตรวจสอบ!');
         $msg.html(`
+            ${historyNoticeHtml}
             <div class="alert alert-warning border-0 py-2 px-3 rounded-3 text-start small mb-2" style="background-color: #fef3c7; color: #92400e;">
                 <i class="fas fa-exclamation-circle me-1 text-warning"></i>
                 ตรวจพบข้อมูลผิดปกติหรือยังไม่สมบูรณ์ <strong>${anomalyCount} รายการ</strong>
@@ -1096,6 +1201,7 @@ $(document).on('click', '#btnConfirmSave', function () {
         $icon.removeClass().addClass('fas fa-check-circle');
         $label.text('ยืนยันการบันทึกข้อมูล?');
         $msg.html(`
+            ${historyNoticeHtml}
             <div class="text-dark fw-medium">ข้อมูลนักศึกษาและกลุ่มโครงงานถูกต้องครบถ้วน</div>
             <div class="text-muted mt-1">กรุณาตรวจสอบความถูกต้องก่อนยืนยันนำเข้าสู่ระบบจริง</div>
         `);
@@ -1326,4 +1432,3 @@ function removeStudent(studentId) {
     renderLivePreview(globalParsedData);
 }
 window.removeStudent = removeStudent;
-

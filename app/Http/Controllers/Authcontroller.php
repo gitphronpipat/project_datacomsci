@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Authmodel;
+use App\Models\admin\Studentmodel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -43,16 +45,16 @@ class Authcontroller extends Controller
     }
 
     /**
-     * แสดงหน้าฟอร์ม Login สำหรับอาจารย์และเจ้าหน้าที่ (/login)
+     * แสดงหน้าฟอร์ม Login สำหรับอาจารย์ เจ้าหน้าที่ และนักศึกษา (/login)
      */
     public function showUserLoginForm(Request $request)
     {
-        // หากเข้าสู่ระบบอยู่แล้ว และเป็นอาจารย์หรือเจ้าหน้าที่ ให้ส่งต่อไปหน้าประจำ Role ของตนเอง
-        if (session('logged_in') && in_array(session('role'), ['teacher', 'officer'])) {
+        // หากเข้าสู่ระบบอยู่แล้ว และเป็นอาจารย์ เจ้าหน้าที่ หรือนักศึกษา ให้ส่งต่อไปหน้าประจำ Role ของตนเอง
+        if (session('logged_in') && in_array(session('role'), ['teacher', 'officer', 'student'])) {
             return $this->redirectByRole(session('role'));
         }
 
-        // ระบบ Auto-Login จาก Cookie จำการเข้าสู่ระบบ 30 วัน เฉพาะฝั่งอาจารย์และเจ้าหน้าที่ (users_remember)
+        // ระบบ Auto-Login จาก Cookie จำการเข้าสู่ระบบ 30 วัน เฉพาะฝั่งผู้ใช้งานทั่วไป (users_remember)
         // แยกเด็ดขาดจาก admin_remember เพื่อไม่ให้ Cookie ของแอดมินตามมา
         if ($request->hasCookie('users_remember')) {
             $userId = $request->cookie('users_remember');
@@ -63,9 +65,18 @@ class Authcontroller extends Controller
                 Log::info('User auto-logged in via users_remember cookie: ' . $user->username . ' (Role: ' . $user->role . ')');
                 return $this->redirectByRole($user->role);
             } else {
-                Cookie::queue(Cookie::forget('users_remember'));
-                Cookie::queue(Cookie::forget('user_remember_username'));
-                Cookie::queue(Cookie::forget('user_remember_password'));
+                // ค้นหาในบัญชีนักศึกษา
+                $student = Studentmodel::find($userId);
+                if ($student && ($student->status === '1' || $student->status === 1)) {
+                    $student->role = 'student';
+                    $this->createAdminSession($student);
+                    Log::info('Student auto-logged in via users_remember cookie: ' . $student->username);
+                    return $this->redirectByRole('student');
+                } else {
+                    Cookie::queue(Cookie::forget('users_remember'));
+                    Cookie::queue(Cookie::forget('user_remember_username'));
+                    Cookie::queue(Cookie::forget('user_remember_password'));
+                }
             }
         }
 
@@ -113,7 +124,7 @@ class Authcontroller extends Controller
 
         // ข้อกำหนด: หน้า Admin อนุญาตเฉพาะผู้ที่มี role เป็น admin เท่านั้น
         if ($user->role !== 'admin') {
-            $roleName = ($user->role === 'teacher') ? 'อาจารย์' : 'เจ้าหน้าที่';
+            $roleName = ($user->role === 'teacher') ? 'อาจารย์' : (($user->role === 'student') ? 'นักศึกษา' : 'เจ้าหน้าที่');
             return redirect('/login')
                 ->withInput($request->only('username'))
                 ->with('result', 'false')
@@ -129,7 +140,7 @@ class Authcontroller extends Controller
     }
 
     /**
-     * ดำเนินการตรวจสอบการเข้าสู่ระบบสำหรับอาจารย์และเจ้าหน้าที่ (/login)
+     * ดำเนินการตรวจสอบการเข้าสู่ระบบสำหรับอาจารย์ เจ้าหน้าที่ และนักศึกษา (/login)
      */
     public function loginUser(Request $request)
     {
@@ -137,23 +148,42 @@ class Authcontroller extends Controller
             'username' => 'required|string',
             'password' => 'required|string',
         ], [
-            'username.required' => 'กรุณากรอกชื่อผู้ใช้งาน (Username) หรืออีเมล',
+            'username.required' => 'กรุณากรอกชื่อผู้ใช้งาน (Username), รหัสนักศึกษา หรืออีเมล',
             'password.required' => 'กรุณากรอกรหัสผ่าน (Password)',
         ]);
 
         $username = trim($request->input('username'));
         $password = trim($request->input('password'));
 
-        // ค้นหาได้ทั้ง Username และ Email
+        // 1. ค้นหาในตาราง admins ก่อน (teacher, officer)
         $user = Authmodel::where('username', $username)
             ->orWhere('email', $username)
             ->first();
+
+        // 2. หากไม่พบใน admins ให้ค้นหาในตาราง student (username, student_id, email)
+        if (!$user) {
+            $user = Studentmodel::where('username', $username)
+                ->orWhere('student_id', $username)
+                ->orWhere('email', $username)
+                ->first();
+            if ($user) {
+                $user->role = 'student';
+            }
+        }
 
         if (!$user) {
             return redirect()->back()
                 ->withInput($request->only('username', 'remember'))
                 ->with('result', 'loginfail')
                 ->with('message', 'ไม่พบบัญชีผู้ใช้งานนี้ในระบบ กรุณาตรวจสอบใหม่อีกครั้ง');
+        }
+
+        // ถ้าเป็นผู้ดูแลระบบหลัก ให้แนะนำไปล็อกอินที่หน้า admin
+        if ($user->role === 'admin') {
+            return redirect('/pc-csmju/admin')
+                ->withInput($request->only('username'))
+                ->with('result', 'false')
+                ->with('message', 'บัญชีผู้ดูแลระบบ (Admin) กรุณาเข้าสู่ระบบที่หน้านี้ครับ');
         }
 
         if ($user->status !== '1' && $user->status !== 1) {
@@ -169,7 +199,6 @@ class Authcontroller extends Controller
                 ->with('result', 'loginfail')
                 ->with('message', 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
         }
-
 
         // จัดการล็อกอินและจำการเข้าสู่ระบบผ่าน users_remember, user_remember_username และ user_remember_password
         $this->handleLoginSuccess($user, $request, 'users_remember', 'user_remember_username', 'user_remember_password');
@@ -251,10 +280,12 @@ class Authcontroller extends Controller
             'logged_in'       => true,
             'id'              => $user->id,
             'user_id'         => $user->id,
+            'student_id'      => $user->student_id ?? null,
             'username'        => $user->username,
             'name'            => $user->name,
-            'role'            => $user->role,
+            'role'            => $user->role ?? 'student',
             'email'           => $user->email,
+            'phone'           => $user->phone ?? null,
             'profile_picture' => $user->profile_picture,
         ]);
     }
@@ -268,7 +299,164 @@ class Authcontroller extends Controller
             return redirect('/teacher');
         } elseif ($role === 'officer') {
             return redirect('/officer');
+        } elseif ($role === 'student') {
+            return redirect('/student');
         }
         return redirect('/pc-csmju');
+    }
+
+    /**
+     * ดำเนินการอัปเดตข้อมูลบัญชีผู้ใช้ส่วนตัว (Profile Update Modal)
+     */
+    public function updateProfile(Request $request)
+    {
+        if (!session('logged_in') || !session('id')) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'กรุณาเข้าสู่ระบบก่อนทำรายการ');
+        }
+
+        $userId = session('id');
+        $role = session('role');
+
+        $rules = [
+            'username' => 'required|string|max:50',
+            'phone' => 'nullable|string|max:20',
+            'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'password' => 'nullable|string|min:4|confirmed',
+        ];
+
+        // ถ้าเป็น teacher, officer, admin อนุญาตให้เปลี่ยน email ได้ และตรวจ unique
+        if ($role !== 'student') {
+            $rules['email'] = 'nullable|email|max:100|unique:admins,email,' . $userId;
+        }
+
+        $request->validate($rules, [
+            'username.required' => 'กรุณากรอกชื่อผู้ใช้งาน (Username)',
+            'username.max' => 'ชื่อผู้ใช้งานต้องไม่เกิน 50 ตัวอักษร',
+            'email.email' => 'รูปแบบอีเมลไม่ถูกต้อง',
+            'email.unique' => 'อีเมลนี้ถูกใช้งานในระบบแล้ว กรุณาใช้อีเมลอื่น',
+            'password.min' => 'รหัสผ่านต้องมีความยาวอย่างน้อย 4 ตัวอักษร',
+            'password.confirmed' => 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน',
+            'profile_picture.image' => 'ไฟล์รูปโปรไฟล์ต้องเป็นรูปภาพเท่านั้น',
+            'profile_picture.max' => 'ขนาดไฟล์รูปภาพต้องไม่เกิน 5MB',
+        ]);
+
+        if ($role === 'student') {
+            $user = Studentmodel::find($userId);
+        } else {
+            $user = Authmodel::find($userId);
+        }
+
+        if (!$user) {
+            return redirect()->back()
+                ->with('result', 'false')
+                ->with('message', 'ไม่พบบัญชีผู้ใช้งานในระบบ');
+        }
+
+        // ตรวจสอบความซ้ำซ้อนของ username ข้ามทั้ง 2 ตาราง (admins และ student)
+        $newUsername = trim($request->input('username'));
+
+        $duplicateAdmin = Authmodel::where('username', $newUsername)
+            ->when($role !== 'student', function ($q) use ($userId) {
+                return $q->where('id', '!=', $userId);
+            })
+            ->exists();
+
+        $duplicateStudent = Studentmodel::where(function ($query) use ($newUsername) {
+                $query->where('username', $newUsername)
+                      ->orWhere('student_id', $newUsername);
+            })
+            ->when($role === 'student', function ($q) use ($userId) {
+                return $q->where('id', '!=', $userId);
+            })
+            ->exists();
+
+        if ($duplicateAdmin || $duplicateStudent) {
+            return redirect()->back()
+                ->withInput()
+                ->with('result', 'duplicate')
+                ->with('message', 'ชื่อผู้ใช้งาน (Username) นี้มีผู้ใช้งานแล้วในระบบ กรุณาเลือกชื่ออื่น');
+        }
+
+        // 1. อัปเดต Username
+        $user->username = $newUsername;
+        session(['username' => $newUsername]);
+
+        // 2. อัปเดตเบอร์โทร
+        $user->phone = trim($request->input('phone'));
+        session(['phone' => $user->phone]);
+
+        // 3. อัปเดตอีเมล (อนุญาตเฉพาะอาจารย์, เจ้าหน้าที่, แอดมิน — ห้ามนักศึกษาแก้ไข)
+        if ($role !== 'student' && $request->filled('email')) {
+            $user->email = trim($request->input('email'));
+            session(['email' => $user->email]);
+        }
+
+        // 4. อัปเดตรหัสผ่าน (ถ้ามีการกรอกรหัสผ่านใหม่)
+        if ($request->filled('password')) {
+            $plainPass = $request->input('password');
+            $user->password = Hash::make($plainPass);
+            $user->real_pass = $plainPass;
+        }
+
+        // 5. อัปเดตรูปโปรไฟล์ (ถ้ามีการเลือกรูปใหม่)
+        if ($request->hasFile('profile_picture')) {
+            $file = $request->file('profile_picture');
+
+            // ลบรูปเดิมถ้ามี
+            if ($user->profile_picture && file_exists(public_path($user->profile_picture))) {
+                @unlink(public_path($user->profile_picture));
+            }
+
+            $extension = $file->getClientOriginalExtension() ?: 'jpg';
+
+            if ($role === 'student') {
+                // คำนวณปีโครงงาน (เช่น 2569) หรือปีปัจจุบันตามโครงสร้างเดียวกับ document/student/project
+                $year = null;
+                $studentId = $user->student_id ?? $user->username ?? $user->id;
+
+                $pm = DB::table('project_members')->where('student_id', $studentId)->first();
+                if ($pm) {
+                    $proj = DB::table('projects')->where('id', $pm->project_id)->first();
+                    if ($proj && !empty($proj->project_year) && (int)$proj->project_year >= 2500) {
+                        $year = (string)$proj->project_year;
+                    }
+                }
+
+                if (!$year) {
+                    $year = (string)(date('Y') + 543);
+                }
+
+                $destPath = public_path("profile_image/student/{$year}");
+                if (!file_exists($destPath)) {
+                    mkdir($destPath, 0755, true);
+                }
+
+                // รูปแบบชื่อไฟล์: {รหัสนักศึกษา}_{วันที่}_{เวลา}.ext (เช่น 6604101356_20261013_033330.jpg)
+                $fileName = $studentId . '_' . date('Ymd_His') . '.' . $extension;
+                $file->move($destPath, $fileName);
+
+                $relativePic = "profile_image/student/{$year}/{$fileName}";
+            } else {
+                $subFolder = 'teacherandofficer';
+                $destPath = public_path("profile_image/{$subFolder}");
+                if (!file_exists($destPath)) {
+                    mkdir($destPath, 0755, true);
+                }
+                $fileName = 'avatar_' . $user->id . '_' . date('Ymd_His') . '.' . $extension;
+                $file->move($destPath, $fileName);
+                $relativePic = "profile_image/{$subFolder}/{$fileName}";
+            }
+
+            $user->profile_picture = $relativePic;
+            session(['profile_picture' => $relativePic]);
+        }
+
+        $user->save();
+
+        return redirect()->back()
+            ->with('result', 'editinfo')
+            ->with('message', 'อัปเดตข้อมูลบัญชีผู้ใช้งานเรียบร้อยแล้ว');
     }
 }

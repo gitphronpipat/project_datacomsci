@@ -4,10 +4,13 @@
     // =========================================================
     let cropper = null;
     let currentInputFile = null;
+    let currentPreviewEl = null;
+    let currentPlaceholderEl = null;
+    let isOriginFromAccountSettings = false;
 
     // เคลียร์ค่า input file เพื่อให้สามารถเลือกรูปเดิมซ้ำได้เสมอ (เช่น เมื่อผู้ใช้กดผิดแล้วต้องการเลือกรูปเดิมอีกครั้ง)
     function clearFileInput() {
-        const fileInput = document.getElementById('profile_picture');
+        const fileInput = currentInputFile || document.getElementById('profile_picture');
         if (fileInput) {
             fileInput.value = '';
         }
@@ -59,10 +62,26 @@
         });
     }
 
-    // 1. เมื่อคลิกปุ่มกล้องถ่ายรูป -> เปิด Modal ขึ้นมาที่หน้า Dropzone ลากวางรูป
-    $(document).on('click', '#btnTriggerUpload', function(e) {
+    // [บล็อก 1: เมื่อคลิกปุ่มกล้องถ่ายรูป -> เปิด Modal ขึ้นมาที่หน้า Dropzone ลากวางรูป]
+    // ก่อนหน้า: ผู้ใช้คลิกปุ่มไอคอนกล้อง (ทั้งในหน้าจัดการข้อมูลทั่วไป และหน้าตั้งค่าบัญชีผู้ใช้งาน)
+    // ทำงาน: ตรวจสอบว่าเรียกจากฟอร์มไหน กำหนด element เป้าหมาย แล้วสั่งเปิด #modalCropImage
+    // ถัดไป: ผู้ใช้เลือกรูปหรือลากวางรูปเพื่อเข้าสู่กระบวนการตัดรูป
+    $(document).on('click', '#btnTriggerUpload, #btnEditProfileTriggerUpload', function(e) {
         e.preventDefault();
-        currentInputFile = document.getElementById('profile_picture');
+
+        // ตรวจสอบบริบทว่าเปิดจาก Modal ตั้งค่าบัญชีส่วนตัว หรือจากหน้าฟอร์มปกติ
+        if (this.id === 'btnEditProfileTriggerUpload') {
+            isOriginFromAccountSettings = true;
+            currentInputFile = document.getElementById('editProfileFileInput');
+            currentPreviewEl = document.getElementById('editProfilePreview');
+            currentPlaceholderEl = document.getElementById('editProfilePlaceholder');
+        } else {
+            isOriginFromAccountSettings = false;
+            currentInputFile = document.getElementById('profile_picture');
+            currentPreviewEl = document.getElementById('imagePreview');
+            currentPlaceholderEl = document.getElementById('avatarPlaceholder');
+        }
+
         clearFileInput(); // เคลียร์เพื่อให้พร้อมเลือกรูปใหม่หรือรูปเดิม
         resetToDropzone();
 
@@ -79,7 +98,11 @@
     // 2. ปุ่ม "เลือกรูปภาพจากเครื่อง" ใน Modal
     $(document).on('click', '#btnSelectLocalFile', function() {
         clearFileInput(); // เคลียร์ค่าก่อนเปิดกล่องเลือกไฟล์ เพื่อให้เลือกไฟล์รูปเดิมได้
-        $('#profile_picture').trigger('click');
+        if (currentInputFile) {
+            $(currentInputFile).trigger('click');
+        } else {
+            $('#profile_picture').trigger('click');
+        }
     });
 
     // 3. ปุ่ม "เปลี่ยนรูปใหม่" ในหน้าจอ Cropper
@@ -89,12 +112,12 @@
     });
 
     // ดักฟังการคลิกที่ input file เผื่อเปิดโดยตรง
-    $(document).on('click', '#profile_picture, .image-crop', function() {
+    $(document).on('click', '#profile_picture, #editProfileFileInput, .image-crop', function() {
         this.value = ''; // รีเซ็ตค่าเสมอเมื่อถูกคลิก
     });
 
     // 4. ดักฟังการเลือกไฟล์ผ่าน File Dialog ปกติ
-    $(document).on('change', '#profile_picture, .image-crop', function(e) {
+    $(document).on('change', '#profile_picture, #editProfileFileInput, .image-crop', function(e) {
         const file = e.target.files[0];
         if (!file) return;
 
@@ -224,7 +247,7 @@
                 const croppedFile = new File([blob], fileName, { type: 'image/jpeg' });
 
                 // ผูกไฟล์รูปที่ตัดแล้วเข้าไปยัง input file ของฟอร์ม เพื่อให้ตอนกด Submit ส่งไปบันทึกลง public/profile_image
-                const fileInput = document.getElementById('profile_picture') || currentInputFile;
+                const fileInput = currentInputFile || document.getElementById('profile_picture');
 
                 if (fileInput) {
                     try {
@@ -239,8 +262,8 @@
 
                 // นำรูปไปแสดงตัวอย่างในวงกลมหน้าฟอร์มทันที
                 const previewUrl = canvas.toDataURL('image/jpeg', 0.6);
-                const preview = document.getElementById('imagePreview');
-                const placeholder = document.getElementById('avatarPlaceholder');
+                const preview = currentPreviewEl || document.getElementById('imagePreview');
+                const placeholder = currentPlaceholderEl || document.getElementById('avatarPlaceholder');
                 if (preview) {
                     preview.src = previewUrl;
                     preview.style.display = 'block';
@@ -336,10 +359,27 @@
             });
         }
 
-        // เมื่อปิด Modal ตัดรูปภาพ (กดยกเลิก หรือปิดหน้าต่าง)
-        // ถ้าหน้าจอไม่ได้ใส่รูปจริง ให้ซ่อนปุ่มล้างรูปและเคลียร์ค่าไฟล์
+        // [บล็อก 5: จัดการระดับ z-index เมื่อเปิด Modal ซ้อนกัน]
+        // ก่อนหน้า: ผู้ใช้คลิกปุ่มกล้องขณะที่หน้าต่าง "ตั้งค่าบัญชีผู้ใช้งาน" เปิดอยู่แล้ว
+        // ทำงาน: ยก z-index ของ #modalCropImage และ Backdrop ขึ้นเหนือ Modal เดิม เพื่อให้แสดงผลด้านหน้าชัดเจน
+        // ถัดไป: ผู้ใช้สามารถลากวางรูป หรือคลิกเลือกรูปได้โดยไม่โดน Backdrop ทับ
+        $('#modalCropImage').on('show.bs.modal', function() {
+            if ($('#modalEditProfile').hasClass('show') || isOriginFromAccountSettings) {
+                $(this).css('z-index', 1065);
+                setTimeout(function() {
+                    $('.modal-backdrop:last').css('z-index', 1060);
+                }, 10);
+            } else {
+                $(this).css('z-index', '');
+            }
+        });
+
+        // [บล็อก 6: เมื่อปิด Modal ตัดรูปภาพ (กดยกเลิก หรือปิดหน้าต่าง)]
+        // ก่อนหน้า: ผู้ใช้กดกากบาท ปิดหน้าต่าง หรือยืนยันตัดรูปเสร็จ
+        // ทำงาน: ตรวจสอบสถานะรูปภาพ และคืนค่าคลาส modal-open ให้ body เพื่อให้หน้าต่างตั้งค่าบัญชียังเลื่อนและใช้งานได้ปกติ
+        // ถัดไป: ผู้ใช้กลับมาทำงานบนหน้าต่างเดิมได้อย่างต่อเนื่อง
         $('#modalCropImage').on('hidden.bs.modal', function() {
-            const preview = document.getElementById('imagePreview');
+            const preview = currentPreviewEl || document.getElementById('imagePreview');
             const hasRealPicture = preview && preview.style.display !== 'none' && preview.src && !preview.src.includes('#');
 
             if (!hasRealPicture) {
@@ -352,6 +392,11 @@
                 if (!preview.src.startsWith('data:image')) {
                     clearFileInput();
                 }
+            }
+
+            // ถ้าเปิดมาจาก Modal ตั้งค่าบัญชีผู้ใช้งาน ให้คืนค่า scroll ให้ Modal เดิมยังคงทำงานได้ต่อเนื่อง
+            if (isOriginFromAccountSettings || $('#modalEditProfile').hasClass('show')) {
+                $('body').addClass('modal-open');
             }
         });
     });

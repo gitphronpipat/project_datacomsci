@@ -1,3 +1,105 @@
+<style>
+    /* สไตล์การ์ดสถิติคลีนระดับสากล (อยู่นิ่ง ไม่เด้งตอนชี้เมาส์) */
+    .stat-card-clean {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+        cursor: default;
+    }
+    .stat-card-clean .card-body {
+        padding: 1rem 1.15rem !important;
+    }
+    .stat-card-title {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #64748b;
+        letter-spacing: 0.01em;
+    }
+    /* กล่องไอคอนมนสีพาสเทลอ่อน */
+    .stat-icon-box {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+    .stat-icon-blue { background-color: #eff6ff; color: #2563eb; }
+    .stat-icon-emerald { background-color: #f0fdf4; color: #16a34a; }
+    .stat-icon-amber { background-color: #fffbeb; color: #d97706; }
+    .stat-icon-sky { background-color: #f0f9ff; color: #0284c7; }
+
+    /* ตัวเลขสถิติสีเข้มทรงพลัง คมชัด */
+    .stat-metric-value {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        margin-top: 0.35rem;
+        margin-bottom: 0.15rem;
+    }
+    .stat-metric-subtext {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-bottom: 0.65rem;
+        line-height: 1.4;
+    }
+    .stat-footer-bar {
+        padding-top: 0.65rem;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+    }
+    .stat-footer-bar .badge {
+        font-size: 0.72rem;
+        font-weight: 500;
+        padding: 0.35rem 0.55rem;
+        border-radius: 6px;
+        color: #334155 !important; /* ดำปกติ (Slate Charcoal) อ่านสบายตา ไม่ดำทึบ */
+    }
+    /* Muted Pastel Badge Palette (พื้นหลังพาสเทลนุ่มตา + ขอบบาง) */
+    #cardStudentBatches .badge,
+    #badgeProjCourse {
+        background-color: #eff6ff !important;
+        border: 1px solid #dbeafe !important;
+    }
+    #badgeProjCourse i { color: #2563eb; }
+
+    .stat-footer-bar #badgeCoopCourse,
+    .stat-footer-bar #badgeSuccessStatus {
+        background-color: #f0fdf4 !important;
+        border: 1px solid #bbf7d0 !important;
+    }
+    .stat-footer-bar #badgeCoopCourse i,
+    .stat-footer-bar #badgeSuccessStatus i { color: #16a34a; }
+
+    .stat-footer-bar #badgeWaitStatus {
+        background-color: #fffbeb !important;
+        border: 1px solid #fde68a !important;
+    }
+    .stat-footer-bar #badgeWaitStatus i { color: #d97706; }
+
+    .stat-footer-bar #badgePassed50Status,
+    .stat-footer-bar #cardYearBadge {
+        background-color: #f0f9ff !important;
+        border: 1px solid #bae6fd !important;
+    }
+    .stat-footer-bar #badgePassed50Status i,
+    .stat-footer-bar #cardYearBadge i { color: #0284c7; }
+
+    .stat-footer-bar #badgeCancelStatus {
+        background-color: #fff1f2 !important;
+        border: 1px solid #fecdd3 !important;
+    }
+    .stat-footer-bar #badgeCancelStatus i { color: #e11d48; }
+</style>
+
 <section>
     <div class="container-fluid">
         <div class="row">
@@ -16,10 +118,10 @@
         </div>
 
         <div class="page-content">
-            <!-- แท็บสลับข้อมูล (Step Tabs) จัดวางไว้ด้านบนใน page-content เหนือ Card ตาราง -->
+            <!-- แท็บสลับข้อมูล (Step Tabs) -->
             <div class="step-tabs">
                 <button type="button" class="step-btn active" data-step="1">
-                    <i class="fas fa-layer-group me-2"></i>ข้อมูลนักศึกษาเกี่ยวกับโครงงาน (Student Project Detail)
+                    <i class="fas fa-project-diagram me-2"></i>ข้อมูลกลุ่มโครงงาน (Project Information)
                 </button>
                 <span class="tab-divider">|</span>
                 <button type="button" class="step-btn" data-step="2">
@@ -27,35 +129,274 @@
                 </button>
             </div>
 
-            <!-- กล่อง Card หน้าตาเดิมเป๊ะ มีเส้นขอบเหมือนหน้าแรก (ตัด border-0 ออก) -->
+            @php
+                // คำนวณสรุปสถิติแยกตามปีการศึกษาสำหรับแสดงในการ์ด
+                $yearStats = [];
+                $pListAll = $projectGroups ?? [];
+
+                if (!empty($pListAll)) {
+                    foreach ($pListAll as $p) {
+                        $yr = is_object($p) ? ($p->project_year ?? $p->academic_year ?? '-') : ($p['project_year'] ?? $p['academic_year'] ?? '-');
+                        if ($yr === '-' || empty($yr)) continue;
+
+                        if (!isset($yearStats[$yr])) {
+                            $yearStats[$yr] = [
+                                'year'            => $yr,
+                                'total_projects'  => 0,
+                                'project_course'  => 0,
+                                'coop_course'     => 0,
+                                'status_wait'     => 0,
+                                'status_passed_50'=> 0,
+                                'status_success'  => 0,
+                                'status_cancel'   => 0,
+                                'students_map'    => [],
+                                'student_batches' => [],
+                            ];
+                        }
+
+                        $type = is_object($p) ? ($p->type ?? 'project') : ($p['type'] ?? 'project');
+                        $status = is_object($p) ? ($p->status_project ?? 'wait') : ($p['status_project'] ?? 'wait');
+
+                        $yearStats[$yr]['total_projects']++;
+                        if ($type === 'coop') {
+                            $yearStats[$yr]['coop_course']++;
+                        } else {
+                            $yearStats[$yr]['project_course']++;
+                        }
+
+                        if ($status === 'success') {
+                            $yearStats[$yr]['status_success']++;
+                        } elseif ($status === 'passed_50') {
+                            $yearStats[$yr]['status_passed_50']++;
+                        } elseif ($status === 'cancel') {
+                            $yearStats[$yr]['status_cancel']++;
+                        } else {
+                            $yearStats[$yr]['status_wait']++;
+                        }
+
+                        $members = is_object($p) ? ($p->members ?? []) : ($p['members'] ?? []);
+                        if (!empty($members)) {
+                            foreach ($members as $m) {
+                                $sid = is_object($m) ? ($m->student_id ?? '') : ($m['student_id'] ?? '');
+                                if ($sid && !isset($yearStats[$yr]['students_map'][$sid])) {
+                                    $yearStats[$yr]['students_map'][$sid] = true;
+                                    $batch = substr($sid, 0, 2);
+                                    if ($batch) {
+                                        $yearStats[$yr]['student_batches'][$batch] = ($yearStats[$yr]['student_batches'][$batch] ?? 0) + 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                krsort($yearStats);
+
+                // สร้าง Map จับคู่รหัสนักศึกษา -> ปีโครงงาน สำหรับนำไปใช้กรองในตารางบัญชีนักศึกษา (Step 2)
+                $studentProjectYearMap = [];
+                if (!empty($pListAll)) {
+                    foreach ($pListAll as $p) {
+                        $pyr = is_object($p) ? ($p->project_year ?? $p->academic_year ?? '') : ($p['project_year'] ?? $p['academic_year'] ?? '');
+                        $members = is_object($p) ? ($p->members ?? []) : ($p['members'] ?? []);
+                        if (!empty($members) && $pyr) {
+                            foreach ($members as $m) {
+                                $sid = is_object($m) ? ($m->student_id ?? '') : ($m['student_id'] ?? '');
+                                if ($sid) {
+                                    $studentProjectYearMap[$sid] = (string)$pyr;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // สรุปยอดนักศึกษาสำหรับแต่ละปี
+                foreach ($yearStats as $yr => &$st) {
+                    $st['total_students'] = count($st['students_map']);
+                    krsort($st['student_batches']);
+                    unset($st['students_map']);
+                }
+                unset($st);
+
+                $latestYear = !empty($yearStats) ? array_key_first($yearStats) : null;
+                $currentStat = $latestYear && isset($yearStats[$latestYear]) ? $yearStats[$latestYear] : [
+                    'year' => '-', 'total_projects' => 0, 'project_course' => 0, 'coop_course' => 0,
+                    'status_wait' => 0, 'status_passed_50' => 0, 'status_success' => 0, 'status_cancel' => 0,
+                    'total_students' => 0, 'student_batches' => []
+                ];
+            @endphp
+
+            <!-- กล่องสรุปข้อมูลเฉพาะปีที่เลือก (Summary Stats Cards) สไตล์ Minimal คลีนสากล -->
+            <div class="row g-3 mb-3">
+                <!-- 1. จำนวนนักศึกษา (ปีนั้นๆ) -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card stat-card-clean h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="stat-card-title">จำนวนนักศึกษา</span>
+                                <div class="stat-icon-box stat-icon-blue">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                            </div>
+                            <div class="stat-metric-value" id="cardTotalStudents">{{ number_format($currentStat['total_students']) }} คน</div>
+                            <div class="stat-metric-subtext" id="cardStudentSubtext">นักศึกษาที่ลงทะเบียนโครงงานในปีนี้</div>
+                            <div class="stat-footer-bar" id="cardStudentBatches">
+                                @forelse ($currentStat['student_batches'] as $batch => $count)
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                        รหัส {{ $batch }}: {{ $count }} คน
+                                    </span>
+                                @empty
+                                    <span class="text-muted small">-</span>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. กลุ่มโครงงานทั้งหมด (ปีนั้นๆ) -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card stat-card-clean h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="stat-card-title">กลุ่มโครงงานทั้งหมด</span>
+                                <div class="stat-icon-box stat-icon-emerald">
+                                    <i class="fas fa-project-diagram"></i>
+                                </div>
+                            </div>
+                            <div class="stat-metric-value" id="cardTotalProjects">{{ number_format($currentStat['total_projects']) }} กลุ่ม</div>
+                            <div class="stat-metric-subtext" id="cardProjectSubtext">โครงงาน {{ $currentStat['project_course'] }} / สหกิจ {{ $currentStat['coop_course'] }}</div>
+                            <div class="stat-footer-bar">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="badgeProjCourse">
+                                    <i class="fas fa-project-diagram me-1"></i>โครงงาน 498: {{ $currentStat['project_course'] }}
+                                </span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle" id="badgeCoopCourse">
+                                    <i class="fas fa-building me-1"></i>สหกิจ 497: {{ $currentStat['coop_course'] }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. สถานะโครงงาน (ปีนั้นๆ) -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card stat-card-clean h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="stat-card-title">สถานะโครงงาน</span>
+                                <div class="stat-icon-box stat-icon-amber">
+                                    <i class="fas fa-tasks"></i>
+                                </div>
+                            </div>
+                            <div class="stat-metric-value" id="cardWaitProjects">{{ number_format($currentStat['status_wait']) }} กลุ่มดำเนินการ</div>
+                            <div class="stat-metric-subtext" id="cardStatusSubtext">ผ่าน 50%: {{ $currentStat['status_passed_50'] ?? 0 }} / สำเร็จ {{ $currentStat['status_success'] }} / ยกเลิก {{ $currentStat['status_cancel'] }}</div>
+                            <div class="stat-footer-bar">
+                                <span class="badge bg-warning-subtle text-dark border border-warning" id="badgeWaitStatus">
+                                    <i class="fas fa-clock me-1"></i>ดำเนินการ: {{ $currentStat['status_wait'] }}
+                                </span>
+                                <span class="badge bg-info-subtle text-info border border-info" id="badgePassed50Status">
+                                    <i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%: {{ $currentStat['status_passed_50'] ?? 0 }}
+                                </span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle" id="badgeSuccessStatus">
+                                    <i class="fas fa-check-circle me-1"></i>สำเร็จ: {{ $currentStat['status_success'] }}
+                                </span>
+                                <span class="badge bg-danger-subtle text-danger border border-danger" id="badgeCancelStatus">
+                                    <i class="fas fa-times-circle me-1"></i>ยกเลิก: {{ $currentStat['status_cancel'] }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. ปีที่ทำโครงงาน (ปีที่เลือก) -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="card stat-card-clean h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="stat-card-title">ปีที่ทำโครงงาน</span>
+                                <div class="stat-icon-box stat-icon-sky">
+                                    <i class="fas fa-calendar-alt"></i>
+                                </div>
+                            </div>
+                            <div class="stat-metric-value" id="cardCurrentYearDisplay">ปี พ.ศ. {{ $latestYear ?? '-' }}</div>
+                            <div class="stat-metric-subtext" id="cardYearSubtext">ปีล่าสุดที่มีข้อมูลในระบบ</div>
+                            <div class="stat-footer-bar">
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle" id="cardYearBadge">
+                                    <i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี {{ $latestYear ?? '-' }} (ล่าสุด)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="card shadow-sm">
                 <div class="card-body px-3 px-md-4">
                     <div class="step-content">
-                        <!-- Step 1: ตารางข้อมูลกลุ่มโครงงาน (Project Members) -->
+                        <!-- Step 1: ตารางข้อมูลกลุ่มโครงงาน (Project Information) -->
                         <div class="step-pane active" data-step="1">
+                            <!-- แผงเครื่องมือตัวกรองสำหรับ Toolbar แถวเดียว -->
+                            <div id="projectGroupsTableFilters" class="d-none">
+                                <!-- 1. ตัวกรองปีการศึกษา -->
+                                <div class="filter-input-group">
+                                    <span class="input-group-text bg-light border-end-0 text-primary" title="ปีการศึกษา">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </span>
+                                    <select id="selectFilterProjectGroupYear" class="custom-select-smooth" title="เลือกปีการศึกษา">
+                                        @foreach ($yearStats as $yr => $st)
+                                            <option value="{{ $yr }}" {{ $yr == $latestYear ? 'selected' : '' }}>
+                                                ปี พ.ศ. {{ $yr }} ({{ $st['total_projects'] }} กลุ่ม){{ $yr == $latestYear ? ' - ล่าสุด' : '' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <!-- 2. ตัวกรองประเภทวิชา -->
+                                <div class="filter-input-group">
+                                    <span class="input-group-text bg-light border-end-0 text-success" title="ประเภทวิชา">
+                                        <i class="fas fa-layer-group"></i>
+                                    </span>
+                                    <select id="selectFilterProjectGroupType" class="custom-select-smooth" title="เลือกประเภทวิชา">
+                                        <option value="">ทุกประเภทวิชา</option>
+                                        <option value="project">โครงงาน (498)</option>
+                                        <option value="coop">สหกิจศึกษา (497)</option>
+                                    </select>
+                                </div>
+
+                                <!-- 3. ตัวกรองสถานะโครงงาน -->
+                                <div class="filter-input-group">
+                                    <span class="input-group-text bg-light border-end-0 text-warning" title="สถานะโครงงาน">
+                                        <i class="fas fa-tasks"></i>
+                                    </span>
+                                    <select id="selectFilterProjectGroupStatus" class="custom-select-smooth" title="เลือกสถานะโครงงาน">
+                                        <option value="">ทุกสถานะโครงงาน</option>
+                                        <option value="wait">กำลังดำเนินการ</option>
+                                        <option value="passed_50">ผ่านสอบ 50%</option>
+                                        <option value="success">สำเร็จแล้ว (100%)</option>
+                                        <option value="cancel">ยกเลิกโครงงาน</option>
+                                    </select>
+                                </div>
+                            </div>
+
                             <div class="table-responsive">
-                                <table class="table table-bordered table-striped table-hover align-middle dataTable w-100">
+                                <table class="table table-bordered table-striped table-hover align-middle dataTable w-100" id="tableProjectGroups">
                                     <thead class="table-light text-nowrap">
                                         <tr>
                                             <th scope="col" class="text-center" width="4%">ลำดับ</th>
                                             <th scope="col" class="text-center" width="6%">ปีที่ทำ</th>
-                                            <th scope="col" class="text-center" width="8%">ประเภท</th>
-                                            <th scope="col" class="text-center" width="11%">นักศึกษา</th>
+                                            <th scope="col" class="text-center" width="10%">ประเภท / สถานะ</th>
+                                            <th scope="col" class="text-center" width="16%">สมาชิกในกลุ่ม</th>
                                             <th scope="col" class="text-center" style="min-width: 220px; max-width: 320px;">ชื่อโครงงาน</th>
                                             <th scope="col" class="text-center" width="12%">ที่ปรึกษาโครงงาน</th>
                                             <th scope="col" class="text-center" width="12%">กรรมการโครงงาน</th>
-                                            <th scope="col" class="text-center">ที่ปรึกษาพิเศษ</th>
+                                            <th scope="col" class="text-center" width="10%">ที่ปรึกษาพิเศษ</th>
                                             <th scope="col" class="text-center text-nowrap" width="10%">จัดการ</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @php
-                                            $studentProjects = [];
-                                            $pList = $projectGroups ?? [];
-                                            if (!empty($pList) && count($pList) > 0) {
-                                                foreach ($pList as $p) {
+                                        @if (!empty($pListAll) && count($pListAll) > 0)
+                                            @foreach ($pListAll as $idx => $p)
+                                                @php
                                                     $pId = is_object($p) ? $p->id : $p['id'];
                                                     $pType = is_object($p) ? ($p->type ?? 'project') : ($p['type'] ?? 'project');
+                                                    $pStatus = is_object($p) ? ($p->status_project ?? 'wait') : ($p['status_project'] ?? 'wait');
                                                     $pTitleTh = is_object($p) ? ($p->title_th ?? '-') : ($p['title_th'] ?? '-');
                                                     $pTitleEn = is_object($p) ? ($p->title_en ?? '-') : ($p['title_en'] ?? '-');
                                                     $pYear = is_object($p) ? ($p->project_year ?? $p->academic_year ?? '-') : ($p['project_year'] ?? $p['academic_year'] ?? '-');
@@ -70,130 +411,117 @@
                                                     $pMembers = is_object($p) ? ($p->members ?? []) : ($p['members'] ?? []);
                                                     $pSpecialAdvisors = is_object($p) ? ($p->special_advisors ?? []) : ($p['special_advisors'] ?? []);
 
-                                                    if (!empty($pMembers) && count($pMembers) > 0) {
+                                                    // แปลง members เป็น array สำหรับ json_encode
+                                                    $membersArr = [];
+                                                    if (!empty($pMembers)) {
                                                         foreach ($pMembers as $m) {
-                                                            $studentProjects[] = [
-                                                                'project_id'              => $pId,
-                                                                'type'                    => $pType,
-                                                                'student_id'              => is_object($m) ? $m->student_id : $m['student_id'],
-                                                                'student_name'            => is_object($m) ? ($m->name ?? '-') : ($m['name'] ?? '-'),
-                                                                'title_th'                => $pTitleTh,
-                                                                'title_en'                => $pTitleEn,
-                                                                'company_name'            => $pCompany,
-                                                                'remark'                  => $pRemark,
-                                                                'project_year'            => $pYear,
-                                                                'advisor_president_name'  => $pAdvisor,
-                                                                'advisor_president_id'    => $pAdvisorId,
-                                                                'advisor_committee_1_name'=> $pCom1,
-                                                                'advisor_committee_1_id'  => $pCom1Id,
-                                                                'advisor_committee_2_name'=> $pCom2,
-                                                                'advisor_committee_2_id'  => $pCom2Id,
-                                                                'special_advisors'        => $pSpecialAdvisors,
+                                                            $membersArr[] = [
+                                                                'student_id' => is_object($m) ? $m->student_id : ($m['student_id'] ?? ''),
+                                                                'name'       => is_object($m) ? ($m->name ?? '-') : ($m['name'] ?? '-'),
                                                             ];
                                                         }
-                                                    } else {
-                                                        $studentProjects[] = [
-                                                            'project_id'              => $pId,
-                                                            'type'                    => $pType,
-                                                            'student_id'              => '-',
-                                                            'student_name'            => '-',
-                                                            'title_th'                => $pTitleTh,
-                                                            'title_en'                => $pTitleEn,
-                                                            'company_name'            => $pCompany,
-                                                            'remark'                  => $pRemark,
-                                                            'project_year'            => $pYear,
-                                                            'advisor_president_name'  => $pAdvisor,
-                                                            'advisor_president_id'    => $pAdvisorId,
-                                                            'advisor_committee_1_name'=> $pCom1,
-                                                            'advisor_committee_1_id'  => $pCom1Id,
-                                                            'advisor_committee_2_name'=> $pCom2,
-                                                            'advisor_committee_2_id'  => $pCom2Id,
-                                                            'special_advisors'        => $pSpecialAdvisors,
-                                                        ];
                                                     }
-                                                }
-                                            }
-                                        @endphp
-
-                                        @if (!empty($studentProjects) && count($studentProjects) > 0)
-                                            @foreach ($studentProjects as $idx => $sp)
-                                                <tr>
+                                                @endphp
+                                                <tr data-year="{{ trim($pYear) }}" data-type="{{ $pType }}" data-status="{{ $pStatus }}">
                                                     {{-- 1. ลำดับ --}}
-                                                    <td class="text-center fw-semibold text-secondary">{{ $idx + 1 }}</td>
+                                                    <td class="text-center">{{ $loop->iteration }}</td>
 
-                                                    {{-- 8. ปีที่ทำโครงงาน --}}
-                                                    <td class="text-center">
-                                                        <span class="badge bg-secondary-subtle text-secondary px-2 py-1 font-monospace">
-                                                            {{ $sp['project_year'] }}
-                                                        </span>
-                                                    </td>
-                                                    
-                                                    {{-- 2. ประเภท --}}
-                                                    <td class="text-center">
-                                                        @if ($sp['type'] == 'coop')
-                                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                                                                <i class="fas fa-building me-1"></i>สหกิจ (497)
-                                                            </span>
-                                                        @else
-                                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
-                                                                <i class="fas fa-project-diagram me-1"></i>โครงงาน (498)
-                                                            </span>
-                                                        @endif
-                                                    </td>
+                                                    {{-- 2. ปีที่ทำโครงงาน --}}
+                                                    <td class="text-center">{{ $pYear }}</td>
 
-                                                    {{-- 3. นักศึกษา (รหัสอยู่บน ชื่อ-สกุลอยู่ล่าง) --}}
-                                                    <td>
-                                                        @if ($sp['student_id'] !== '-')
-                                                            <div class="mb-1">
-                                                                <span class="badge bg-light text-dark border font-monospace px-2 py-1">
-                                                                    {{ $sp['student_id'] }}
+                                                    {{-- 3. ประเภทวิชา & สถานะโครงงาน (Soft Tag + Status Dot) --}}
+                                                    <td class="text-center">
+                                                        <div class="d-flex flex-column align-items-center gap-1">
+                                                            @if ($pType === 'coop')
+                                                                <span class="badge" style="background-color: #f0fdf4; color: #166534; border: 1px solid #dcfce7; font-weight: 500; font-size: 0.75rem;" title="สหกิจศึกษา">
+                                                                    <i class="fas fa-building me-1" style="color: #16a34a;"></i>สหกิจ (497)
                                                                 </span>
-                                                            </div>
-                                                            <div class="fw-semibold text-dark small">
-                                                                <i class="fas fa-user-graduate text-secondary me-1"></i>{{ $sp['student_name'] }}
+                                                            @else
+                                                                <span class="badge" style="background-color: #eff6ff; color: #1e40af; border: 1px solid #dbeafe; font-weight: 500; font-size: 0.75rem;" title="โครงงาน">
+                                                                    <i class="fas fa-project-diagram me-1" style="color: #2563eb;"></i>โครงงาน (498)
+                                                                </span>
+                                                            @endif
+
+                                                            @if ($pStatus === 'success')
+                                                                <span class="d-inline-flex align-items-center text-dark" style="font-size: 0.78rem;" title="สำเร็จ (100%)">
+                                                                    <span style="width: 6.5px; height: 6.5px; border-radius: 50%; background-color: #10b981; display: inline-block; margin-right: 5px;"></span>สำเร็จ (100%)
+                                                                </span>
+                                                            @elseif ($pStatus === 'passed_50')
+                                                                <span class="d-inline-flex align-items-center text-dark" style="font-size: 0.78rem;" title="ผ่านสอบ 50%">
+                                                                    <span style="width: 6.5px; height: 6.5px; border-radius: 50%; background-color: #0284c7; display: inline-block; margin-right: 5px;"></span>ผ่านสอบ 50%
+                                                                </span>
+                                                            @elseif ($pStatus === 'cancel')
+                                                                <span class="d-inline-flex align-items-center text-dark" style="font-size: 0.78rem;" title="ยกเลิก">
+                                                                    <span style="width: 6.5px; height: 6.5px; border-radius: 50%; background-color: #ef4444; display: inline-block; margin-right: 5px;"></span>ยกเลิก
+                                                                </span>
+                                                            @else
+                                                                <span class="d-inline-flex align-items-center text-dark" style="font-size: 0.78rem;" title="กำลังดำเนินการ">
+                                                                    <span style="width: 6.5px; height: 6.5px; border-radius: 50%; background-color: #f59e0b; display: inline-block; margin-right: 5px;"></span>ดำเนินการ
+                                                                </span>
+                                                            @endif
+                                                        </div>
+                                                    </td>
+
+                                                    {{-- 4. สมาชิกในกลุ่ม (รหัส + ชื่อ สไตล์คลีน ไร้กรอบ) --}}
+                                                    <td>
+                                                        @if (!empty($pMembers) && count($pMembers) > 0)
+                                                            <div class="d-flex flex-column gap-1">
+                                                                @foreach ($pMembers as $m)
+                                                                    @php
+                                                                        $mSid = is_object($m) ? ($m->student_id ?? '') : ($m['student_id'] ?? '');
+                                                                        $mName = is_object($m) ? ($m->name ?? '-') : ($m['name'] ?? '-');
+                                                                    @endphp
+                                                                    <div class="d-flex align-items-baseline gap-2">
+                                                                        <span class="text-dark">{{ $mSid }}</span>
+                                                                        <span class="text-truncate text-dark fw-semibold" style="max-width: 165px;" title="{{ $mName }}">{{ $mName }}</span>
+                                                                    </div>
+                                                                @endforeach
                                                             </div>
                                                         @else
                                                             <span class="text-muted small"><i class="fas fa-exclamation-circle me-1"></i>ยังไม่มีสมาชิก</span>
                                                         @endif
                                                     </td>
 
-                                                    {{-- 4. ชื่อโครงงาน (ไทยอยู่บน อังกฤษตัวเอียงอยู่ล่าง + ตัดขึ้นบรรทัดใหม่อัตโนมัติเมื่อยาวเกินไป) --}}
+                                                    {{-- 5. ชื่อโครงงาน --}}
                                                     <td class="text-wrap" style="white-space: normal !important; min-width: 220px; max-width: 320px;">
-                                                        <div class="fw-bold text-dark" style="line-height: 1.5; word-break: break-word; overflow-wrap: break-word;">
-                                                            {{ $sp['title_th'] }}
+                                                        <div class="fw-semibold text-dark" style="line-height: 1.4; word-break: break-word;">
+                                                            {{ $pTitleTh }}
                                                         </div>
-                                                        @if (!empty($sp['title_en']) && $sp['title_en'] !== '-')
-                                                            <div class="text-muted small mt-1" style="line-height: 1.4; word-break: break-word; overflow-wrap: break-word;">
-                                                                <em>{{ $sp['title_en'] }}</em>
+                                                        @if (!empty($pTitleEn) && $pTitleEn !== '-')
+                                                            <div class="text-secondary small mt-1" style="line-height: 1.35; word-break: break-word; font-size: 0.8rem;">
+                                                                {{ $pTitleEn }}
+                                                            </div>
+                                                        @endif
+                                                        @if ($pType === 'coop' && !empty($pCompany))
+                                                            <div class="mt-1 small text-secondary">
+                                                                {{ $pCompany }}
                                                             </div>
                                                         @endif
                                                     </td>
 
-                                                    {{-- 5. ที่ปรึกษาโครงงาน (ประธานอาจารย์ที่ปรึกษา) --}}
+                                                    {{-- 6. ที่ปรึกษาโครงงาน --}}
                                                     <td>
-                                                        @if (!empty($sp['advisor_president_name']) && $sp['advisor_president_name'] !== '-')
+                                                        @if (!empty($pAdvisor) && $pAdvisor !== '-')
                                                             <div class="fw-medium text-dark small">
-                                                                <i class="fas fa-chalkboard-teacher text-primary me-1"></i>{{ $sp['advisor_president_name'] }}
+                                                                {{ $pAdvisor }}
                                                             </div>
                                                         @else
                                                             <span class="text-muted text-center d-block small">-</span>
                                                         @endif
                                                     </td>
 
-                                                     {{-- 7. กรรมการโครงงาน --}}
+                                                    {{-- 7. กรรมการโครงงาน --}}
                                                     <td>
                                                         @php
-                                                            $com1 = $sp['advisor_committee_1_name'];
-                                                            $com2 = $sp['advisor_committee_2_name'];
-                                                            $hasCom = (!empty($com1) && $com1 !== '-') || (!empty($com2) && $com2 !== '-');
+                                                            $hasCom = (!empty($pCom1) && $pCom1 !== '-') || (!empty($pCom2) && $pCom2 !== '-');
                                                         @endphp
                                                         @if ($hasCom)
                                                             <div class="d-flex flex-column gap-1 small">
-                                                                @if (!empty($com1) && $com1 !== '-')
-                                                                    <div class="text-truncate"><i class="fas fa-user-check text-secondary me-1"></i>{{ $com1 }}</div>
+                                                                @if (!empty($pCom1) && $pCom1 !== '-')
+                                                                    <div class="text-truncate">{{ $pCom1 }}</div>
                                                                 @endif
-                                                                @if (!empty($com2) && $com2 !== '-')
-                                                                    <div class="text-truncate"><i class="fas fa-user-check text-secondary me-1"></i>{{ $com2 }}</div>
+                                                                       @if (!empty($pCom2) && $pCom2 !== '-')
+                                                                    <div class="text-truncate">{{ $pCom2 }}</div>
                                                                 @endif
                                                             </div>
                                                         @else
@@ -201,13 +529,13 @@
                                                         @endif
                                                     </td>
 
-                                                    {{-- 6. ที่ปรึกษาพิเศษ (คอลัมน์เฉพาะ) --}}
+                                                    {{-- 8. ที่ปรึกษาพิเศษ --}}
                                                     <td>
-                                                        @if (!empty($sp['special_advisors']) && count($sp['special_advisors']) > 0)
+                                                        @if (!empty($pSpecialAdvisors) && count($pSpecialAdvisors) > 0)
                                                             <div class="d-flex flex-column gap-1 small">
-                                                                @foreach ($sp['special_advisors'] as $sa)
+                                                                @foreach ($pSpecialAdvisors as $sa)
                                                                     <div class="text-truncate" title="ที่ปรึกษาพิเศษ">
-                                                                        <i class="fas fa-user-tag text-info me-1"></i>{{ $sa }}
+                                                                        {{ $sa }}
                                                                     </div>
                                                                 @endforeach
                                                             </div>
@@ -216,33 +544,35 @@
                                                         @endif
                                                     </td>
 
-                                                    {{-- 9. การจัดการโครงงาน (แก้ไข / ลบ) --}}
+                                                    {{-- 9. จัดการโครงงาน (แก้ไข / ลบ) --}}
                                                     <td class="text-center text-nowrap">
                                                         <div class="btn-group" role="group">
                                                             <button type="button" class="btn btn-warning btn-sm btn-edit-project"
-                                                                title="แก้ไขข้อมูลโครงงาน"
-                                                                data-id="{{ $sp['project_id'] }}"
-                                                                data-type="{{ $sp['type'] }}"
-                                                                data-title-th="{{ $sp['title_th'] }}"
-                                                                data-title-en="{{ $sp['title_en'] !== '-' ? $sp['title_en'] : '' }}"
-                                                                data-company="{{ $sp['company_name'] ?? '' }}"
-                                                                data-remark="{{ $sp['remark'] ?? '' }}"
-                                                                data-advisor-president="{{ $sp['advisor_president_name'] !== '-' ? $sp['advisor_president_name'] : '' }}"
-                                                                data-advisor-president-id="{{ $sp['advisor_president_id'] ?? '' }}"
-                                                                data-advisor-committee1="{{ $sp['advisor_committee_1_name'] !== '-' ? $sp['advisor_committee_1_name'] : '' }}"
-                                                                data-advisor-committee1-id="{{ $sp['advisor_committee_1_id'] ?? '' }}"
-                                                                data-advisor-committee2="{{ $sp['advisor_committee_2_name'] !== '-' ? $sp['advisor_committee_2_name'] : '' }}"
-                                                                data-advisor-committee2-id="{{ $sp['advisor_committee_2_id'] ?? '' }}"
-                                                                data-special-advisors="{{ implode(',', $sp['special_advisors'] ?? []) }}">
-                                                                แก้ไข <i class="fas fa-edit"></i>
+                                                                title="แก้ไขข้อมูลกลุ่มโครงงาน"
+                                                                data-id="{{ $pId }}"
+                                                                data-type="{{ $pType }}"
+                                                                data-status="{{ $pStatus }}"
+                                                                data-title-th="{{ $pTitleTh }}"
+                                                                data-title-en="{{ $pTitleEn !== '-' ? $pTitleEn : '' }}"
+                                                                data-company="{{ $pCompany }}"
+                                                                data-remark="{{ $pRemark }}"
+                                                                data-advisor-president="{{ $pAdvisor !== '-' ? $pAdvisor : '' }}"
+                                                                data-advisor-president-id="{{ $pAdvisorId }}"
+                                                                data-advisor-committee1="{{ $pCom1 !== '-' ? $pCom1 : '' }}"
+                                                                data-advisor-committee1-id="{{ $pCom1Id }}"
+                                                                data-advisor-committee2="{{ $pCom2 !== '-' ? $pCom2 : '' }}"
+                                                                data-advisor-committee2-id="{{ $pCom2Id }}"
+                                                                data-special-advisors="{{ implode(',', $pSpecialAdvisors) }}"
+                                                                data-members="{{ json_encode($membersArr) }}">
+                                                                <i class="fas fa-edit"></i>
                                                             </button>
                                                             <a href="#" 
                                                                 data-bs-toggle="modal" 
                                                                 data-bs-target="#modalDel" 
-                                                                data-url="{{ url('pc-csmju/admin/student/project/del/' . $sp['project_id']) }}" 
-                                                                data-name="โครงงาน: {{ $sp['title_th'] }}" 
-                                                                class="btn btn-danger btn-sm" title="ลบโครงงาน">
-                                                                <i class="fas fa-trash-alt"></i> ลบ
+                                                                data-url="{{ url('pc-csmju/admin/student/project/del/' . $pId) }}" 
+                                                                data-name="โครงงาน: {{ $pTitleTh }}" 
+                                                                class="btn btn-danger btn-sm" title="ลบโครงงานทั้งกลุ่ม">
+                                                                <i class="fas fa-trash-alt"></i>
                                                             </a>
                                                         </div>
                                                     </td>
@@ -254,10 +584,26 @@
                             </div>
                         </div>
 
-                        <!-- Step 2: ตารางข้อมูลบัญชีนักศึกษา (Student Accounts - โครงสร้างตารางเดิมเป๊ะ 100%) -->
+                        <!-- Step 2: ตารางข้อมูลบัญชีนักศึกษา (Student Accounts) -->
                         <div class="step-pane" data-step="2">
+                            <!-- แผงเครื่องมือตัวกรองสำหรับตารางบัญชีนักศึกษา -->
+                            <div id="studentTableFilters" class="d-none">
+                                <!-- 1. ตัวกรองปีการศึกษา -->
+                                <div class="filter-input-group">
+                                    <span class="input-group-text bg-light border-end-0 text-primary" title="ปีการศึกษา">
+                                        <i class="fas fa-calendar-alt"></i>
+                                    </span>
+                                    <select id="selectFilterStudentYear" class="custom-select-smooth" title="เลือกปีการศึกษา">
+                                        @foreach ($yearStats as $yr => $st)
+                                            <option value="{{ $yr }}" {{ $yr == $latestYear ? 'selected' : '' }}>
+                                                ปี พ.ศ. {{ $yr }} ({{ $st['total_students'] }} คน){{ $yr == $latestYear ? ' - ล่าสุด' : '' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
                             <div class="table-responsive">
-                                <table class="table table-bordered table-striped table-hover align-middle dataTable w-100">
+                                <table class="table table-bordered table-striped table-hover align-middle dataTable w-100" id="tableStudentAccounts">
                                     <thead class="table-light text-nowrap">
                                         <tr>
                                             <th scope="col" class="text-center" width="5%">ลำดับ</th>
@@ -272,14 +618,12 @@
                                     </thead>
                                     <tbody>
                                         @php
-                                            // รองรับตัวแปร $students หรือ $admins เพื่อความยืดหยุ่นในการส่งข้อมูลจาก Controller
                                             $studentList = $students ?? $admins ?? [];
                                         @endphp
 
                                         @if (!empty($studentList) && count($studentList) > 0)
                                             @foreach ($studentList as $i => $s)
                                                 @php
-                                                    // รองรับทั้งแบบ Eloquent Model และ Array ป้องกัน Error
                                                     $id = is_object($s) ? $s->id : $s['id'];
                                                     $student_id = is_object($s) ? ($s->student_id ?? '-') : ($s['student_id'] ?? '-');
                                                     $name = is_object($s) ? ($s->name ?? '-') : ($s['name'] ?? '-');
@@ -292,13 +636,16 @@
                                                         ? ($s->profile_picture ?? null)
                                                         : ($s['profile_picture'] ?? null);
 
-                                                    // ตรวจสอบ path รูปภาพนักศึกษา (ถ้าเก็บแยกโฟลเดอร์ profile_image/student/)
                                                     if ($profile_picture && !str_contains($profile_picture, 'student') && !str_contains($profile_picture, 'teacherandofficer')) {
                                                         $profile_picture = str_replace('profile_image/', 'profile_image/student/', $profile_picture);
                                                     }
+                                                    $stuProjYear = $studentProjectYearMap[$student_id] ?? '';
                                                 @endphp
-                                                <tr class="{{ $status == '0' ? 'table-row-inactive' : '' }}">
+                                                <tr class="{{ $status == '0' ? 'table-row-inactive' : '' }}" data-year="{{ $stuProjYear }}">
+                                                    {{-- 1. ลำดับ --}}
                                                     <td class="text-center">{{ $i + 1 }}</td>
+
+                                                    {{-- 2. รูปภาพ --}}
                                                     <td class="text-center">
                                                         @if (!empty($profile_picture))
                                                             <img src="{{ asset($profile_picture) }}" alt="Profile"
@@ -311,33 +658,40 @@
                                                             </div>
                                                         @endif
                                                     </td>
+
+                                                    {{-- 3. รหัสนักศึกษา --}}
                                                     <td class="text-center">
-                                                        <span class="badge bg-light text-dark border font-monospace px-2 py-1 fs-6">
-                                                            {{ $student_id }}
-                                                        </span>
+                                                        <span class="text-dark">{{ $student_id }}</span>
                                                     </td>
+
+                                                    {{-- 4. ชื่อ-นามสกุล --}}
                                                     <td>
-                                                        <strong>{{ $name }}</strong>
+                                                        <span class="fw-semibold text-dark">{{ $name }}</span>
+                                                        @if(empty($s->project_id))
+                                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill ms-1" style="font-size: 11px;">
+                                                                <i class="fas fa-exclamation-circle me-1"></i>ยังไม่มีโครงงาน
+                                                            </span>
+                                                        @endif
                                                     </td>
+
+                                                    {{-- 5. ชื่อผู้ใช้ --}}
                                                     <td>
-                                                        <code>{{ $username }}</code>
+                                                        <div class="text-dark">{{ $username }}</div>
                                                         @if (!empty($last_login_at))
                                                             <div>
-                                                                <small class="text-muted" style="font-size: 11px;" title="เข้าสู่ระบบล่าสุด">
-                                                                    <i class="far fa-clock me-1"></i>{{ date('d/m/Y H:i', strtotime($last_login_at)) }}
+                                                                <small class="text-secondary" style="font-size: 0.75rem;" title="เข้าสู่ระบบล่าสุด">
+                                                                    <i class="far fa-clock me-1 text-muted"></i>{{ date('d/m/Y H:i', strtotime($last_login_at)) }}
                                                                 </small>
                                                             </div>
                                                         @endif
                                                     </td>
+
+                                                    {{-- 6. อีเมล / เบอร์โทร --}}
                                                     <td>
-                                                        <div><i class="far fa-envelope text-muted me-1"></i>
-                                                            {{ $email }}</div>
-                                                        <div><small class="text-muted"><i
-                                                                    class="fas fa-phone text-muted me-1"></i>
-                                                                {{ $phone }}</small></div>
+                                                        <div class="small text-dark"><i class="far fa-envelope text-muted me-1"></i>{{ $email }}</div>
+                                                        <div class="small text-secondary"><i class="fas fa-phone text-muted me-1"></i>{{ $phone }}</div>
                                                     </td>
                                                     <td class="text-center text-nowrap">
-                                                        {{-- อิงตามตาราง student: 1 = ใช้งานปกติ, 0 = ปิดใช้งาน พร้อมแจ้งเตือนยืนยันก่อนเปลี่ยน --}}
                                                         @if ($status == '1' || $status === 1)
                                                             <a href="javascript:void(0)"
                                                                 class="btn btn-sm btn-outline-success"
@@ -383,7 +737,7 @@
                                                                 data-email="{{ $email !== '-' ? $email : '' }}"
                                                                 data-phone="{{ $phone !== '-' ? $phone : '' }}"
                                                                 data-remark="{{ is_object($s) ? ($s->remark ?? '') : ($s['remark'] ?? '') }}">
-                                                                แก้ไข <i class="fas fa-edit"></i> 
+                                                                <i class="fas fa-edit"></i> 
                                                             </button>
                                                             <a href="#" 
                                                                 data-bs-toggle="modal" 
@@ -391,7 +745,7 @@
                                                                 data-url="{{ url('pc-csmju/admin/student/del/' . $id) }}" 
                                                                 data-name="{{ $name }} ({{ $student_id }})" 
                                                                 class="btn btn-danger btn-sm" title="ลบ">
-                                                                <i class="fas fa-trash-alt"></i> ลบ
+                                                                <i class="fas fa-trash-alt"></i>
                                                             </a>
                                                         </div>
                                                     </td>
@@ -409,9 +763,18 @@
     </div>
 </section>
 
-
 <script>
     window.TEACHERS_LIST = {!! json_encode($teachers ?? []) !!};
     window.CSRF_TOKEN = '{{ csrf_token() }}';
+    window.YEAR_STATS = {!! json_encode($yearStats ?? []) !!};
+    window.LATEST_YEAR = '{{ $latestYear ?? "" }}';
+    window.ALL_STUDENTS = {!! json_encode(($students ?? collect([]))->map(function($s) {
+        return [
+            'student_id' => $s->student_id,
+            'name'       => $s->name,
+            'project_id' => $s->project_id ?? null,
+        ];
+    })->values()) !!};
 </script>
-<script src="{{ asset('js/student/modal_edit_studentandproject.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/admin/page_student_table_and_card.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/admin/modal_edit_studentandproject.js') }}?v={{ time() }}"></script>

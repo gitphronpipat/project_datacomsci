@@ -33,13 +33,11 @@
 
         $wrapper.find('.current-text').html(icon + text);
         $wrapper.find('.custom-select-option').removeClass('active');
-        $wrapper.find('.custom-select-check').addClass('d-none');
 
         const currentVal = $select.val();
         const $matched = $wrapper.find(`.custom-select-option[data-val="${currentVal}"]`);
         if ($matched.length > 0) {
             $matched.addClass('active');
-            $matched.find('.custom-select-check').removeClass('d-none');
         }
     }
 
@@ -85,7 +83,6 @@
                 const $item = $(`
                     <li class="custom-select-option d-flex align-items-center ${isActive}" data-val="${val}">
                         ${icon}<span>${text}</span>
-                        <i class="fas fa-check custom-select-check ms-auto ${isActive ? '' : 'd-none'}"></i>
                     </li>
                 `);
 
@@ -94,9 +91,7 @@
                     e.stopPropagation();
                     $trigger.find('.current-text').html(icon + text);
                     $menu.find('.custom-select-option').removeClass('active');
-                    $menu.find('.custom-select-check').addClass('d-none');
                     $item.addClass('active');
-                    $item.find('.custom-select-check').removeClass('d-none');
 
                     $select.val(val).trigger('change'); // ซิงค์ค่าไปยัง select จริง
                     $wrapper.removeClass('open');       // ปิดเมนู
@@ -108,9 +103,15 @@
             // ประกอบร่าง HTML และผูก Event คลิกเปิด/ปิด
             const $wrapper = $('<div class="custom-select-wrapper position-relative"></div>');
             $trigger.on('click', function (e) {
+                e.preventDefault();
                 e.stopPropagation();
                 $('.custom-select-wrapper').not($wrapper).removeClass('open');
                 $wrapper.toggleClass('open');
+            });
+
+            // ป้องกันคลิกภายใน wrapper หลุดออกไป trigger document click ปิดเมนู
+            $wrapper.on('click', function (e) {
+                e.stopPropagation();
             });
 
             $wrapper.append($trigger, $menu);

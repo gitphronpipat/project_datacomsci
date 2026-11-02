@@ -18,6 +18,7 @@
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
     {{-- DataTables + Bootstrap5 JS --}}
     <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    
 
     {{-- Cropper.js สำหรับตัดรูปโปรไฟล์ (Image Crop) --}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
@@ -275,37 +276,57 @@
             color: #fff;
         }
 
-        /* ปุ่มแจ้งเตือน/ปุ่มแก้ไขสีส้ม (Warning Button เช่น ปุ่มแก้ไขในตาราง) */
-         {
-            background-color: #f6d59b;
-            border-color: #f59e0b;
-            color: #fff;
-            border-radius: 8px;
+        /* ปุ่มแก้ไขสีส้ม/เหลือง (พื้นขาว ขอบส้ม ไอคอนส้ม แบบเดียวกับปุ่มลบสีแดง) */
+            .btn-warning {
+                background-color: #ffffff !important;        /* พื้นหลังสีขาว */
+                width: 32px !important;                      /* กำหนดขนาดปุ่มเท่ากับปุ่มแดง */
+                height: 32px !important;
+                padding: 0 !important;
+                border-radius: 6px !important;               /* ขอบมน 6px */
+                border: 1.5px solid #f59e0b !important;      /* เส้นขอบสีส้ม */
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+                transition: all 0.2s ease !important;
+            }
+
+            /* สีของไอคอนดินสอด้านในเป็นสีส้ม */
+            .btn-warning i {
+                color: #f59e0b !important;
+                font-size: 13.5px !important;
+                margin: 0 !important;
+                transition: color 0.2s ease !important;
+            }
+
+            /* เมื่อเอาเมาส์ชี้ (Hover) จะเปลี่ยนเป็นพื้นส้ม ไอคอนขาว */
+            .btn-warning:hover {
+                background-color: #f59e0b !important;
+                border-color: #f59e0b !important;
+            }
+
+            .btn-warning:hover i {
+                color: #ffffff !important;
+            }
+
+
+        /* .btn-danger {
+           
         }
 
-        /* สีปุ่มเตือนเมื่อเอาเมาส์ไปชี้ (Hover) */
-        .btn-warning:hover {
-            background-color: #f59e0b !important;
-            border-color: #f59e0b !important;
+        .btn-danger i {
+
         }
 
-        /* ปุ่มลบ/ปุ่มอันตราย (Danger Button เช่น ปุ่มลบในตาราง ขาวขอบแดง) */
-        .btn-warning { 
-            border: 1.5px solid #f59e0b !important; 
+        .btn-danger:hover {
+
         }
 
-        .btn-warning:hover i {
-            color: #ffffff !important;
-        }
+        .btn-danger:hover i {
 
-        .btn-warning i {
-            color: #f59e0b !important;
-            font-size: 13.5px !important;
-            margin: 0 !important;
-            transition: color 0.2s ease !important;
-        }
+        } */
 
-        .btn-danger {
+        .table .btn-danger {
             background-color: #ffffff !important;
             width: 32px !important;
             height: 32px !important;
@@ -321,21 +342,22 @@
 
         /* สีปุ่มลบเมื่อเอาเมาส์ไปชี้ (Hover เปลี่ยนเป็นพื้นแดงตัวหนังสือขาว) */
 
-        .btn-danger i {
+        .table .btn-danger i {
             color: #ef4444 !important;
             font-size: 13.5px !important;
             margin: 0 !important;
             transition: color 0.2s ease !important;
         }
 
-        .btn-danger:hover {
+        .table .btn-danger:hover {
             background-color: #ef4444 !important;
             border-color: #ef4444 !important;
         }
 
-        .btn-danger:hover i {
+        .table .btn-danger:hover i {
             color: #ffffff !important;
         }
+
 
         .bg-primary {
             color: black !important;
@@ -437,40 +459,7 @@
 
         }
 
-        /* คลาสสำหรับป้ายแสดงสิทธิ์อาจารย์ */
-        .roleteacher {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            padding: 0.25rem 0.65rem !important;
-            font-size: 12.5px !important;
-            font-weight: 500 !important;
-            border-radius: 6px !important;
-            line-height: 1.35 !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-            white-space: nowrap !important;
-            background-color: #f0f9ff !important;
-            border: 1px solid #bae6fd !important;
-            color: #0369a1 !important;
-        }
-
-        /* คลาสสำหรับเจ้าหน้าที่ */
-        .roleofficer {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            padding: 0.25rem 0.65rem !important;
-            font-size: 12.5px !important;
-            font-weight: 500 !important;
-            border-radius: 6px !important;
-            line-height: 1.35 !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-            white-space: nowrap !important;
-            background-color: #f5f3ff !important;
-            border: 1px solid #ddd6fe !important;
-            color: #6d28d9 !important;
-        }
-
+        
         /* แถวตารางที่ปิดใช้งาน (Inactive Row) ปรับสีจางลง พร้อมเอฟเฟกต์ชี้เมาส์ */
         .table-row-inactive {
             opacity: 0.55;
@@ -486,6 +475,63 @@
         .table-row-inactive td {
             color: #64748b !important;
         }
+        /* 1. คำอธิบายใต้หัวข้อหน้า: สีเทากลาง Zinc นุ่มตา */
+        .page-heading p {
+            color: #71717a !important;
+            font-size: 13.5px !important;
+        }
+
+        /* 2. หัวข้อหมวดหมู่ในฟอร์ม: ตัวหนังสือดำเข้ม ไอคอนสีเทา เส้นคั่นสีเทาอ่อน */
+        h5.text-primary {
+            color: #18181b !important;
+            border-bottom: 1.5px solid #e4e4e7 !important;
+        }
+        h5.text-primary i {
+            color: #71717a !important;
+        }
+
+        /* 3. ป้ายชื่อช่องกรอก (Label): สีดำคมชัด คลีนตา */
+        .form-label {
+            color: #18181b !important;
+        }
+
+        /* 4. ข้อความแนะนำใต้ช่อง และตัวเลขนับตัวอักษร: สีเทา Zinc นุ่มตา */
+        .form-text,
+        .form-text.text-muted {
+            color: #71717a !important;
+        }
+
+        /* 5. ขอบปุ่มลูกตา: สีเทาอ่อนเดียวกับกล่อง Input (#dee2e6) */
+        .input-group .btn-outline-secondary {
+            border-color: #dee2e6 !important;
+            color: #71717a !important;
+        }
+        .input-group .btn-outline-secondary:hover {
+            background-color: #f8fafc !important;
+            border-color: #dee2e6 !important;
+            color: #18181b !important;
+        }
+
+        /* 6. ปุ่มกล้องถ่ายรูป: สีเทาเข้ม Charcoal พร้อมขอบขาวตัดกับวงกลม */
+        #btnTriggerUpload {
+            background-color: #18181b !important;
+            border: 2px solid #ffffff !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+            transition: all 0.2s ease !important;
+        }
+        #btnTriggerUpload:hover {
+            background-color: #27272a !important;
+            transform: none !important;
+        }
+        /* 7. แถบท้ายการ์ด: ปรับเป็นสีขาวล้วน กลืนเป็นเนื้อเดียวกับการ์ดทุกหน้า */
+        .card-footer,
+        .card-footer.bg-light {
+            background-color: #ffffff !important;
+            border-top: none !important; /* ตัดเส้นขอบเทาบางๆ ด้านบนออก ให้เนียนสนิท */
+        }
+
+
     </style>
 
     <style>
@@ -565,28 +611,28 @@
 
         /* เอฟเฟกต์ตอนนำเมาส์ไปชี้กล่อง (Hover) */
         .custom-select-trigger:hover {
-            border-color: #86b7fe;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border-color: #a1a1aa;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
         }
 
-        /* เมื่อเปิดเมนูกางออกมา หรือตอนคลิกเลือก: ขอบเรืองแสงสีฟ้าแบบเดียวกับกล่อง Input */
+        /* เมื่อเปิดเมนูกางออกมา หรือตอนคลิกเลือก: ขอบสีเทาเข้มสุภาพสไตล์มินิมอลคุมโทน */
         .custom-select-wrapper.open .custom-select-trigger,
         .custom-select-trigger:focus {
-            border-color: #91bdff;
-            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+            border-color: #71717a;
+            box-shadow: 0 0 0 3px rgba(113, 113, 122, 0.16);
             outline: 0;
         }
 
         /* ลูกศรชี้ลง หมุนกลับด้าน 180 องศาแบบสมูท */
         .custom-select-arrow {
             font-size: 12px;
-            color: #6c757d;
+            color: #71717a;
             transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .custom-select-wrapper.open .custom-select-arrow {
             transform: rotate(180deg);
-            color: #0d6efd;
+            color: #18181b;
         }
 
         /* แผงตัวเลือกที่เลื่อนสไลด์ลงมา (Slide Down + Fade-in) */
@@ -596,11 +642,12 @@
             left: 0;
             right: 0;
             background: #ffffff;
-            border: 1px solid rgba(0, 0, 0, 0.08);
+            border: 1px solid #e4e4e7;
             border-radius: 10px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
             z-index: 1050;
             overflow: hidden;
+            padding: 4px;
 
             /* สถานะซ่อน: เลื่อนขึ้นเล็กน้อยและจางหาย */
             opacity: 0;
@@ -620,31 +667,163 @@
 
         /* แถบตัวเลือกแต่ละรายการ */
         .custom-select-option {
-            padding: 9px 14px;
+            padding: 8.5px 12px;
             font-size: 14.5px;
-            color: #333333;
+            color: #3f3f46;
             border-radius: 6px;
             cursor: pointer;
-            transition: all 0.18s ease;
+            transition: background-color 0.15s ease, color 0.15s ease;
         }
 
+        /* เมื่อนำเมาส์ชี้: ไฮไลต์สีเทาแท้ตระกูลเดียวกับตัวเลือก ไม่ติดฟ้า */
         .custom-select-option:hover {
-            background-color: #f1f5f9;
-            color: #0f172a;
-            padding-left: 18px;
-            /* ขยับตัวหนังสือนิดๆ เพิ่มมิติ */
+            background-color: #f4f4f5;
+            color: #09090b;
         }
 
-        /* ตัวเลือกที่กำลังถูกเลือกอยู่ในปัจจุบัน (ไฮไลต์สีฟ้าเข้าชุด) */
+        /* ตัวเลือกที่กำลังถูกเลือกอยู่ในปัจจุบัน (มินิมอลเทาแท้คุมโทนเดียวกัน 100%) */
         .custom-select-option.active {
-            background-color: rgba(13, 110, 253, 0.08);
-            color: #0d6efd;
+            background-color: #ececed;
+            color: #09090b;
             font-weight: 600;
         }
 
-        .custom-select-check {
-            font-size: 12px;
-            color: #0d6efd;
+        /* เส้นแบ่งแนวตั้งสำหรับจอเดสก์ท็อป (Desktop vertical divider) */
+        @media (min-width: 992px) {
+            .border-end-lg {
+                border-right: 1px solid #e4e4e7 !important;
+            }
+        }
+
+        /* รายชื่อสมาชิกในกลุ่มโครงงาน (Unified Clean List) */
+        .project-members-card {
+            border: 1px solid #e4e4e7 !important;
+            border-radius: 10px !important;
+            background: #ffffff !important;
+            overflow: hidden !important;
+        }
+
+        .project-members-card .project-member-row {
+            border-bottom: 1px solid #f1f5f9;
+            transition: background-color 0.15s ease;
+            padding: 0.55rem 0.85rem;
+            background-color: #ffffff;
+        }
+
+        .project-members-card .project-member-row:last-child {
+            border-bottom: none !important;
+        }
+
+        .project-members-card .project-member-row:hover {
+            background-color: #f8fafc !important;
+        }
+
+        .btn-member-remove {
+            background-color: #ffffff !important;
+            border: 1.2px solid #ef4444 !important;
+            color: #dc2626 !important;
+            font-size: 12px !important;
+            font-weight: 500 !important;
+            padding: 2px 8px !important;
+            border-radius: 6px !important;
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            cursor: pointer !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+        }
+
+        .btn-member-remove i {
+            color: #ef4444 !important;
+            transition: color 0.15s ease !important;
+        }
+
+        .btn-member-remove:hover {
+            background-color: #ef4444 !important;
+            border-color: #ef4444 !important;
+            color: #ffffff !important;
+        }
+
+        .btn-member-remove:hover i {
+            color: #ffffff !important;
+        }
+
+        /* ป้ายนับจำนวนสไตล์ Soft Pill มินิมอล ไร้ขอบ */
+        .badge-soft-neutral {
+            background-color: #f4f4f5 !important;
+            color: #71717a !important;
+            font-size: 11.5px !important;
+            font-weight: 500 !important;
+            padding: 3px 9px !important;
+            border-radius: 9999px !important;
+            border: none !important;
+        }
+
+        /* =========================================================
+           สไตล์การ์ดสถิติคลีนระดับสากล (Minimalist Stat Cards)
+           ========================================================= */
+        .stat-card-clean {
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+            cursor: default;
+        }
+        .stat-card-clean .card-body {
+            padding: 1rem 1.15rem !important;
+        }
+        .stat-card-title {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: #64748b;
+            letter-spacing: 0.01em;
+        }
+        /* กล่องไอคอนมนสีพาสเทลอ่อน */
+        .stat-icon-box {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .stat-icon-blue { background-color: #eff6ff; color: #2563eb; }
+        .stat-icon-emerald { background-color: #f0fdf4; color: #16a34a; }
+        .stat-icon-amber { background-color: #fffbeb; color: #d97706; }
+        .stat-icon-sky { background-color: #f0f9ff; color: #0284c7; }
+
+        /* ตัวเลขสถิติสีเข้มทรงพลัง คมชัด */
+        .stat-metric-value {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+            line-height: 1.25;
+            margin-top: 0.35rem;
+            margin-bottom: 0.15rem;
+        }
+        .stat-metric-subtext {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 0.65rem;
+            line-height: 1.4;
+        }
+        .stat-footer-bar {
+            padding-top: 0.65rem;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+        }
+        .stat-footer-bar .badge {
+            font-size: 0.72rem;
+            font-weight: 500;
+            padding: 0.25rem 0.55rem;
+            border-radius: 6px;
         }
     </style>
 

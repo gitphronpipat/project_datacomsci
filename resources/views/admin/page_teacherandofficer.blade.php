@@ -85,13 +85,13 @@
                                                 </td>
                                                 <td class="text-center">
                                                     @if ($role === 'admin')
-                                                        <span class="roleadmin">ผู้ดูแลระบบ (Admin)</span>
+                                                        ผู้ดูแลระบบ (Admin)
                                                     @elseif ($role === 'teacher')
-                                                        <span class="roleteacher">อาจารย์ (Teacher)</span>
+                                                        อาจารย์ (Teacher)
                                                     @elseif ($role === 'officer')
-                                                        <span class="roleofficer">เจ้าหน้าที่ (Officer)</span>
+                                                        เจ้าหน้าที่ (Officer)
                                                     @else
-                                                        <span class="badge bg-light text-dark">-</span>
+                                                        -
                                                     @endif
                                                 </td>
                                                 <td class="text-center">

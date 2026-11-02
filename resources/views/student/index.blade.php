@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    @include('theme.component')
+</head>
+<body>
+
+    @include('theme.navbar')
+    @include('student.theme.menu')
+
+    <div id="main">
+        @include($content)
+    </div>
+    
+
+    @include('theme.modalmixtool')
+
+    <!-- ระบบ Modal ยืนยันการตัดสินใจ (ออกจากระบบ, ลบข้อมูล, ยืนยันเปลี่ยนสถานะ) -->
+    @include('theme.alertmodal')
+    
+    <!-- ระบบแจ้งเตือนกลาง (iziToast Notifications) -->
+    @include('theme.notify')
+
+</body>
+</html>

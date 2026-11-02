@@ -140,6 +140,17 @@
         .sidebar .toggle.active .arrow {
             color: #18181b !important;
         }
+        
+        /* เมนูเดี่ยวทั่วไปตอน Active (ไม่รวมเมนูแม่ที่มี dropdown) */
+        .sidebar .menu-item-group > a.active:not(.toggle) {
+            background-color: #e4e4e7 !important;
+            color: #09090b !important;
+            font-weight: 600 !important;
+        }
+        .sidebar .menu-item-group > a.active:not(.toggle) .menu-icon {
+            color: #09090b !important;
+        }
+
 
         /* .sidebar a:hover {
             background: #f4f4f5;
@@ -245,15 +256,15 @@
 
         /* ===== 3. เมนูย่อยที่ Active (เช่น อาจารย์และเจ้าหน้าที่ แบบ Refunds ในรูป) ===== */
         .sidebar .child a.active {
-            background-color: #f4f4f5 !important;        /* 👈 กล่องเทานวลเข้าคู่กับแม่ */
-            color: #18181b !important;                   /* 👈 ดำคมชัด */
+            background-color: #e4e4e7 !important;        /* 👈 กล่องเทานวลเข้าคู่กับแม่ */
+            color: #09090b !important;                   /* 👈 ดำคมชัด */
             font-weight: 600 !important;
             border-radius: 10px !important;
             box-shadow: none !important;
         }
         .sidebar .child a.active .menu-icon,
         .sidebar .child a.active .menu-label {
-            color: #18181b !important;
+            color: #09090b !important;
         }
 
         /* ===== Toggle (ลูกศรขยาย) ===== */
@@ -427,14 +438,14 @@
 
         /* เมนูย่อยในกล่องลอยตอน Active (แถว 456-468) */
         .sidebar.collapsed .child a.active {
-            background-color: #f4f4f5 !important;        /* 👈 เทานวลตา */
-            color: #18181b !important;                   /* 👈 ดำคมชัด */
+            background-color: #e4e4e7  !important;        /* 👈 เทานวลตา */
+            color: #09090b  !important;                   /* 👈 ดำคมชัด */
             font-weight: 600 !important;
         }
 
         .sidebar.collapsed .child a.active .menu-icon,
         .sidebar.collapsed .child a.active .menu-label {
-            color: #18181b !important;
+            color: #09090b !important;
         }
 
 
@@ -495,33 +506,6 @@
                     'key' => 'page_student',
                 ],
             ],
-        ],
-        [
-            'label' => 'ผลผลิตจากฟาร์ม',
-            'icon' => '<i class="fas fa-seedling"></i>',
-            'url' => '',
-            'key' => 'farm',
-            'children' => [
-                [
-                    'icon' => '<i class="fas fa-leaf"></i>',
-                    'label' => 'ข้าวโพด',
-                    'url' => url('home/corn'),
-                    'key' => 'dashboard',
-                ],
-                [
-                    'icon' => '<i class="fas fa-leaf"></i>',
-                    'label' => 'ข้าวโพด',
-                    'url' => url('home/corn'),
-                    'key' => 'das',
-                ],
-            ],
-        ],
-        [
-            'label' => 'เครื่องดื่ม',
-            'icon' => '<i class="fas fa-wine-glass"></i>',
-            'url' => '',
-            'key' => 'drinks',
-            'children' => [],
         ],
     ];
 @endphp

@@ -4,9 +4,14 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\admin\Teacherandofficercontroller;
 use App\Http\Controllers\admin\Studentcontroller;
 use App\Http\Controllers\officer\testcontroller as OfficerTestController;
-use App\Http\Controllers\teacher\testcontroller as TeacherTestController;
+use App\Http\Controllers\teacher\Dashboardcontroller as TeacherDashboardController;
+use App\Http\Controllers\teacher\Collaboracontroller as TeacherCollaboracontroller;
+use App\Http\Controllers\student\Dashboardcontroller as StudentDashboardController;
+use App\Http\Controllers\student\Documentcontroller;
+use App\Http\Controllers\student\Collaboracontroller;
 use App\Http\Controllers\Authcontroller;
 use App\Models\Authmodel;
+use App\Models\admin\Studentmodel;
 use Illuminate\Http\Request;
 
 /**
@@ -49,13 +54,15 @@ if (!function_exists('authenticateAdminFromSessionOrCookie')) {
 if (!function_exists('authenticateUserFromSessionOrCookie')) {
     function authenticateUserFromSessionOrCookie(Request $request)
     {
-        if (session('logged_in') && session('id') && in_array(session('role'), ['teacher', 'officer'])) {
+        if (session('logged_in') && session('id') && in_array(session('role'), ['teacher', 'officer', 'student'])) {
             return true;
         }
 
-        // ตรวจสอบคุกกี้จำการเข้าสู่ระบบเฉพาะอาจารย์และเจ้าหน้าที่
+        // ตรวจสอบคุกกี้จำการเข้าสู่ระบบเฉพาะอาจารย์ เจ้าหน้าที่ และนักศึกษา
         if ($request->hasCookie('users_remember')) {
-            $user = Authmodel::find($request->cookie('users_remember'));
+            $userId = $request->cookie('users_remember');
+            // ค้นหาในบัญชีอาจารย์/เจ้าหน้าที่ก่อน
+            $user = Authmodel::find($userId);
             if ($user && ($user->status === '1' || $user->status === 1) && in_array($user->role, ['teacher', 'officer'])) {
                 session([
                     'logged_in'       => true,
@@ -65,7 +72,26 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
                     'name'            => $user->name,
                     'role'            => $user->role,
                     'email'           => $user->email,
+                    'phone'           => $user->phone ?? null,
                     'profile_picture' => $user->profile_picture,
+                ]);
+                return true;
+            }
+
+            // ถ้าไม่พบ ให้ค้นหาในตารางนักศึกษา
+            $student = Studentmodel::find($userId);
+            if ($student && ($student->status === '1' || $student->status === 1)) {
+                session([
+                    'logged_in'       => true,
+                    'id'              => $student->id,
+                    'user_id'         => $student->id,
+                    'student_id'      => $student->student_id,
+                    'username'        => $student->username,
+                    'name'            => $student->name,
+                    'role'            => 'student',
+                    'email'           => $student->email,
+                    'phone'           => $student->phone ?? null,
+                    'profile_picture' => $student->profile_picture,
                 ]);
                 return true;
             }
@@ -77,7 +103,7 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
 
 /**
  * Middleware ตรวจสอบสิทธิ์เฉพาะผู้ดูแลระบบ (Admin Only)
- * ป้องกันไม่ให้ Teacher หรือ Officer ทะลุเข้าสู่ระบบแอดมิน 100%
+ * ป้องกันไม่ให้ Teacher, Officer หรือ Student ทะลุเข้าสู่ระบบแอดมิน 100%
  */
 class AdminAuthMiddleware
 {
@@ -98,6 +124,10 @@ class AdminAuthMiddleware
                     ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงส่วนผู้ดูแลระบบ (เฉพาะ Admin เท่านั้น)');
             } elseif ($role === 'officer') {
                 return redirect('/officer')
+                    ->with('result', 'false')
+                    ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงส่วนผู้ดูแลระบบ (เฉพาะ Admin เท่านั้น)');
+            } elseif ($role === 'student') {
+                return redirect('/student')
                     ->with('result', 'false')
                     ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงส่วนผู้ดูแลระบบ (เฉพาะ Admin เท่านั้น)');
             }
@@ -125,6 +155,10 @@ class TeacherAuthMiddleware
         if ($role !== 'teacher') {
             if ($role === 'officer') {
                 return redirect('/officer')
+                    ->with('result', 'false')
+                    ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะอาจารย์เท่านั้น)');
+            } elseif ($role === 'student') {
+                return redirect('/student')
                     ->with('result', 'false')
                     ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะอาจารย์เท่านั้น)');
             } elseif ($role === 'admin') {
@@ -156,6 +190,43 @@ class OfficerAuthMiddleware
                 return redirect('/teacher')
                     ->with('result', 'false')
                     ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะเจ้าหน้าที่เท่านั้น)');
+            } elseif ($role === 'student') {
+                return redirect('/student')
+                    ->with('result', 'false')
+                    ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะเจ้าหน้าที่เท่านั้น)');
+            } elseif ($role === 'admin') {
+                return redirect('/pc-csmju');
+            }
+            return redirect('/login');
+        }
+
+        return $next($request);
+    }
+}
+
+/**
+ * Middleware ตรวจสอบสิทธิ์เฉพาะนักศึกษา (Student)
+ */
+class StudentAuthMiddleware
+{
+    public function handle(Request $request, Closure $next)
+    {
+        if (!authenticateUserFromSessionOrCookie($request)) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'กรุณาเข้าสู่ระบบก่อนเข้าใช้งาน');
+        }
+
+        $role = session('role');
+        if ($role !== 'student') {
+            if ($role === 'teacher') {
+                return redirect('/teacher')
+                    ->with('result', 'false')
+                    ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะนักศึกษาเท่านั้น)');
+            } elseif ($role === 'officer') {
+                return redirect('/officer')
+                    ->with('result', 'false')
+                    ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้ (เฉพาะนักศึกษาเท่านั้น)');
             } elseif ($role === 'admin') {
                 return redirect('/pc-csmju');
             }
@@ -185,6 +256,9 @@ Route::post('/pc-csmju/admin', [Authcontroller::class, 'loginAdmin'])->name('adm
 
 // ออกจากระบบ
 Route::get('/auth/logout', [Authcontroller::class, 'logout'])->name('logout');
+
+// อัปเดตข้อมูลบัญชีผู้ใช้งานส่วนตัว (Profile Update Modal)
+Route::post('/auth/profile/update', [Authcontroller::class, 'updateProfile'])->name('profile.update');
 
 // =========================================================
 // 4. กลุ่ม Route ผู้ดูแลระบบ (Admin เท่านั้น)
@@ -222,13 +296,17 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::post('/pc-csmju/admin/student/update/{id}', [Studentcontroller::class, 'update']);
     Route::post('/pc-csmju/admin/student/project/update/{id}', [Studentcontroller::class, 'updateProject']);
     Route::get('/pc-csmju/admin/student/project/del/{id}', [Studentcontroller::class, 'destroyProject']);
+    Route::get('/pc-csmju/admin/student/project/member-remove/{projectId}/{studentId}', [Studentcontroller::class, 'removeProjectMember']);
 });
 
 // =========================================================
 // 5. กลุ่ม Route อาจารย์ (Teacher)
 // =========================================================
 Route::middleware(TeacherAuthMiddleware::class)->group(function () {
-    Route::get('/teacher', [TeacherTestController::class, 'index']);
+    Route::get('/teacher', [TeacherDashboardController::class, 'index']);
+    Route::get('/teacher/document', [TeacherCollaboracontroller::class, 'editor'])->name('teacher.document');
+    Route::get('/teacher/collabora/{id?}', [TeacherCollaboracontroller::class, 'editor'])->name('teacher.collabora');
+    Route::post('/teacher/document/forward-officer', [TeacherCollaboracontroller::class, 'forwardToOfficer'])->name('teacher.document.forward');
 });
 
 // =========================================================
@@ -237,3 +315,40 @@ Route::middleware(TeacherAuthMiddleware::class)->group(function () {
 Route::middleware(OfficerAuthMiddleware::class)->group(function () {
     Route::get('/officer', [OfficerTestController::class, 'index']);
 });
+
+// =========================================================
+// 7. กลุ่ม Route นักศึกษา (Student)
+// =========================================================
+Route::middleware(StudentAuthMiddleware::class)->group(function () {
+    Route::get('/student', [StudentDashboardController::class, 'index']);
+    Route::get('/student/preview-pdf', [StudentDashboardController::class, 'previewPdf'])->name('student.preview.pdf');
+
+    Route::get('/onlyoffice', [Documentcontroller::class, 'edit']);
+    Route::get('/onlyoffice/check-warning', [Documentcontroller::class, 'checkWarning']);
+    Route::post('/onlyoffice/force-save',[Documentcontroller::class, 'forceSave']);
+        
+    Route::get('/collabora', [Collaboracontroller::class, 'editor'])->name('collabora.index');
+    Route::get('/collabora/{id}', [Collaboracontroller::class, 'editor'])->whereNumber('id')->name('collabora.editor');
+    Route::get('/editor/{id}', [Collaboracontroller::class, 'editor'])->whereNumber('id');
+    Route::get('/collabora/check-warning', [Collaboracontroller::class, 'checkWarning'])->name('collabora.check.warning');
+    Route::get('/collabora/download/word/{id?}', [Collaboracontroller::class, 'downloadWord'])->name('collabora.download.word');
+});
+
+// =========================================================
+// 8. กลุ่ม Route สำหรับ OnlyOffice Server (Docker Container สื่อสารโดยตรง)
+// =========================================================
+Route::get('/onlyoffice/file', [Documentcontroller::class, 'file']);
+Route::post('/onlyoffice/callback', [Documentcontroller::class, 'callback']);
+
+// =========================================================
+// 9. กลุ่ม Route สำหรับ Collabora Online (WOPI Host สื่อสารกับ Docker โดยตรง)
+// =========================================================
+Route::get('/wopi/files/{id}/contents', [Collaboracontroller::class, 'getFile']);
+Route::post('/wopi/files/{id}/contents', [Collaboracontroller::class, 'putFile']);
+Route::put('/wopi/files/{id}/contents', [Collaboracontroller::class, 'putFile']);
+Route::get('/wopi/files/{id}', [Collaboracontroller::class, 'checkFileInfo']);
+Route::post('/wopi/files/{id}', [Collaboracontroller::class, 'lockFile']);
+Route::get('/collabora/fonts.json', [Collaboracontroller::class, 'fontsJson'])->name('collabora.fonts.json');
+Route::get('/collabora/fonts/{file}', [Collaboracontroller::class, 'serveFont'])->name('collabora.fonts.file');
+Route::get('/collabora/avatar/{id}', [Collaboracontroller::class, 'serveAvatar'])->name('collabora.avatar');
+

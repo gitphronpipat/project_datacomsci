@@ -105,16 +105,16 @@
                 const len = sid.length;
                 issues.push({
                     code: 'invalid_format',
-                    badge: '<span class="badge bg-danger text-white"><i class="fas fa-exclamation-triangle me-1"></i>รหัสไม่ครบ 10 หลัก</span>',
-                    desc: 'รหัสนักศึกษาต้องเป็นตัวเลข 10 หลัก (ตรวจพบ: ' + (len > 0 ? len + ' หลัก "' + sid + '"' : 'ว่างเปล่า') + ')'
+                    badge: '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5"><i class="fas fa-exclamation-triangle me-1"></i>รหัสไม่ครบ 10 หลัก</span>',
+                    desc: 'รหัสตรวจพบ ' + (len > 0 ? len + ' หลัก "' + sid + '"' : 'ว่างเปล่า') + ' (ต้องเป็นตัวเลข 10 หลัก)'
                 });
             } else if (!this.isCsMajor(sid)) {
                 // 3.2 ตรวจรหัสสาขาวิชา 04101
                 const detectedCode = sid.length >= 7 ? sid.substring(2, 7) : sid;
                 issues.push({
                     code: 'major_mismatch',
-                    badge: '<span class="badge bg-danger text-white"><i class="fas fa-exclamation-circle me-1"></i>ไม่ใช่สาขา 04101</span>',
-                    desc: 'รหัสสาขาตรวจพบเป็น <strong class="text-danger">"' + detectedCode + '"</strong> แทนที่จะเป็น <strong>"04101"</strong> (วท.บ. วิทยาการคอมพิวเตอร์)'
+                    badge: '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5"><i class="fas fa-exclamation-circle me-1"></i>ไม่ใช่สาขา 04101</span>',
+                    desc: 'รหัสสาขาเป็น <strong class="text-danger">"' + detectedCode + '"</strong> (ต้องเป็น 04101 วท.บ. วิทยาการคอมพิวเตอร์)'
                 });
             }
 
@@ -139,8 +139,8 @@
             if (!titleTh && !titleEn) {
                 issues.push({
                     code: 'missing_title',
-                    badge: '<span class="badge bg-danger text-white"><i class="fas fa-heading me-1"></i>ไม่มีชื่อโครงงาน</span>',
-                    desc: 'ยังไม่มีชื่อโครงงาน (อย่างน้อยต้องระบุชื่อภาษาไทยหรือภาษาอังกฤษ 1 ภาษา)'
+                    badge: '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5"><i class="fas fa-heading me-1"></i>ไม่มีชื่อโครงงาน</span>',
+                    desc: 'ยังไม่ได้ระบุชื่อโครงงานทั้งภาษาไทยและอังกฤษ'
                 });
             }
 
@@ -150,7 +150,7 @@
                 if (!company) {
                     issues.push({
                         code: 'coop_missing_company',
-                        badge: '<span class="badge bg-warning text-dark"><i class="fas fa-building me-1"></i>ไม่ระบุสถานที่ฝึกงาน</span>',
+                        badge: '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5"><i class="fas fa-building me-1"></i>ไม่ระบุสถานที่ฝึกงาน</span>',
                         desc: 'เป็นวิชาสหกิจศึกษา (วท 497) แต่ยังไม่ได้ระบุชื่อบริษัทหรือสถานที่ฝึกงาน'
                     });
                 }
@@ -161,7 +161,7 @@
             if (!presName || presName === '-') {
                 issues.push({
                     code: 'missing_president',
-                    badge: '<span class="badge bg-danger text-white"><i class="fas fa-user-times me-1"></i>ไม่มีประธานที่ปรึกษา</span>',
+                    badge: '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5"><i class="fas fa-user-times me-1"></i>ไม่มีประธานที่ปรึกษา</span>',
                     desc: 'ยังไม่ได้ระบุประธานอาจารย์ที่ปรึกษาของกลุ่มโครงงานนี้'
                 });
             } else {
@@ -170,8 +170,8 @@
                 if (!foundPres) {
                     issues.push({
                         code: 'unmatched_president',
-                        badge: '<span class="badge bg-danger text-white"><i class="fas fa-user-slash me-1"></i>ไม่พบอาจารย์ประธานในระบบ</span>',
-                        desc: 'ชื่อประธานที่ปรึกษา <strong class="text-danger">"' + presName + '"</strong> ไม่ตรงกับรายชื่ออาจารย์ในฐานข้อมูล (กดแก้ไขเพื่อเลือกอาจารย์)'
+                        badge: '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5"><i class="fas fa-user-slash me-1"></i>ไม่พบอาจารย์ประธานในระบบ</span>',
+                        desc: 'ชื่อ <strong class="text-danger">"' + presName + '"</strong> ไม่ตรงกับรายชื่ออาจารย์ในฐานข้อมูล'
                     });
                 }
             }
@@ -183,8 +183,8 @@
                 if (!foundCom1) {
                     issues.push({
                         code: 'unmatched_committee_1',
-                        badge: '<span class="badge bg-warning text-dark"><i class="fas fa-user-slash me-1"></i>ไม่พบกรรมการ 1 ในระบบ</span>',
-                        desc: 'ชื่อกรรมการ 1 <strong class="text-danger">"' + com1Name + '"</strong> ไม่ตรงกับรายชื่ออาจารย์ในฐานข้อมูล'
+                        badge: '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5"><i class="fas fa-user-slash me-1"></i>ไม่พบกรรมการ 1 ในระบบ</span>',
+                        desc: 'ชื่อ <strong class="text-danger">"' + com1Name + '"</strong> ไม่ตรงกับรายชื่ออาจารย์ในฐานข้อมูล'
                     });
                 }
             }
@@ -196,8 +196,8 @@
                 if (!foundCom2) {
                     issues.push({
                         code: 'unmatched_committee_2',
-                        badge: '<span class="badge bg-warning text-dark"><i class="fas fa-user-slash me-1"></i>ไม่พบกรรมการ 2 ในระบบ</span>',
-                        desc: 'ชื่อกรรมการ 2 <strong class="text-danger">"' + com2Name + '"</strong> ไม่ตรงกับรายชื่ออาจารย์ในฐานข้อมูล'
+                        badge: '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5"><i class="fas fa-user-slash me-1"></i>ไม่พบกรรมการ 2 ในระบบ</span>',
+                        desc: 'ชื่อ <strong class="text-danger">"' + com2Name + '"</strong> ไม่ตรงกับรายชื่ออาจารย์ในฐานข้อมูล'
                     });
                 }
             }
@@ -267,7 +267,7 @@
                         duplicateMap[sid]++;
                         studentIssues.push({
                             code: 'duplicate_id',
-                            badge: '<span class="badge bg-warning text-dark"><i class="fas fa-copy me-1"></i>รหัสซ้ำในไฟล์</span>',
+                            badge: '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5"><i class="fas fa-copy me-1"></i>รหัสซ้ำในไฟล์</span>',
                             desc: 'พบรหัสนักศึกษานี้ปรากฏซ้ำมากกว่า 1 ครั้งในไฟล์ CSV'
                         });
                     }

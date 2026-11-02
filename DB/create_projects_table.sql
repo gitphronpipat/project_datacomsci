@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS projects (
     advisor_committee_1_id BIGINT UNSIGNED DEFAULT NULL COMMENT 'กรรมการ 1 (FK: admins.id)',
     advisor_committee_2_id BIGINT UNSIGNED DEFAULT NULL COMMENT 'กรรมการ 2 (FK: admins.id)',
     advisor_special BIGINT UNSIGNED DEFAULT NULL COMMENT 'ที่ปรึกษาพิเศษ (FK: admins.id)',
-    status_project ENUM('wait','success','cancel') DEFAULT 'wait' COMMENT 'สถานะ',
+    status_project ENUM('wait','passed_50','success','cancel') DEFAULT 'wait' COMMENT 'สถานะ: wait=รอดำเนินการ, passed_50=ผ่านสอบ 50%, success=สำเร็จ(ผ่านสอบ 100%), cancel=ยกเลิก',
     company_name VARCHAR(255) DEFAULT NULL COMMENT 'ชื่อบริษัท (เฉพาะ coop)',
     remark TEXT DEFAULT NULL COMMENT 'หมายเหตุ',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

@@ -67,7 +67,7 @@
                                         <div class="col-12 col-md-6">
                                             <label for="name" class="form-label fw-medium">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
                                             <input type="text" id="name" name="name" class="form-control"
-                                                   placeholder="เช่น ดร.สมชาย ใจดี" maxlength="50"     value="{{ old('name') }}" required>
+                                                maxlength="50"     value="{{ old('name') }}" required>
                                             <div class="d-flex justify-content-between align-items-center mt-1">
                                                 <div class="form-text small text-muted"></div>
                                                 <div class="form-text small text-muted ms-auto text-end" id="counter_name">50/50</div>
@@ -77,7 +77,7 @@
                                         <div class="col-12 col-md-6">
                                             <label for="email" class="form-label fw-medium">อีเมล</label>
                                             <input type="email" id="email" name="email" class="form-control"
-                                                   placeholder="เช่น somchai@mju.ac.th" maxlength="50" value="{{ old('email') }}">
+                                                maxlength="50" value="{{ old('email') }}">
                                             <div class="d-flex justify-content-between align-items-center mt-1">
                                                 <div class="form-text small text-muted"></div>
                                                 <div class="form-text small text-muted ms-auto text-end" id="counter_email">50/50</div>
@@ -87,7 +87,7 @@
                                         <div class="col-12 col-md-6">
                                             <label for="phone" class="form-label fw-medium">เบอร์โทรศัพท์</label>
                                             <input type="tel" id="phone" name="phone" class="form-control"
-                                                   placeholder="เช่น 081-234-5678" maxlength="20" value="{{ old('phone') }}">
+                                                maxlength="20" value="{{ old('phone') }}">
                                             <div class="d-flex justify-content-between align-items-center mt-1">
                                                 <div class="form-text small text-muted"></div>
                                                 <div class="form-text small text-muted ms-auto text-end" id="counter_phone">20/20</div>
@@ -114,7 +114,7 @@
                                          <div class="col-12 col-md-6">
                                              <label for="username" class="form-label fw-medium">ชื่อผู้ใช้งาน (Username) <span class="text-danger">*</span></label>
                                              <input type="text" id="username" name="username" class="form-control"
-                                                    placeholder="เช่น somchai_mju (สูงสุด 50 ตัวอักษร)" maxlength="30" value="{{ old('username') }}" required autocomplete="off">
+                                                    maxlength="30" value="{{ old('username') }}" required autocomplete="off">
                                              <div class="d-flex justify-content-between align-items-center mt-1">
                                                  <div class="form-text small text-muted">ใช้สำหรับล็อกอินเข้าสู่ระบบ</div>
                                                  <div class="form-text small text-muted ms-auto text-end" id="counter_username">30/30</div>
@@ -125,7 +125,7 @@
                                             <label for="password" class="form-label fw-medium">รหัสผ่าน <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <input type="password" id="password" name="password" class="form-control"
-                                                       placeholder="อย่างน้อย 6 ตัวอักษร" minlength="6" maxlength="50" required autocomplete="new-password">
+                                                       minlength="6" maxlength="50" required autocomplete="new-password">
                                                 <button class="btn btn-outline-secondary" type="button"
                                                         onclick="togglePasswordVisibility('password', 'eyeIcon1')"
                                                         title="แสดง/ซ่อนรหัสผ่าน">

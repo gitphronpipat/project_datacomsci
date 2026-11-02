@@ -166,13 +166,19 @@
         <a class="navbar-brand me-auto ps-2"
            href="{{ url('/') }}"
            style=" margin-left: 20px; letter-spacing: 0.16em; font-weight: 600; font-size: 0.95rem; color: #0f172a;">
-            LUMIÈRE
+            ฐานข้อมูลโครงงานและจัดทำรูปเล่ม
         </a>
 
         @php
             $navUserPic = session('profile_picture');
-            if ($navUserPic && !str_contains($navUserPic, 'teacherandofficer')) {
-                $navUserPic = str_replace('profile_image/', 'profile_image/teacherandofficer/', $navUserPic);
+            if ($navUserPic) {
+                if (session('role') === 'student') {
+                    if (!str_contains($navUserPic, 'student')) {
+                        $navUserPic = str_replace('profile_image/', 'profile_image/student/', $navUserPic);
+                    }
+                } elseif (!str_contains($navUserPic, 'teacherandofficer')) {
+                    $navUserPic = str_replace('profile_image/', 'profile_image/teacherandofficer/', $navUserPic);
+                }
             }
         @endphp
 
@@ -225,10 +231,14 @@
                                 <i class="fas fa-database text-primary" style="width: 18px;"></i>
                                 <span>ฐานข้อมูล</span>
                             </a>
-                        @else
-                            <a class="user-profile-item" href="{{ url('#') }}">
+                            <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalEditProfile">
                                 <i class="fas fa-sliders-h text-primary" style="width: 18px;"></i>
-                                <span>ตั้งค่าระบบ</span>
+                                <span>แก้ไขบัญชีผู้ใช้</span>
+                            </a>
+                        @else
+                            <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalEditProfile">
+                                <i class="fas fa-sliders-h text-primary" style="width: 18px;"></i>
+                                <span>แก้ไขบัญชีผู้ใช้</span>
                             </a>
                         @endif
                     </li>

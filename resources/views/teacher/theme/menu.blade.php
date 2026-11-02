@@ -140,6 +140,17 @@
         .sidebar .toggle.active .arrow {
             color: #18181b !important;
         }
+        
+        /* เมนูเดี่ยวทั่วไปตอน Active (ไม่รวมเมนูแม่ที่มี dropdown) */
+        .sidebar .menu-item-group > a.active:not(.toggle) {
+            background-color: #e4e4e7 !important;
+            color: #09090b !important;
+            font-weight: 600 !important;
+        }
+        .sidebar .menu-item-group > a.active:not(.toggle) .menu-icon {
+            color: #09090b !important;
+        }
+
 
         /* .sidebar a:hover {
             background: #f4f4f5;
@@ -245,15 +256,15 @@
 
         /* ===== 3. เมนูย่อยที่ Active (เช่น อาจารย์และเจ้าหน้าที่ แบบ Refunds ในรูป) ===== */
         .sidebar .child a.active {
-            background-color: #f4f4f5 !important;        /* 👈 กล่องเทานวลเข้าคู่กับแม่ */
-            color: #18181b !important;                   /* 👈 ดำคมชัด */
+            background-color: #e4e4e7 !important;        /* 👈 กล่องเทานวลเข้าคู่กับแม่ */
+            color: #09090b !important;                   /* 👈 ดำคมชัด */
             font-weight: 600 !important;
             border-radius: 10px !important;
             box-shadow: none !important;
         }
         .sidebar .child a.active .menu-icon,
         .sidebar .child a.active .menu-label {
-            color: #18181b !important;
+            color: #09090b !important;
         }
 
         /* ===== Toggle (ลูกศรขยาย) ===== */
@@ -427,14 +438,14 @@
 
         /* เมนูย่อยในกล่องลอยตอน Active (แถว 456-468) */
         .sidebar.collapsed .child a.active {
-            background-color: #f4f4f5 !important;        /* 👈 เทานวลตา */
-            color: #18181b !important;                   /* 👈 ดำคมชัด */
+            background-color: #e4e4e7  !important;        /* 👈 เทานวลตา */
+            color: #09090b  !important;                   /* 👈 ดำคมชัด */
             font-weight: 600 !important;
         }
 
         .sidebar.collapsed .child a.active .menu-icon,
         .sidebar.collapsed .child a.active .menu-label {
-            color: #18181b !important;
+            color: #09090b !important;
         }
 
 
@@ -477,10 +488,24 @@
 
     $menus = [
         [
-            'label' => 'จัดการข้อมูล',
-            'icon' => '<i class="fas fa-user-plus"></i>',
+            'label' => 'หน้าหลัก',
+            'icon' => '<i class="fas fa-th-large"></i>',
             'url' => url('/teacher'),
-            'key' => 'manage_data',
+            'key' => 'dashboard',
+            'children' => [],
+        ],
+        [
+            'label' => 'ตรวจเอกสาร (Word)',
+            'icon' => '<i class="fas fa-file-word"></i>',
+            'url' => url('/teacher/document'),
+            'key' => 'document',
+            'children' => [],
+        ],
+        [
+            'label' => 'โครงงานที่ดูแล',
+            'icon' => '<i class="fas fa-folder-open"></i>',
+            'url' => url('/teacher/projects'),
+            'key' => 'projects',
             'children' => [],
         ],
     ];
@@ -494,7 +519,7 @@
                 $hasChildren = !empty($menu['children']);
                 $groupActive = $active === $menu['key'];
                 if (!$groupActive && $hasChildren) {
-                    foreach ($menu['children'] as $c) {
+                    foreach ($menu['children'] as $c) {                                                                                                                                                                                                                         
                         if ($c['key'] === $active) {
                             $groupActive = true;
                             break;
@@ -550,4 +575,3 @@
         </span>
     </div>
 </div>
-

@@ -1,27 +1,30 @@
 <div class="modal fade" id="modalCropImage" tabindex="-1" aria-labelledby="modalCropImageLabel" aria-hidden="true"
     data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-lg justify-content-center">
-        <div class="modal-content" style="width: 80%; margin: 0 auto; border-radius: 10px; overflow: hidden;">
-            <div class="modal-header bg-primary text-white py-2">
-                <h5 class="modal-title fs-6 text-white" id="modalCropImageLabel">
-                    <i class="fas fa-camera me-2"></i>อัปโหลดและปรับขนาดรูปโปรไฟล์ (1:1)
+        <div class="modal-content" style="width: 90%; max-width: 650px; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid #e4e4e7; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+            
+            <!-- 1. หัว Modal: สีขาวคลีน ตัวหนังสือดำคม ไอคอนเทาสุภาพ -->
+            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e4e4e7 !important;">
+                <h5 class="modal-title fs-6 fw-semibold" id="modalCropImageLabel" style="color: #09090b;">
+                    <i class="fas fa-camera me-2" style="color: #71717a;"></i>อัปโหลดและปรับขนาดรูปโปรไฟล์ (1:1)
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                    aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-3">
 
-                <!-- ส่วนที่ 1: กล่องลากวางรูปภาพ (Dropzone Area) -->
-                <div id="dropzoneArea" class="text-center p-4 border border-2 border-dashed rounded-3 bg-light"
-                    style="border-color: #08f376 !important; cursor: pointer; transition: all 0.3s ease;">
+            <div class="modal-body p-4 bg-white">
+
+                <!-- 2. กล่องลากวางรูป (Dropzone Area): เส้นประเทาอ่อน สุภาพตา รองรับ drag & drop -->
+                <div id="dropzoneArea" class="text-center p-4 border border-2 border-dashed rounded-3"
+                    style="border-color: #d4d4d8 !important; background-color: #fafafa !important; cursor: pointer; transition: all 0.25s ease;">
                     <div class="my-3">
-                        <i class="fas fa-cloud-upload-alt fa-4x text-success mb-3"></i>
-                        <h5 class="fw-bold text-dark">ลากรูปภาพมาวางที่นี่</h5>
-                        <p class="text-muted small mb-3">
+                        <i class="fas fa-cloud-upload-alt fa-4x mb-3" style="color: #71717a;"></i>
+                        <h5 class="fw-bold" style="color: #09090b;">ลากรูปภาพมาวางที่นี่</h5>
+                        <p class="small mb-3" style="color: #71717a;">
                             สามารถลากรูปจาก Google / เว็บไซต์<br>
                             หรือกดปุ่มด้านล่างเพื่อเลือกรูปภาพ
                         </p>
-                        <button type="button" class="btn btn-primary px-4 py-2 shadow-sm" id="btnSelectLocalFile">
+                        <button type="button" class="btn btn-primary px-4 py-2 shadow-sm" id="btnSelectLocalFile"
+                            style="border-radius: 8px; font-weight: 500;">
                             <i class="fas fa-folder-open me-1"></i> เลือกรูปภาพจากเครื่อง
                         </button>
                     </div>
@@ -36,37 +39,33 @@
                     </div>
                     <!-- ปุ่มเครื่องมือเสริม หมุน/ซูม/รีเซ็ต -->
                     <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropRotateLeft"
-                            title="หมุนซ้าย">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropRotateLeft" title="หมุนซ้าย">
                             <i class="fas fa-undo"></i> หมุนซ้าย
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropRotateRight"
-                            title="หมุนขวา">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropRotateRight" title="หมุนขวา">
                             <i class="fas fa-redo"></i> หมุนขวา
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropZoomIn"
-                            title="ซูมเข้า">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropZoomIn" title="ซูมเข้า">
                             <i class="fas fa-search-plus"></i> ซูมเข้า
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropZoomOut"
-                            title="ซูมออก">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropZoomOut" title="ซูมออก">
                             <i class="fas fa-search-minus"></i> ซูมออก
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropReset"
-                            title="รีเซ็ต">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCropReset" title="รีเซ็ต">
                             <i class="fas fa-sync-alt"></i> รีเซ็ต
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" id="btnCropChangeImage"
-                            title="เลือกรูปใหม่">
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="btnCropChangeImage" title="เลือกรูปใหม่">
                             <i class="fas fa-exchange-alt"></i> เปลี่ยนรูปใหม่
                         </button>
                     </div>
                 </div>
 
             </div>
-            <div class="modal-footer py-2">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
-                <button type="button" class="btn btn-success" id="btnCropApply" style="display: none;">
+
+            <!-- 3. ท้าย Modal: ยกเลิกสีเทาสุภาพ + ใช้รูปนี้สีเขียวมรกต -->
+            <div class="modal-footer bg-white border-top py-2 px-4" style="border-color: #e4e4e7 !important;">
+                <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal" style="border-radius: 8px; color: #3f3f46;">ยกเลิก</button>
+                <button type="button" class="btn text-white px-4" id="btnCropApply" style="background-color: #10b981; border: 1px solid #10b981; border-radius: 8px; display: none;">
                     <i class="fas fa-check me-1"></i> ใช้รูปนี้
                 </button>
             </div>
@@ -103,154 +102,191 @@
      ========================================================= -->
 <div class="modal fade" id="modalEditProject" tabindex="-1"
     aria-labelledby="modalEditProjectLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow">
-            <div class="modal-header bg-primary text-white border-0 px-4 py-3">
-                <h5 class="modal-title fw-bold" id="modalEditProjectLabel">
-                    <i class="fas fa-edit me-2"></i>แก้ไขข้อมูลกลุ่มโครงงานทั้งหมด
+            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
+                <h5 class="modal-title fs-6 fw-bold text-dark" id="modalEditProjectLabel">
+                    <i class="fas fa-edit me-2 text-secondary"></i>แก้ไขข้อมูลกลุ่มโครงงานทั้งหมด
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
                     aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
                 <input type="hidden" id="editProjectIndex">
 
-                <div class="row g-3">
-                    <!-- ประเภทวิชา & หมายเลขกลุ่ม -->
-                    <div class="col-12 col-md-6">
-                        <label for="editProjectType" class="form-label fw-medium">ประเภทวิชา <span
-                                class="text-danger">*</span></label>
-                        <select class="form-select custom-select-smooth" id="editProjectType"
-                            required>
-                            <option value="project">โครงงาน (498)</option>
-                            <option value="coop">สหกิจศึกษา (497)</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="editProjectNo"
-                            class="form-label fw-medium">ลำดับกลุ่มโครงงาน</label>
-                        <input type="text" class="form-control" id="editProjectNo"
-                            placeholder="เช่น 1, 2, 3">
-                    </div>
+                <!-- โครงสร้างแบบ Wide 2-Column Split Layout (ซ้าย: ข้อมูลโครงงาน / ขวา: บุคคลที่เกี่ยวข้อง) -->
+                <div class="row g-4">
+                    <!-- ================= ฝั่งซ้าย: ข้อมูลโครงงาน ================= -->
+                    <div class="col-12 col-lg-6 border-end-lg pe-lg-4" style="border-color: #f1f5f9 !important;">
+                        <div class="d-flex align-items-center border-bottom pb-2 mb-3" style="border-color: #e2e8f0 !important;">
+                            <span class="d-inline-flex justify-content-center align-items-center bg-primary-subtle text-primary rounded-circle me-2" style="width: 24px; height: 24px; font-size: 11px;">
+                                <i class="fas fa-folder-open"></i>
+                            </span>
+                            <h6 class="fw-bold text-dark mb-0">ข้อมูลโครงงาน</h6>
+                        </div>
 
-                    <!-- ชื่อโครงงานภาษาไทย -->
-                    <div class="col-12">
-                        <label for="editProjectTitleTh" class="form-label fw-medium">ชื่อโครงงาน
-                            (ภาษาไทย)</label>
-                        <textarea class="form-control" id="editProjectTitleTh" rows="2" placeholder="ชื่อโครงงานภาษาไทย"></textarea>
-                    </div>
+                        <div class="row g-3">
+                            <!-- ประเภทวิชา & ลำดับกลุ่มโครงงาน -->
+                            <div class="col-12 col-sm-6">
+                                <label for="editProjectType" class="form-label fw-medium">ประเภทวิชา <span class="text-danger">*</span></label>
+                                <select class="form-select custom-select-smooth" id="editProjectType" required>
+                                    <option value="project">โครงงาน (498)</option>
+                                    <option value="coop">สหกิจศึกษา (497)</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label for="editProjectNo" class="form-label fw-medium">ลำดับกลุ่มโครงงาน</label>
+                                <input type="text" class="form-control" id="editProjectNo" placeholder="เช่น 1, 2, 3">
+                            </div>
 
-                    <!-- ชื่อโครงงานภาษาอังกฤษ -->
-                    <div class="col-12">
-                        <label for="editProjectTitleEn" class="form-label fw-medium">ชื่อโครงงาน
-                            (ภาษาอังกฤษ)</label>
-                        <textarea class="form-control" id="editProjectTitleEn" rows="2" placeholder="Project Title in English"></textarea>
-                    </div>
+                            <!-- สถานะโครงงาน -->
+                            <div class="col-12">
+                                <label for="editProjectStatus" class="form-label fw-medium">สถานะโครงงาน <span class="text-danger">*</span></label>
+                                <select class="form-select custom-select-smooth" id="editProjectStatus" required>
+                                    <option value="wait">กำลังดำเนินการ (wait)</option>
+                                    <option value="passed_50" id="optPassed50">ผ่านสอบ 50% (passed 50%)</option>
+                                    <option value="success">ผ่านสอบ 100% / สำเร็จ (success)</option>
+                                    <option value="cancel">ยกเลิกโครงงาน (cancel)</option>
+                                </select>
+                            </div>
 
-                    <!-- สถานที่ฝึกงาน / บริษัท (สำหรับสหกิจ) -->
-                    <div class="col-12" id="editProjectCompanyContainer">
-                        <label for="editProjectCompany" class="form-label fw-medium">สถานที่ฝึกงาน
-                            / สหกิจ (ถ้ามี)</label>
-                        <input type="text" class="form-control" id="editProjectCompany"
-                            placeholder="เช่น บริษัท เอบีซี จำกัด">
-                    </div>
+                            <!-- ชื่อโครงงานภาษาไทย -->
+                            <div class="col-12">
+                                <label for="editProjectTitleTh" class="form-label fw-medium">ชื่อโครงงาน (ภาษาไทย)</label>
+                                <textarea class="form-control" id="editProjectTitleTh" rows="2" placeholder="ชื่อโครงงานภาษาไทย" style="resize: vertical;"></textarea>
+                            </div>
 
-                    <!-- อาจารย์ที่ปรึกษาและกรรมการ -->
-                    <div class="col-12">
-                        <h6 class="fw-bold text-primary border-bottom pb-2 mb-1 mt-2">
-                            <i class="fas fa-user-tie me-1"></i>อาจารย์ที่ปรึกษาและกรรมการ
-                        </h6>
-                        <div class="small text-muted mb-2">
-                            <i class="fas fa-info-circle me-1"></i>สามารถเลือกจากรายชื่ออาจารย์ในระบบเพื่อความถูกต้อง หรือพิมพ์ระบุเองกรณีชื่อไม่อยู่ในระบบ
+                            <!-- ชื่อโครงงานภาษาอังกฤษ -->
+                            <div class="col-12">
+                                <label for="editProjectTitleEn" class="form-label fw-medium">ชื่อโครงงาน (ภาษาอังกฤษ)</label>
+                                <textarea class="form-control" id="editProjectTitleEn" rows="2" placeholder="Project Title in English" style="resize: vertical;"></textarea>
+                            </div>
+
+                            <!-- สถานที่ฝึกงาน / บริษัท (สำหรับสหกิจ) -->
+                            <div class="col-12" id="editProjectCompanyContainer">
+                                <label for="editProjectCompany" class="form-label fw-medium">สถานที่ฝึกงาน / สหกิจ (ถ้ามี)</label>
+                                <input type="text" class="form-control" id="editProjectCompany" placeholder="เช่น บริษัท เอบีซี จำกัด">
+                            </div>
+
+                            <!-- หมายเหตุ -->
+                            <div class="col-12">
+                                <label for="editProjectRemark" class="form-label fw-medium">หมายเหตุ</label>
+                                <input type="text" class="form-control" id="editProjectRemark" placeholder="หมายเหตุเพิ่มเติม">
+                            </div>
                         </div>
                     </div>
-                    <div class="col-12 col-md-6">
-                        <label for="editProjectAdvisorPresident"
-                            class="form-label fw-medium">ประธานอาจารย์ที่ปรึกษา <span class="text-danger">*</span></label>
-                        <div class="d-flex flex-column gap-1">
-                            <select class="custom-select-smooth edit-advisor-select" id="editProjectAdvisorPresidentSelect">
-                                <option value="">-- เลือกอาจารย์ในระบบ --</option>
-                                @if(!empty($teachers))
-                                    @foreach($teachers->where('role', 'teacher') as $t)
-                                        <option value="{{ $t->name }}" data-id="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                            <input type="text" class="form-control"
-                                id="editProjectAdvisorPresident" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ...">
-                            <input type="hidden" id="editProjectAdvisorPresidentId">
+
+                    <!-- ================= ฝั่งขวา: บุคคล (สมาชิก + อาจารย์ที่ปรึกษา) ================= -->
+                    <div class="col-12 col-lg-6 ps-lg-4">
+                        <!-- หมวด: สมาชิกในกลุ่มโครงงาน -->
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3" style="border-color: #e2e8f0 !important;">
+                            <div class="d-flex align-items-center">
+                                <span class="d-inline-flex justify-content-center align-items-center bg-primary-subtle text-primary rounded-circle me-2" style="width: 24px; height: 24px; font-size: 11px;">
+                                    <i class="fas fa-users"></i>
+                                </span>
+                                <h6 class="fw-bold text-dark mb-0">สมาชิกในกลุ่มโครงงาน</h6>
+                            </div>
+                            <span class="badge badge-soft-neutral" id="projectMembersCountBadge">0 คน</span>
                         </div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="editProjectAdvisorCommittee1"
-                            class="form-label fw-medium">กรรมการ 1</label>
-                        <div class="d-flex flex-column gap-1">
-                            <select class="custom-select-smooth edit-advisor-select" id="editProjectAdvisorCommittee1Select">
-                                <option value="">-- เลือกอาจารย์ในระบบ --</option>
-                                @if(!empty($teachers))
-                                    @foreach($teachers->where('role', 'teacher') as $t)
-                                        <option value="{{ $t->name }}" data-id="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                            <input type="text" class="form-control"
-                                id="editProjectAdvisorCommittee1" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น อ. ...">
-                            <input type="hidden" id="editProjectAdvisorCommittee1Id">
+
+                        <div id="projectMembersContainer" class="project-members-card mb-3">
+                            <!-- รายชื่อสมาชิกจะแสดงที่นี่แบบไดนามิก -->
                         </div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <label for="editProjectAdvisorCommittee2"
-                            class="form-label fw-medium">กรรมการ 2</label>
-                        <div class="d-flex flex-column gap-1">
-                            <select class="custom-select-smooth edit-advisor-select" id="editProjectAdvisorCommittee2Select">
-                                <option value="">-- เลือกอาจารย์ในระบบ --</option>
-                                @if(!empty($teachers))
-                                    @foreach($teachers->where('role', 'teacher') as $t)
-                                        <option value="{{ $t->name }}" data-id="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
-                                    @endforeach
-                                @endif
-                            </select>
-                            <input type="text" class="form-control"
-                                id="editProjectAdvisorCommittee2" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ. ...">
-                            <input type="hidden" id="editProjectAdvisorCommittee2Id">
-                        </div>
-                    </div>
-                    <!-- ที่ปรึกษาพิเศษ (รองรับหลายคน: อาจารย์, เจ้าหน้าที่, บุคคลภายนอก) -->
-                    <div class="col-12">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label fw-medium mb-0">
-                                <i class="fas fa-user-plus text-info me-1"></i>อาจารย์ที่ปรึกษาพิเศษ / ผู้ทรงคุณวุฒิ
-                            </label>
-                            <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap" onclick="addSpecialAdvisorRow()">
-                                <i class="fas fa-plus me-1"></i>เพิ่มที่ปรึกษาพิเศษ
+
+                        <!-- เพิ่มสมาชิกใหม่เข้ากลุ่ม -->
+                        <div class="d-flex align-items-center gap-2 mb-4">
+                            <div class="flex-grow-1">
+                                <select id="selectAddProjectMember" class="custom-select-smooth" title="เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม">
+                                    <option value="">เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap flex-shrink-0" onclick="addSelectedProjectMember()">
+                                <i class="fas fa-plus me-1"></i>เพิ่มเข้ากลุ่ม
                             </button>
                         </div>
-                        <div class="row g-3" id="specialAdvisorsContainer">
-                            <!-- แถวที่ปรึกษาพิเศษจะถูกสร้างแบบไดนามิกที่นี่ -->
-                        </div>
-                        <div class="small text-muted mt-2">
-                            <i class="fas fa-info-circle me-1"></i>เลือกอาจารย์หรือเจ้าหน้าที่ในระบบ หรือเลือก "บุคคลภายนอก" เพื่อพิมพ์ระบุชื่อผู้ทรงคุณวุฒิภายนอก
-                        </div>
-                        <!-- Fallback inputs สำหรับความเข้ากันได้ -->
-                        <input type="hidden" id="editProjectAdvisorSpecial">
-                        <input type="hidden" id="editProjectAdvisorSpecialId">
-                    </div>
 
-                    <!-- หมายเหตุ -->
-                    <div class="col-12">
-                        <label for="editProjectRemark"
-                            class="form-label fw-medium">หมายเหตุ</label>
-                        <input type="text" class="form-control" id="editProjectRemark"
-                            placeholder="หมายเหตุเพิ่มเติม">
+                        <!-- หมวด: อาจารย์ที่ปรึกษาและกรรมการ -->
+                        <div class="d-flex align-items-center border-bottom pb-2 mb-3 mt-2" style="border-color: #e2e8f0 !important;">
+                            <span class="d-inline-flex justify-content-center align-items-center bg-primary-subtle text-primary rounded-circle me-2" style="width: 24px; height: 24px; font-size: 11px;">
+                                <i class="fas fa-chalkboard-teacher"></i>
+                            </span>
+                            <h6 class="fw-bold text-dark mb-0">อาจารย์ที่ปรึกษาและกรรมการ</h6>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- ประธานอาจารย์ที่ปรึกษา -->
+                            <div class="col-12">
+                                <label for="editProjectAdvisorPresident" class="form-label fw-medium">ประธานอาจารย์ที่ปรึกษา <span class="text-danger">*</span></label>
+                                <div class="d-flex flex-column gap-1">
+                                    <select class="custom-select-smooth edit-advisor-select" id="editProjectAdvisorPresidentSelect">
+                                        <option value="">เลือกอาจารย์ในระบบ</option>
+                                        @if(!empty($teachers))
+                                            @foreach($teachers->where('role', 'teacher') as $t)
+                                                <option value="{{ $t->name }}" data-id="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
+                                            @endforeach
+                                        @endif
+                                    </select>
+                                    <input type="text" class="form-control" id="editProjectAdvisorPresident" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ...">
+                                    <input type="hidden" id="editProjectAdvisorPresidentId">
+                                </div>
+                            </div>
+
+                            <!-- กรรมการ 1 & กรรมการ 2 -->
+                            <div class="col-12">
+                                <label for="editProjectAdvisorCommittee1" class="form-label fw-medium">กรรมการ 1</label>
+                                <div class="d-flex flex-column gap-1">
+                                    <select class="custom-select-smooth edit-advisor-select" id="editProjectAdvisorCommittee1Select">
+                                        <option value="">เลือกอาจารย์ในระบบ</option>
+                                        @if(!empty($teachers))
+                                            @foreach($teachers->where('role', 'teacher') as $t)
+                                                <option value="{{ $t->name }}" data-id="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
+                                            @endforeach
+                                        @endif
+                                    </select>
+                                    <input type="text" class="form-control" id="editProjectAdvisorCommittee1" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น อ. ...">
+                                    <input type="hidden" id="editProjectAdvisorCommittee1Id">
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label for="editProjectAdvisorCommittee2" class="form-label fw-medium">กรรมการ 2</label>
+                                <div class="d-flex flex-column gap-1">
+                                    <select class="custom-select-smooth edit-advisor-select" id="editProjectAdvisorCommittee2Select">
+                                        <option value="">เลือกอาจารย์ในระบบ</option>
+                                        @if(!empty($teachers))
+                                            @foreach($teachers->where('role', 'teacher') as $t)
+                                                <option value="{{ $t->name }}" data-id="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
+                                            @endforeach
+                                        @endif
+                                    </select>
+                                    <input type="text" class="form-control" id="editProjectAdvisorCommittee2" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ. ...">
+                                    <input type="hidden" id="editProjectAdvisorCommittee2Id">
+                                </div>
+                            </div>
+
+                            <!-- ที่ปรึกษาพิเศษ -->
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label fw-medium mb-0">อาจารย์ที่ปรึกษาพิเศษ</label>
+                                    <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap" onclick="addSpecialAdvisorRow()">
+                                        <i class="fas fa-plus me-1"></i>เพิ่มที่ปรึกษาพิเศษ
+                                    </button>
+                                </div>
+                                <div class="row g-3" id="specialAdvisorsContainer">
+                                    <!-- แถวที่ปรึกษาพิเศษจะถูกสร้างแบบไดนามิกที่นี่ -->
+                                </div>
+                                <input type="hidden" id="editProjectAdvisorSpecial">
+                                <input type="hidden" id="editProjectAdvisorSpecialId">
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer bg-light border-0 px-4 py-3">
-                <button type="button" class="btn btn-secondary px-3"
+            <div class="modal-footer bg-white border-top px-4 py-3" style="border-color: #e2e8f0 !important;">
+                <button type="button" class="btn btn-light border px-4"
                     data-bs-dismiss="modal">ยกเลิก</button>
-                <button type="button" class="btn btn-primary px-4 shadow-sm"
+                <button type="button" class="btn btn-success px-4 shadow-sm"
                     onclick="saveEditProject()">
-                    <i class="fas fa-check me-1"></i> บันทึกการแก้ไข
+                    <i class="fas fa-save me-1"></i> บันทึกการแก้ไข
                 </button>
             </div>
         </div>
@@ -264,11 +300,11 @@
     aria-labelledby="modalEditStudentLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content rounded-4 border-0 shadow">
-            <div class="modal-header bg-success text-white border-0 px-4 py-3">
-                <h5 class="modal-title fw-bold" id="modalEditStudentLabel">
-                    <i class="fas fa-user-edit me-2"></i>แก้ไขข้อมูลนักศึกษาทั้งหมด
+            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
+                <h5 class="modal-title fs-6 fw-bold text-dark" id="modalEditStudentLabel">
+                    <i class="fas fa-user-edit me-2 text-secondary"></i>แก้ไขข้อมูลนักศึกษาทั้งหมด
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
                     aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
@@ -279,7 +315,7 @@
                     <div class="col-12 col-md-6">
                         <label for="editStudentId" class="form-label fw-medium">รหัสนักศึกษา <span
                                 class="text-danger">*</span></label>
-                        <input type="text" class="form-control font-monospace"
+                        <input type="text" class="form-control"
                             id="editStudentId" maxlength="15" placeholder="เช่น 6604101306"
                             required>
                     </div>
@@ -324,7 +360,6 @@
                         <select class="form-select custom-select-smooth" id="editStudentStatus"
                             required>
                             <option value="doing">กำลังทำโครงงาน (doing)</option>
-                            <option value="no_project">ยังไม่มีโครงงาน (no_project)</option>
                             <option value="submitted">ส่งเล่ม/โครงงานแล้ว (submitted)</option>
                             <option value="passed">ผ่านโครงงานแล้ว (passed)</option>
                             <option value="missing">ขาดการติดต่อ/หายไปนาน (missing)</option>
@@ -355,14 +390,169 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer bg-light border-0 px-4 py-3">
-                <button type="button" class="btn btn-secondary px-3"
+            <div class="modal-footer bg-white border-top px-4 py-3" style="border-color: #e2e8f0 !important;">
+                <button type="button" class="btn btn-light border px-4"
                     data-bs-dismiss="modal">ยกเลิก</button>
                 <button type="button" class="btn btn-success px-4 shadow-sm"
                     onclick="saveEditStudent()">
-                    <i class="fas fa-check me-1"></i> บันทึกการแก้ไข
+                    <i class="fas fa-save me-1"></i> บันทึกการแก้ไข
                 </button>
             </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- =========================================================
+     3. Modal ตั้งค่าบัญชีผู้ใช้ส่วนตัว (Account Settings Modal)
+     ========================================================= -->
+<div class="modal fade" id="modalEditProfile" tabindex="-1" aria-labelledby="modalEditProfileLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content rounded-4 border-0 shadow overflow-hidden">
+            <!-- หัว Modal -->
+            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e4e4e7 !important;">
+                <h5 class="modal-title fs-6 fw-bold text-dark d-flex align-items-center" id="modalEditProfileLabel">
+                    <i class="fas fa-user-cog me-2 text-primary"></i>ตั้งค่าบัญชีผู้ใช้งาน
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- ฟอร์มแก้ไขข้อมูล -->
+            <form action="{{ url('/auth/profile/update') }}" method="POST" enctype="multipart/form-data" id="formEditProfile">
+                @csrf
+                <div class="modal-body p-4 bg-white">
+                    <!-- ส่วนที่ 1: รูปโปรไฟล์ (Circular Avatar + Camera Upload Button) -->
+                    <div class="text-center mb-3">
+                        <div class="position-relative d-inline-block">
+                            @php
+                                $userAvatar = session('profile_picture');
+                                if ($userAvatar) {
+                                    if (session('role') === 'student') {
+                                        if (!str_contains($userAvatar, 'student')) {
+                                            $userAvatar = str_replace('profile_image/', 'profile_image/student/', $userAvatar);
+                                        }
+                                    } elseif (!str_contains($userAvatar, 'teacherandofficer')) {
+                                        $userAvatar = str_replace('profile_image/', 'profile_image/teacherandofficer/', $userAvatar);
+                                    }
+                                }
+                                $hasRealAvatar = !empty($userAvatar) && file_exists(public_path($userAvatar));
+                            @endphp
+                            <div class="rounded-circle overflow-hidden border border-2 border-primary-subtle shadow-sm mx-auto" 
+                                 style="width: 96px; height: 96px; background-color: #f8fafc;">
+                                <img id="editProfilePreview" 
+                                     src="{{ $hasRealAvatar ? asset($userAvatar) : '#' }}" 
+                                     alt="Avatar" class="w-100 h-100" style="object-fit: cover; {{ $hasRealAvatar ? '' : 'display: none;' }}">
+                                <div id="editProfilePlaceholder" class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary" 
+                                     style="{{ $hasRealAvatar ? 'display: none;' : '' }}">
+                                    <i class="fas fa-user fa-3x" style="color: #94a3b8;"></i>
+                                </div>
+                            </div>
+                            <button type="button" id="btnEditProfileTriggerUpload" 
+                                   class="btn btn-primary btn-sm rounded-circle position-absolute bottom-0 end-0 shadow d-flex align-items-center justify-content-center" 
+                                   style="width: 32px; height: 32px; cursor: pointer; border: 2px solid #ffffff;" 
+                                   title="เปลี่ยนรูปโปรไฟล์">
+                                <i class="fas fa-camera text-white" style="font-size: 13px;"></i>
+                            </button>
+                            <input type="file" id="editProfileFileInput" name="profile_picture" accept="image/*" class="d-none image-crop">
+                        </div>
+                        <div class="small text-muted mt-2" style="font-size: 11.5px;">
+                            <i class="fas fa-info-circle me-1"></i>แตะที่ไอคอนกล้องเพื่อเปลี่ยนรูปโปรไฟล์ (JPG, PNG, WebP ไม่เกิน 5MB)
+                        </div>
+                    </div>
+
+                    <!-- ส่วนที่ 2: ฟิลด์ข้อมูลบัญชี -->
+                    <div class="row g-3">
+                        <!-- ชื่อผู้ใช้งาน (Username) - สามารถแก้ไขได้ -->
+                        <div class="col-12">
+                            <label for="profileUsernameInput" class="form-label fw-medium small mb-1 text-secondary">
+                                <i class="fas fa-user me-1 text-primary"></i>ชื่อผู้ใช้งาน (Username) <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="profileUsernameInput" name="username" value="{{ session('username') }}" required maxlength="50" placeholder="ชื่อผู้ใช้งานสำหรับเข้าสู่ระบบ">
+                            <span class="text-muted" style="font-size: 11px;">
+                                <i class="fas fa-info-circle me-1"></i>สามารถตั้งชื่อผู้ใช้ใหม่ได้ (ห้ามซ้ำกับผู้อื่น)
+                                @if(session('role') === 'student' && session('student_id'))
+                                    &bull; คุณยังสามารถใช้รหัสนักศึกษา (<strong>{{ session('student_id') }}</strong>) ล็อกอินได้เสมอ
+                                @endif
+                            </span>
+                        </div>
+
+                        <!-- เบอร์โทรศัพท์ (Phone) -->
+                        <div class="col-12">
+                            <label for="profilePhoneInput" class="form-label fw-medium small mb-1">
+                                <i class="fas fa-phone-alt me-1 text-primary"></i>เบอร์โทรศัพท์
+                            </label>
+                            <input type="tel" class="form-control" id="profilePhoneInput" name="phone" 
+                                   value="{{ session('phone') }}" placeholder="เช่น 081-234-5678" maxlength="20">
+                        </div>
+
+                        <!-- อีเมล (Email) - นักศึกษาห้ามแก้ / อาจารย์และเจ้าหน้าที่แก้ได้ -->
+                        <div class="col-12">
+                            <label for="profileEmailInput" class="form-label fw-medium small mb-1">
+                                <i class="fas fa-envelope me-1 text-primary"></i>อีเมล
+                            </label>
+                            @if(session('role') === 'student')
+                                <input type="email" class="form-control bg-light text-muted" id="profileEmailInput" 
+                                       value="{{ session('email') }}" readonly style="cursor: not-allowed;">
+                                <div class="text-danger mt-1 d-flex align-items-center gap-1" style="font-size: 11.5px;">
+                                    <i class="fas fa-shield-alt"></i>
+                                    <span>นักศึกษาไม่สามารถแก้ไขอีเมลได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อเจ้าหน้าที่</span>
+                                </div>
+                            @else
+                                <input type="email" class="form-control" id="profileEmailInput" name="email" 
+                                       value="{{ session('email') }}" placeholder="เช่น example@mju.ac.th" required>
+                                <span class="text-muted" style="font-size: 11px;">
+                                    <i class="fas fa-check-circle text-success me-1"></i>อาจารย์และเจ้าหน้าที่สามารถแก้ไขอีเมลติดต่อได้
+                                </span>
+                            @endif
+                        </div>
+
+                        <!-- ส่วนที่ 3: แถบพับเปลี่ยนรหัสผ่าน (Password Accordion) -->
+                        <div class="col-12">
+                            <div class="border rounded-3 p-3 bg-light">
+                                <div class="d-flex justify-content-between align-items-center" 
+                                     data-bs-toggle="collapse" data-bs-target="#profilePasswordCollapse" 
+                                     style="cursor: pointer;" aria-expanded="false">
+                                    <div class="fw-semibold text-dark small">
+                                        <i class="fas fa-key text-warning me-1"></i> เปลี่ยนรหัสผ่าน (เว้นว่างไว้หากไม่ต้องการเปลี่ยน)
+                                    </div>
+                                    <i class="fas fa-chevron-down text-secondary" style="font-size: 12px;"></i>
+                                </div>
+                                
+                                <div class="collapse mt-3" id="profilePasswordCollapse">
+                                    <div class="row g-2">
+                                        <div class="col-12 col-sm-6">
+                                            <label for="profileNewPass" class="form-label small fw-medium text-secondary mb-1">รหัสผ่านใหม่</label>
+                                            <div class="input-group">
+                                                <input type="password" class="form-control" id="profileNewPass" name="password" placeholder="อย่างน้อย 4 ตัว">
+                                                <button type="button" class="btn btn-outline-secondary btn-toggle-pass" data-target="#profileNewPass" tabindex="-1">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <label for="profileConfirmPass" class="form-label small fw-medium text-secondary mb-1">ยืนยันรหัสผ่านใหม่</label>
+                                            <div class="input-group">
+                                                <input type="password" class="form-control" id="profileConfirmPass" name="password_confirmation" placeholder="ยืนยันรหัสผ่าน">
+                                                <button type="button" class="btn btn-outline-secondary btn-toggle-pass" data-target="#profileConfirmPass" tabindex="-1">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ท้าย Modal -->
+                <div class="modal-footer bg-light border-top py-2 px-4" style="border-color: #e4e4e7 !important;">
+                    <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal" style="border-radius: 8px; color: #3f3f46;">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary px-4 shadow-sm" style="border-radius: 8px; font-weight: 500;">
+                        <i class="fas fa-save me-1"></i> บันทึกข้อมูล
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
