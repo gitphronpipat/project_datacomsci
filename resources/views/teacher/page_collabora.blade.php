@@ -45,28 +45,232 @@
     }
 
     .teacher-doc-wrapper.is-fullscreen .teacher-doc-header {
-        padding: 6px 14px !important;
-        height: 40px !important;
+        padding: 5px 16px !important;
+        height: 48px !important;
+        min-height: 48px !important;
+        max-height: 48px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
     }
 
     .teacher-doc-wrapper.is-fullscreen .editor-viewport {
-        height: calc(100vh - 40px) !important;
+        height: calc(100vh - 48px) !important;
     }
 
-    /* คอนเทนเนอร์ Iframe */
+    /* ฝั่งซ้ายในโหมดเต็มจอ */
+    .teacher-doc-wrapper.is-fullscreen .doc-icon-badge {
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 6px !important;
+        font-size: 14px !important;
+    }
+
+    .teacher-doc-wrapper.is-fullscreen .doc-title-text {
+        font-size: 13.5px !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+    }
+
+    .teacher-doc-wrapper.is-fullscreen .doc-meta-info {
+        display: block !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        margin-top: 2px !important;
+    }
+
+    .teacher-doc-wrapper.is-fullscreen .badge-mode {
+        font-size: 10px !important;
+        padding: 2px 7px !important;
+    }
+
+    /* ฝั่งขวาในโหมดเต็มจอ: ความสูงเท่ากันเป๊ะ 28px แต่คงทรงเดิมของแต่ละปุ่มไว้ */
+    .teacher-doc-wrapper.is-fullscreen .header-actions {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .teacher-doc-wrapper.is-fullscreen .header-actions .badge,
+    .teacher-doc-wrapper.is-fullscreen .header-actions .btn {
+        height: 28px !important;
+        line-height: 26px !important;
+        padding: 0 12px !important;
+        font-size: 11.5px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+    }
+
+    /* คืนทรงเดิมของปุ่มเต็มจอ/ย่อขนาด: ทรงสี่เหลี่ยมขอบมน 6px แบบเดิม */
+    .teacher-doc-wrapper.is-fullscreen .btn-fullscreen {
+        height: 28px !important;
+        line-height: 26px !important;
+        padding: 0 11px !important;
+        font-size: 12px !important;
+        border-radius: 6px !important;
+        background: #f8fafc !important;
+        color: #475569 !important;
+        border: 1px solid #cbd5e1 !important;
+        font-weight: 500 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 5px !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+    }
+
+    .teacher-doc-wrapper.is-fullscreen .btn-fullscreen:hover {
+        background: #e2e8f0 !important;
+        color: #0f172a !important;
+    }
+
+    /* คอนเทนเนอร์ Iframe และแถบเครื่องมือฝั่งขวา */
     .editor-viewport {
         position: relative;
         width: 100%;
         height: calc(100vh - 190px);
         min-height: 580px;
         background: #f1f5f9;
+        display: flex;
+        flex-direction: row;
+        overflow: hidden;
     }
 
-    .editor-viewport iframe {
+    .editor-frame-wrapper {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        position: relative;
+    }
+
+    .editor-frame-wrapper iframe {
         width: 100%;
         height: 100%;
         border: none;
         display: block;
+    }
+
+    /* แถบเครื่องมือติชมฝั่งขวา (Right Workspace Sidebar แบบเดียวกับหน้าของนักศึกษา) */
+    .custom-teacher-sidebar {
+        width: 360px;
+        max-width: 100%;
+        height: 100%;
+        background: #ffffff;
+        border-left: 1px solid #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        transition: width 0.25s ease;
+        position: relative;
+        z-index: 25;
+    }
+
+    .custom-teacher-sidebar.is-collapsed {
+        display: none !important;
+    }
+
+    .sidebar-header-unified {
+        padding: 8px 12px;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .sidebar-close-btn {
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 20px;
+        line-height: 1;
+        padding: 2px 6px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .sidebar-close-btn:hover {
+        background: #fee2e2;
+        color: #ef4444;
+    }
+
+    /* แถบฟิลเตอร์แบบ Chips */
+    .comments-filter-bar {
+        padding: 8px 12px;
+        background: #ffffff;
+        border-bottom: 1px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        flex-shrink: 0;
+    }
+
+    .filter-chip {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #64748b;
+        padding: 3px 9px;
+        border-radius: 16px;
+        font-size: 11px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+    }
+    .filter-chip:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+        border-color: #cbd5e1;
+    }
+    .filter-chip.active {
+        background: #0284c7;
+        color: #ffffff;
+        border-color: #0284c7;
+        font-weight: 600;
+    }
+    .filter-chip.chip-pending.active {
+        background: #dc2626;
+        border-color: #dc2626;
+    }
+    .filter-chip.chip-resolved.active {
+        background: #16a34a;
+        border-color: #16a34a;
+    }
+    .filter-chip.chip-feedback.active {
+        background: #4f46e5;
+        border-color: #4f46e5;
+    }
+    .chip-count {
+        font-size: 10px;
+        opacity: 0.9;
+    }
+    .chip-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+    .dot-pending { background: #ef4444; }
+    .dot-resolved { background: #10b981; }
+
+    .sidebar-chat-footer {
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 10px 12px;
+        flex-shrink: 0;
     }
 
     /* ป้ายและสไตล์การ์ด */
@@ -83,7 +287,18 @@
         flex-shrink: 0;
     }
 
-    /* ปุ่มขยายเต็มจอ (สไตล์เดียวกับหน้าของนักศึกษา) */
+    /* สไตล์ปุ่มและป้ายกำกับส่วนหัว (Header Actions) */
+    .header-actions .badge,
+    .header-actions .btn {
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12.5px;
+        box-sizing: border-box;
+    }
+
+    /* ปุ่มขยายเต็มจอ (ทรงเดิมแบบหน้าของนักศึกษา: ขอบมน 8px) */
     .btn-fullscreen {
         display: inline-flex;
         align-items: center;
@@ -91,24 +306,19 @@
         background: #f8fafc;
         color: #475569;
         border: 1px solid #cbd5e1;
-        padding: 6px 14px;
+        padding: 0 14px;
         border-radius: 8px;
-        font-size: 13.5px;
+        font-size: 13px;
         font-weight: 500;
         cursor: pointer;
         transition: all 0.2s ease;
+        height: 32px;
+        box-sizing: border-box;
     }
 
     .btn-fullscreen:hover {
         background: #e2e8f0;
         color: #0f172a;
-    }
-
-    .teacher-doc-wrapper.is-fullscreen .btn-fullscreen {
-        padding: 3px 10px !important;
-        font-size: 12px !important;
-        border-radius: 6px !important;
-        gap: 5px !important;
     }
 
     .student-avatar-mini {
@@ -187,15 +397,6 @@
         border: 1px solid #fde68a;
     }
 
-    .quick-pick-item {
-        transition: all 0.2s ease;
-    }
-
-    .quick-pick-item:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-    }
-
     @media (max-width: 768px) {
         .landing-select-card {
             padding: 2rem 1rem;
@@ -209,6 +410,45 @@
             height: calc(100vh - 240px);
             min-height: 450px;
         }
+    }
+    .comment-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+        transition: all 0.2s ease;
+    }
+    .comment-card.is-resolved {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        opacity: 0.92;
+    }
+    .comment-reply-item {
+        background: #f1f5f9;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-top: 6px;
+        font-size: 12px;
+    }
+    .comment-avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    .comment-avatar-fallback {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
     }
 </style>
 
@@ -253,7 +493,13 @@
                                 } elseif ($docStatus === 'forwarded_to_officer') {
                                     $statusLabel = 'ส่งต่อเจ้าหน้าที่แล้ว';
                                 } elseif ($docStatus === 'draft') {
-                                    $statusLabel = 'กำลังยกร่าง';
+                                    $tpRev = !empty($tp->document->revision_requests) ? json_decode($tp->document->revision_requests, true) : [];
+                                    $tpIsOfficerRev = (is_array($tpRev) && !empty($tpRev['officer']) && empty($tpRev['officer']['resolved']));
+                                    if ($tpIsOfficerRev) {
+                                        $statusLabel = 'เจ้าหน้าที่ส่งกลับไปแก้ไข';
+                                    } else {
+                                        $statusLabel = 'กำลังยกร่าง';
+                                    }
                                 }
                             @endphp
                             <option value="{{ $tp->id }}">
@@ -272,38 +518,6 @@
                     </a>
                 </div>
             </div>
-
-            {{-- ทางลัด: รายการโครงงานที่นักศึกษากดส่งตรวจแล้ว (รอตรวจ) --}}
-            @php
-                $submittedProjects = $teacherProjects->filter(function($tp) {
-                    return isset($tp->document) && $tp->document->status === 'submitted';
-                });
-            @endphp
-
-            @if($submittedProjects->isNotEmpty())
-                <div class="mx-auto text-start" style="max-width: 620px;">
-                    <div class="small fw-semibold text-success mb-2 d-flex align-items-center gap-1">
-                        <i class="fas fa-bell"></i> โครงงานที่นักศึกษาส่งเล่มตรวจแล้ว ({{ $submittedProjects->count() }}):
-                    </div>
-                    <div class="d-flex flex-column gap-2">
-                        @foreach($submittedProjects as $sp)
-                            <a href="{{ url('/teacher/document?project_id=' . $sp->id) }}" class="text-decoration-none">
-                                <div class="p-2 px-3 rounded-3 bg-white border border-success-subtle d-flex align-items-center justify-content-between quick-pick-item" style="border-left: 4px solid #198754 !important;">
-                                    <div class="d-flex align-items-center gap-2 text-truncate me-2">
-                                        <i class="fas fa-file-word text-primary"></i>
-                                        <span class="small fw-medium text-dark text-truncate">
-                                            {{ $sp->title_th ?: $sp->title_en }}
-                                        </span>
-                                    </div>
-                                    <span class="badge bg-success-subtle text-success border border-success flex-shrink-0" style="font-size: 10.5px;">
-                                        ตรวจเลย <i class="fas fa-chevron-right ms-1"></i>
-                                    </span>
-                                </div>
-                            </a>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
         </div>
 
     {{-- =========================================================================
@@ -329,11 +543,7 @@
     @else
 
         {{-- ปุ่มย้อนกลับไปเลือกโครงงานอื่นด้านบน --}}
-        <div class="mb-3">
-            <a href="{{ url('/teacher/document') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-medium d-inline-flex align-items-center gap-2" style="font-size: 13px; background: #ffffff;">
-                <i class="fas fa-arrow-left"></i> ย้อนกลับไปเลือกโครงงานอื่น
-            </a>
-        </div>
+
 
         {{-- กรณีที่ 1: เอกสารของกลุ่มนี้ยังไม่ถูกสร้างในระบบ --}}
         @if(empty($isDocumentCreated))
@@ -396,6 +606,19 @@
 
         {{-- กรณีที่ 2: เอกสารสร้างแล้ว -> แสดงหน้าจอ Collabora Online ในโหมด View-Only --}}
         @else
+            @php
+                // ตรวจสอบว่าโครงงานหรือเล่มเอกสารได้รับการอนุมัติสมบูรณ์แล้วหรือไม่
+                $isDocApproved = ($docStatus === 'approved') || in_array($project->status_project ?? '', ['success', 'completed']);
+            @endphp
+
+            <div class="mb-3">
+                <a href="{{ $isDocApproved ? url('/teacher/projects') : url('/teacher/document') }}" 
+                   class="btn btn-back-page btn-sm px-3 shadow-sm rounded-pill d-inline-flex align-items-center justify-content-center"
+                   title="{{ $isDocApproved ? 'ย้อนกลับไปยังคลังโครงงาน' : 'ย้อนกลับไปยังรายการเอกสาร' }}">
+                    <i class="fas fa-arrow-left me-1"></i> ย้อนกลับ
+                </a>
+            </div>
+
             <div class="teacher-doc-wrapper" id="teacherDocWrapper">
                 
                 {{-- แถบ Header ควบคุมเอกสาร --}}
@@ -408,62 +631,108 @@
 
                         <div>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="fw-bold text-dark" style="font-size: 14px;">
+                                <span class="fw-bold text-dark doc-title-text" style="font-size: 14px;">
                                     {{ \Illuminate\Support\Str::limit($project->title_th ?: $project->title_en, 40) }}
                                 </span>
-                                <span class="badge bg-light text-secondary border" style="font-size: 10.5px;">
+                                <span class="badge bg-light text-secondary border badge-mode" style="font-size: 10.5px;">
                                     <i class="fas fa-eye me-1 text-primary"></i> โหมดดูอย่างเดียว
                                 </span>
                             </div>
-                            <div class="text-muted" style="font-size: 11px;">
+                            <div class="text-muted doc-meta-info" style="font-size: 11px;">
                                 ปี {{ $project->project_year }} • สมาชิก {{ $members->count() }} คน
+                                @if(!empty($lastUpdatedFormatted) && $lastUpdatedFormatted !== '-')
+                                    • <span title="แก้ไขเอกสารล่าสุด"><i class="fas fa-edit me-0.5"></i> แก้ไขล่าสุด: {{ $lastUpdatedFormatted }}</span>
+                                @endif
                             </div>
                         </div>
                     </div>
+                    
 
                     {{-- ฝั่งขวา: สถานะการส่งตรวจ + ปุ่มส่งต่อเจ้าหน้าที่ + ปุ่มเต็มจอ --}}
-                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="header-actions d-flex align-items-center gap-2 flex-wrap">
                         
-                        {{-- แสดงป้ายสถานะเล่มเอกสาร --}}
-                        @if($docStatus === 'submitted')
-                            <span class="badge bg-success-subtle text-success border border-success px-3 py-2 rounded-pill" style="font-size: 12px;" title="นักศึกษากดส่งตรวจแล้ว">
-                                <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งตรวจแล้ว
-                            </span>
-                        @elseif($docStatus === 'forwarded_to_officer')
-                            <span class="badge bg-info-subtle text-info border border-info px-3 py-2 rounded-pill" style="font-size: 12px;" title="ส่งต่อไปยังเจ้าหน้าที่แล้ว">
-                                <i class="fas fa-paper-plane me-1"></i> ส่งต่อให้เจ้าหน้าที่แล้ว
+                        @if($isDocApproved)
+                            {{-- [บล็อกสถานะ: เล่มสมบูรณ์] --}}
+                            {{-- • ก่อนหน้า: โครงงานได้รับการอนุมัติสมบูรณ์แล้ว ($isDocApproved เป็นจริง) --}}
+                            {{-- • การทำงาน: แสดงป้าย "เล่มสมบูรณ์" สีเขียวเพียงป้ายเดียว ซ่อนป้ายกำลังยกร่างและปุ่มกรรมการอนุมัติออกทั้งหมด --}}
+                            {{-- • ถัดไป: แสดงปุ่มติชมและปุ่มเต็มจอสำหรับการอ่านเนื้อหาเล่ม --}}
+                            <span class="badge bg-success text-white px-3 py-1.5 rounded-pill shadow-2xs" style="font-size: 12.5px;" title="โครงงานและเล่มเอกสารผ่านการอนุมัติสมบูรณ์แล้ว">
+                                <i class="fas fa-check-circle me-1"></i> เล่มสมบูรณ์
                             </span>
                         @else
-                            <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-2 rounded-pill" style="font-size: 12px;" title="นักศึกษายังอยู่ในขั้นตอนร่างเอกสาร">
-                                <i class="fas fa-pencil-alt me-1"></i> กำลังยกร่าง (ยังไม่ส่ง)
-                            </span>
+                            {{-- แสดงป้ายสถานะเล่มเอกสาร (สำหรับโครงงานที่ยังไม่เสร็จสิ้น) --}}
+                            @if(!empty($isSnapshotVersion))
+                                <span class="badge bg-warning text-dark border border-warning px-3 py-1.5 rounded-pill" style="font-size: 12px;">
+                                    <i class="fas fa-history text-danger me-1"></i> ประวัติเวอร์ชัน {{ $viewVersion }} (ดูย้อนหลัง)
+                                </span>
+                                <a href="{{ route('teacher.collabora', ['id' => $project->id ?? null]) }}" class="btn btn-sm btn-primary rounded-pill px-2.5 py-1 text-decoration-none shadow-2xs" style="font-size: 11px;">
+                                    <i class="fas fa-arrow-left me-1"></i> กลับสู่เวอร์ชันล่าสุด (v{{ $currentVersion ?? 1 }})
+                                </a>
+                            @elseif($docStatus === 'submitted')
+                                @if(($currentVersion ?? 1) > 1)
+                                    <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษาส่งตรวจเอกสารที่แก้ไขแล้วเมื่อ {{ $submittedFormatted ?? '-' }}">
+                                        <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งเอกสารที่แก้ไขแล้ว (v{{ $currentVersion ?? 1 }})
+                                    </span>
+                                @else
+                                    <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษากดส่งตรวจเมื่อ {{ $submittedFormatted ?? '-' }}">
+                                        <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งตรวจแล้ว
+                                    </span>
+                                @endif
+                            @elseif($docStatus === 'forwarded_to_officer')
+                                <span class="badge bg-info-subtle text-info border border-info px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="ส่งต่อไปยังเจ้าหน้าที่แล้ว">
+                                    <i class="fas fa-paper-plane me-1"></i> ส่งต่อให้เจ้าหน้าที่แล้ว
+                                </span>
+                            @elseif(!empty($isReturnedByOfficer))
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="เจ้าหน้าที่ส่งกลับไปให้นักศึกษาแก้ไขเล่ม (อาจารย์ไม่ต้องตรวจซ้ำ)">
+                                    <i class="fas fa-user-shield me-1 text-primary"></i> เจ้าหน้าที่ส่งกลับไปแก้ไข
+                                </span>
+                            @elseif(!empty($hasAnyRevisionRequest))
+                                <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="อาจารย์ส่งกลับไปให้นักศึกษาแก้ไข">
+                                    <i class="fas fa-undo-alt me-1"></i> ส่งกลับไปแก้ไข
+                                </span>
+                            @else
+                                <span class="badge bg-warning-subtle text-warning border border-warning px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษายังอยู่ในขั้นตอนร่างเอกสาร">
+                                    <i class="fas fa-pencil-alt me-1"></i> กำลังยกร่าง (ยังไม่ส่ง)
+                                </span>
+                            @endif
+
+                            {{-- ปุ่มรวม: แสดงสถานะและกดอนุมัติเล่มของคณะกรรมการ (ประธานและกรรมการ) --}}
+                            <button type="button" 
+                                    id="btnShowTeacherApprovals"
+                                    class="btn btn-sm {{ (!empty($isAllTeachersApproved) || $docStatus === 'forwarded_to_officer') ? 'btn-outline-success text-success border-success' : (!empty($hasCurrentTeacherApproved) ? 'btn-outline-success text-success border-success' : (!empty($hasCurrentTeacherRequestedRevision) && $docStatus === 'draft' ? 'btn-outline-danger text-danger border-danger' : 'btn-outline-primary text-primary border-primary')) }} rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
+                                    style="height: 32px; font-size: 12.5px; background: #ffffff;"
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#modalTeacherApprovals"
+                                    title="คลิกเพื่อดูสถานะและอนุมัติเล่มโครงงาน">
+                                @if(!empty($isAllTeachersApproved) || $docStatus === 'forwarded_to_officer')
+                                    <i class="fas fa-check-double text-success me-1"></i>
+                                    <span>กรรมการอนุมัติครบแล้ว (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
+                                @elseif(!empty($isReturnedByOfficer))
+                                    <i class="fas fa-user-shield text-warning me-1"></i>
+                                    <span>คุณตรวจผ่านแล้ว (เจ้าหน้าที่ส่งกลับไปแก้)</span>
+                                @elseif(!empty($hasCurrentTeacherApproved))
+                                    <i class="fas fa-check-circle text-success me-1"></i>
+                                    <span>คุณตรวจผ่านแล้ว (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
+                                @elseif(!empty($hasCurrentTeacherRequestedRevision) && $docStatus === 'draft')
+                                    <i class="fas fa-undo-alt text-danger me-1"></i>
+                                    <span>คุณส่งกลับไปแก้ไข (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
+                                @else
+                                    <i class="fas fa-user-check text-primary me-1"></i>
+                                    <span>อนุมัติเล่ม (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
+                                @endif
+                            </button>
                         @endif
 
-                        {{-- ปุ่มส่งต่อให้เจ้าหน้าที่: เงื่อนไขถ้าส่งตรวจแล้ว (canForwardToOfficer) จึงจะกดได้ --}}
-                        @if($canForwardToOfficer)
-                            <button type="button" 
-                                    class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm"
-                                    style="font-size: 12.5px;"
-                                    onclick="submitForwardToOfficer({{ $project->id }})">
-                                <i class="fas fa-paper-plane me-1"></i> ส่งต่อให้เจ้าหน้าที่
-                            </button>
-                        @elseif($docStatus === 'forwarded_to_officer')
-                            <button type="button" 
-                                    class="btn btn-sm btn-outline-info rounded-pill px-3"
-                                    style="font-size: 12.5px;"
-                                    disabled>
-                                <i class="fas fa-check me-1"></i> ส่งต่อให้เจ้าหน้าที่แล้ว
-                            </button>
-                        @else
-                            {{-- ถ้านักศึกษายังไม่ส่งตรวจ: ปุ่มจะ Disabled และแจ้งเตือนชัดเจน --}}
-                            <button type="button" 
-                                    class="btn btn-sm btn-secondary rounded-pill px-3 opacity-60"
-                                    style="font-size: 12.5px; cursor: not-allowed;"
-                                    disabled
-                                    title="นักศึกษายังไม่ได้กดส่งเล่มเพื่อตรวจ จึงยังไม่สามารถส่งต่อไปยังเจ้าหน้าที่ได้">
-                                <i class="fas fa-paper-plane me-1"></i> ส่งต่อให้เจ้าหน้าที่ (ยังส่งไม่ได้)
-                            </button>
-                        @endif
+                        {{-- ปุ่มเปิดแผงข้อเสนอแนะและการตรวจเล่ม (Right Workspace Sidebar แบบเดียวกับหน้าของนักศึกษา: อาจารย์ไม่มีป้ายแจ้งเตือนสีแดง) --}}
+                        <button type="button" 
+                                id="btnTeacherComments"
+                                class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1.5" 
+                                style="height: 32px; font-size: 12.5px; border-color: #cbd5e1; background: #ffffff;"
+                                onclick="toggleTeacherCommentsSidebar()"
+                                title="เปิด/ปิด แผงติชมและข้อเสนอแนะ">
+                            <i class="fas fa-comment-dots text-primary"></i>
+                            <span>ติชม & แก้ไข</span>
+                        </button>
 
                         {{-- ปุ่มเปิดเต็มจอ (สไตล์เดียวกับหน้าของนักศึกษา) --}}
                         <button type="button" 
@@ -476,14 +745,83 @@
                         </button>
                     </div>
                 </div>
+                
 
-                {{-- คอนเทนเนอร์แสดงผล Collabora Online Iframe (Read-only) --}}
-                <div class="editor-viewport">
-                    <iframe id="collaboraIframe" 
-                            src="{{ $actionUrl }}" 
-                            allow="clipboard-read; clipboard-write"
-                            title="Collabora Online Document View">
-                    </iframe>
+                {{-- คอนเทนเนอร์แสดงผล Collabora Online Iframe (Read-only) และแผงติชมฝั่งขวา --}}
+                <div class="editor-viewport" id="editorViewport">
+                    <div class="editor-frame-wrapper">
+                        <iframe id="collaboraIframe" 
+                                src="{{ $actionUrl }}" 
+                                allow="clipboard-read; clipboard-write"
+                                title="Collabora Online Document View">
+                        </iframe>
+                    </div>
+
+                    @if(isset($project))
+                    <!-- แถบเครื่องมือรวมฝั่งขวา: ติชม & แก้ไขเล่มโครงงาน (Right Workspace Sidebar แบบเดียวกับนักศึกษา) -->
+                    <aside id="customTeacherSidebar" class="custom-teacher-sidebar is-collapsed">
+                        <!-- ส่วนหัวแถบด้านขวา -->
+                        <div class="sidebar-header-unified">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-comment-dots text-primary"></i>
+                                <span class="fw-bold text-dark" style="font-size: 13.5px;">ติชม & แก้ไขเล่มโครงงาน</span>
+                            </div>
+                            <button type="button" class="sidebar-close-btn" onclick="toggleTeacherCommentsSidebar(false)" title="ปิดแถบด้านข้าง">&times;</button>
+                        </div>
+
+                        <!-- แถบฟิลเตอร์แบบ Chips สไตล์มินิมอล -->
+                        <div class="comments-filter-bar">
+                            <button type="button" class="filter-chip active" id="btnFilterAll" onclick="window.CommentDoc.setFilter('all', this)">
+                                <span>ทั้งหมด</span>
+                                <span class="chip-count" id="tabCountAll">0</span>
+                            </button>
+                            <button type="button" class="filter-chip chip-pending" id="btnFilterPending" onclick="window.CommentDoc.setFilter('pending', this)">
+                                <span class="chip-dot dot-pending"></span>
+                                <span>รอแก้ไข</span>
+                                <span class="chip-count" id="tabCountPending">0</span>
+                            </button>
+                            <button type="button" class="filter-chip chip-resolved" id="btnFilterResolved" onclick="window.CommentDoc.setFilter('resolved', this)">
+                                <span class="chip-dot dot-resolved"></span>
+                                <span>แก้แล้ว</span>
+                                <span class="chip-count" id="tabCountResolved">0</span>
+                            </button>
+                            <button type="button" class="filter-chip chip-feedback" id="btnFilterFeedback" onclick="window.CommentDoc.setFilter('feedback', this)">
+                                <span>ความเห็น</span>
+                                <span class="chip-count" id="tabCountFeedback">0</span>
+                            </button>
+                        </div>
+
+                        <!-- ส่วนเนื้อหารายการคอมเมนต์ (Comments Stream) -->
+                        <div class="sidebar-body p-2.5 overflow-y-auto flex-grow-1" id="commentsStreamContainer" style="overflow-y: auto;">
+                            <div class="text-center py-5 text-muted" id="commentsLoadingState">
+                                <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                                <div class="small">กำลังโหลดข้อมูล...</div>
+                            </div>
+                        </div>
+
+                        <!-- ส่วนท้าย: กล่องพิมพ์ข้อเสนอแนะใหม่ (ตัดปุ่มตัวเลือก 'ส่งให้กลับไปแก้' สีแดงออกตามสั่ง) -->
+                        <div class="sidebar-chat-footer bg-white border-top p-2.5 shadow-sm">
+                            <form id="formAddMainComment" onsubmit="return false;">
+                                <input type="hidden" name="commentType" id="typeFeedback" value="feedback">
+                                <label class="form-label small fw-semibold text-dark mb-1 d-flex align-items-center justify-content-between">
+                                    <span><i class="fas fa-pen text-primary me-1"></i>เพิ่มความคิดเห็น / ติชม</span>
+                                    <span class="text-muted" style="font-size: 11px;">เห็นร่วมกันในกลุ่ม</span>
+                                </label>
+                                <div class="mb-2">
+                                    <textarea class="form-control" id="inputNewCommentMessage" rows="3" placeholder="พิมพ์ข้อความติชม หรือบันทึกข้อเสนอแนะ..." style="font-size: 12.5px; border-radius: 8px; resize: none;" required></textarea>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="text-muted small" style="font-size: 10.5px;">  
+                                        <i class="fas fa-info-circle me-0.5"></i> บันทึกข้อเสนอแนะร่วมกัน
+                                    </span>
+                                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" id="btnSubmitNewComment" style="font-size: 12px;">
+                                        <i class="fas fa-paper-plane me-1"></i> ส่งข้อความ
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </aside>
+                    @endif
                 </div>
 
             </div>
@@ -493,7 +831,231 @@
 
 </div>
 
+@if(isset($project))
+<!-- Modal แสดงรายละเอียดการอนุมัติของประธานและกรรมการ (Teacher Approvals Modal) -->
+<div class="modal fade" id="modalTeacherApprovals" tabindex="-1" aria-labelledby="modalTeacherApprovalsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header bg-light py-3 px-4 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; font-size: 16px;">
+                        <i class="fas fa-users-cog"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0" id="modalTeacherApprovalsLabel">
+                            สถานะการอนุมัติของคณะกรรมการ
+                        </h6>
+                        <small class="text-muted" style="font-size: 11px;">
+                            เมื่อได้รับอนุมัติครบทุกคน ระบบจะส่งต่อให้เจ้าหน้าที่อัตโนมัติ
+                        </small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-3 p-md-4">
+                <!-- สรุปสถานะด้านบน -->
+                @if(!empty($isAllTeachersApproved))
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-success-subtle text-success border border-success">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-check-circle fs-4 text-success"></i>
+                            <div>
+                                <div class="fw-bold small">อนุมัติครบทุกคนแล้ว (ส่งต่อเจ้าหน้าที่อัตโนมัติแล้ว)</div>
+                                <div style="font-size: 11px;">อนุมัติแล้ว {{ $teacherApprovedCount ?? 0 }} จากทั้งหมด {{ $teacherTotalRequired ?? 0 }} ท่าน</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-success rounded-pill px-2.5 py-1" style="font-size: 11.5px;">
+                            {{ $teacherApprovedCount ?? 0 }}/{{ $teacherTotalRequired ?? 0 }}
+                        </span>
+                    </div>
+                @elseif(!empty($isReturnedByOfficer))
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-warning-subtle text-warning-emphasis border border-warning">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-user-shield fs-4 text-primary"></i>
+                            <div>
+                                <div class="fw-bold small">เจ้าหน้าที่ส่งกลับไปแก้ไข (รอนักศึกษาแก้เล่ม)</div>
+                                <div style="font-size: 11px;">คณะกรรมการตรวจผ่านแล้ว เมื่อนักศึกษาแก้เสร็จจะส่งกลับไปให้เจ้าหน้าที่โดยตรง</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1" style="font-size: 11.5px;">
+                            {{ $teacherApprovedCount ?? 0 }}/{{ $teacherTotalRequired ?? 0 }}
+                        </span>
+                    </div>
+                @elseif(!empty($hasAnyRevisionRequest) && $docStatus === 'draft')
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-danger-subtle text-danger border border-danger">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-undo-alt fs-4 text-danger"></i>
+                            <div>
+                                <div class="fw-bold small">ส่งกลับไปแก้ไข (มีอาจารย์สั่งให้แก้ไขเล่ม)</div>
+                                <div style="font-size: 11px;">ตรวจผ่านแล้ว {{ $teacherApprovedCount ?? 0 }} จากทั้งหมด {{ $teacherTotalRequired ?? 0 }} ท่าน (รอส่งตรวจใหม่หลังแก้ไข)</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-danger rounded-pill px-2.5 py-1" style="font-size: 11.5px;">
+                            {{ $teacherApprovedCount ?? 0 }}/{{ $teacherTotalRequired ?? 0 }}
+                        </span>
+                    </div>
+                @else
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-warning-subtle text-warning-emphasis border border-warning">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-clock fs-4 text-warning"></i>
+                            <div>
+                                <div class="fw-bold small">กำลังรอการอนุมัติจากอาจารย์</div>
+                                <div style="font-size: 11px;">อนุมัติแล้ว {{ $teacherApprovedCount ?? 0 }} จากทั้งหมด {{ $teacherTotalRequired ?? 0 }} ท่าน</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1" style="font-size: 11.5px;">
+                            {{ $teacherApprovedCount ?? 0 }}/{{ $teacherTotalRequired ?? 0 }}
+                        </span>
+                    </div>
+                @endif
+
+                <!-- รายชื่อประธานและกรรมการ -->
+                <label class="form-label small fw-semibold text-secondary mb-2">รายชื่ออาจารย์ผู้รับผิดชอบโครงงานนี้:</label>
+                <div class="list-group rounded-3 border mb-2">
+                    @if(isset($teacherApprovalList) && is_array($teacherApprovalList))
+                        @foreach($teacherApprovalList as $adv)
+                            <div class="list-group-item d-flex align-items-center justify-content-between p-2.5 px-3 bg-white border-bottom">
+                                <div class="d-flex align-items-center gap-2.5">
+                                    @if(!empty($adv['avatar']))
+                                        <img src="{{ $adv['avatar'] }}" alt="{{ $adv['name'] }}" class="rounded-circle border" style="width: 36px; height: 36px; object-fit: cover;">
+                                    @else
+                                        <div class="rounded-circle bg-light text-secondary border fw-bold d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; font-size: 13px;">
+                                            {{ mb_substr($adv['name'], 0, 1) }}
+                                        </div>
+                                    @endif
+                                    <div>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <strong class="text-dark small" style="font-size: 12.5px;">{{ $adv['name'] }}</strong>
+                                            @if(!empty($adv['is_me']))
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 rounded-pill" style="font-size: 9.5px;">คุณ</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-muted" style="font-size: 11px;">
+                                            @if($adv['role'] === 'president')
+                                                <span class="text-primary fw-medium"><i class="fas fa-crown me-0.5"></i>{{ $adv['role_label'] }}</span>
+                                            @else
+                                                <span><i class="fas fa-user-check me-0.5"></i>{{ $adv['role_label'] }}</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    @if($adv['is_approved'])
+                                        <span class="badge bg-success-subtle text-success border border-success px-2.5 py-1 rounded-pill" style="font-size: 11px;">
+                                            <i class="fas fa-check-circle me-1"></i>ตรวจผ่านแล้ว
+                                        </span>
+                                    @elseif(!empty($adv['is_revision_requested']))
+                                        <span class="badge bg-danger-subtle text-danger border border-danger px-2.5 py-1 rounded-pill" style="font-size: 11px;" title="{{ $adv['revision_reason'] ?? '' }}">
+                                            <i class="fas fa-undo-alt me-1"></i>ส่งกลับไปแก้ไข
+                                        </span>
+                                    @else
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-2.5 py-1 rounded-pill" style="font-size: 11px;">
+                                            <i class="fas fa-clock me-1"></i>รออนุมัติ
+                                        </span>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    @endif
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-between align-items-center">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                    ปิดหน้าต่าง
+                </button>
+
+                {{-- ปุ่มอนุมัติเล่มของอาจารย์คนปัจจุบันใน Modal --}}
+                @if($docStatus === 'submitted' && empty($isAllTeachersApproved))
+                    @php
+                        $isAdvisorInProject = false;
+                        if (isset($teacherApprovalList) && is_array($teacherApprovalList)) {
+                            foreach ($teacherApprovalList as $advItem) {
+                                if (!empty($advItem['is_me'])) {
+                                    $isAdvisorInProject = true;
+                                    break;
+                                }
+                            }
+                        }
+                    @endphp
+
+                    @if($isAdvisorInProject)
+                        <button type="button" 
+                                id="btnToggleTeacherApproval"
+                                class="btn btn-sm {{ !empty($hasCurrentTeacherApproved) ? 'btn-outline-danger' : 'btn-success' }} rounded-pill px-4 shadow-sm"
+                                style="font-size: 13px;"
+                                onclick="toggleTeacherApproval()"
+                                title="{{ !empty($hasCurrentTeacherApproved) ? 'คลิกเพื่อยกเลิกการอนุมัติของคุณ' : 'คลิกเพื่อยืนยันอนุมัติเล่มโครงงานนี้' }}">
+                            @if(!empty($hasCurrentTeacherApproved))
+                                <i class="fas fa-undo me-1"></i> ยกเลิกการอนุมัติ ({{ $currentTeacherRoleLabel ?? 'ที่ปรึกษา' }})
+                            @else
+                                <i class="fas fa-check-circle me-1"></i> อนุมัติเล่ม ({{ $currentTeacherRoleLabel ?? 'ที่ปรึกษา' }})
+                            @endif
+                        </button>
+                    @endif
+                @elseif($docStatus === 'forwarded_to_officer' || !empty($isAllTeachersApproved))
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4 shadow-sm" disabled>
+                        <i class="fas fa-lock me-1"></i> ส่งต่อเจ้าหน้าที่แล้ว (ไม่สามารถยกเลิกได้)
+                    </button>
+                @elseif(!empty($isReturnedByOfficer))
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
+                        <i class="fas fa-user-shield me-1 text-primary"></i> เจ้าหน้าที่ส่งกลับไปแก้ไข (รอนักศึกษาแก้เล่ม)
+                    </span>
+                @elseif(!empty($hasAnyRevisionRequest))
+                    <span class="badge bg-danger-subtle text-danger border border-danger px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
+                        <i class="fas fa-undo-alt me-1"></i> ส่งกลับไปแก้ไข (รอนักศึกษาแก้และส่งตรวจใหม่)
+                    </span>
+                @else
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
+                        <i class="fas fa-pencil-alt me-1"></i> อยู่ระหว่างการยกร่าง (รอนักศึกษาส่งตรวจ)
+                    </span>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
 <script>
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: สลับการเปิด/ปิด แถบติชมและข้อเสนอแนะฝั่งขวา (Right Workspace Sidebar)
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: อาจารย์คลิกปุ่ม "ติชม & แก้ไข" หรือคลิกปุ่มกากบาทปิดแถบ
+    | • ทำงาน: สลับคลาส is-collapsed บนแถบ aside #customTeacherSidebar แสดงผลเคียงข้างกรอบ Collabora
+    |          พร้อมเรียก CommentDoc.fetchComments() เพื่อดึงรายการข้อความล่าสุด
+    | • ทำงานต่อ: ทริกเกอร์ window.resize เพื่อปรับขนาดกรอบ Collabora ให้พอดีหน้าจอ
+    */
+    function toggleTeacherCommentsSidebar(forceOpen = null) {
+        const sidebar = document.getElementById('customTeacherSidebar');
+        const btn = document.getElementById('btnTeacherComments');
+        if (!sidebar) return;
+
+        const isCurrentlyOpen = !sidebar.classList.contains('is-collapsed');
+        let shouldOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
+
+        if (shouldOpen) {
+            sidebar.classList.remove('is-collapsed');
+            if (btn) {
+                btn.classList.add('btn-primary', 'text-white');
+                btn.classList.remove('btn-outline-secondary');
+            }
+            if (window.CommentDoc && typeof window.CommentDoc.fetchComments === 'function') {
+                window.CommentDoc.fetchComments();
+            }
+        } else {
+            sidebar.classList.add('is-collapsed');
+            if (btn) {
+                btn.classList.remove('btn-primary', 'text-white');
+                btn.classList.add('btn-outline-secondary');
+            }
+        }
+
+        setTimeout(() => {
+            window.dispatchEvent(new Event('resize'));
+        }, 150);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | บล็อกที่ 1: ผูก Event เลือกโครงงานจาก Custom Smooth Select หน้า Landing
@@ -549,54 +1111,81 @@
 
     /*
     |--------------------------------------------------------------------------
-    | บล็อกที่ 3: ฟังก์ชันส่งต่อเล่มเอกสารให้เจ้าหน้าที่ (Forward to Officer)
+    | บล็อกที่ 3: สลับสถานะการอนุมัติของอาจารย์ที่ปรึกษา/กรรมการ (Teacher Toggle Approval)
     |--------------------------------------------------------------------------
-    | • ทำงานก่อน: อาจารย์คลิกปุ่ม "ส่งต่อให้เจ้าหน้าที่"
-    | • ทำงาน: 1. แสดงกล่องยืนยันก่อนส่ง
-    |          2. ส่งคำขอ AJAX POST ไปยัง /teacher/document/forward-officer
-    | • ทำงานต่อ: แจ้งเตือนผลลัพธ์ผ่าน iziToast และรีโหลดหน้าจอเพื่ออัปเดตสถานะใหม่
+    | • ทำงานก่อน: อาจารย์คลิกปุ่ม "อนุมัติเล่ม" หรือ "ยกเลิกการอนุมัติ"
+    | • ทำงาน: ยิง POST ไปที่ /teacher/document/toggle-approval เพื่อบันทึกการอนุมัติ
+    |          หากอนุมัติครบทุกคนแล้ว ระบบจะส่งต่อเล่มให้เจ้าหน้าที่อัตโนมัติทันที
+    | • ทำงานต่อ: แจ้งเตือน iziToast และรีโหลดหน้าจอเพื่ออัปเดตสถานะใหม่
     */
-    function submitForwardToOfficer(projectId) {
-        if (!confirm('ยืนยันการส่งต่อเล่มเอกสารนี้ไปยังเจ้าหน้าที่ภาควิชาหรือไม่?')) {
-            return;
-        }
+    function toggleTeacherApproval() {
+        const btn = $('#btnToggleTeacherApproval');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> กำลังบันทึก...');
 
-        fetch('{{ url("/teacher/document/forward-officer") }}', {
-            method: 'POST',
+        $.ajax({
+            url: '{{ route("teacher.document.toggle.approval") }}',
+            type: 'POST',
             headers: {
-                'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
-            body: JSON.stringify({ project_id: projectId })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                if (typeof iziToast !== 'undefined') {
-                    iziToast.success({
-                        title: 'สำเร็จ',
-                        message: data.message,
-                        position: 'topRight'
-                    });
+            data: {
+                project_id: {{ isset($project) ? $project->id : 'null' }}
+            },
+            success: function(res) {
+                if (res.success) {
+                    if (typeof iziToast !== 'undefined') {
+                        iziToast.success({
+                            title: 'สำเร็จ',
+                            message: res.message,
+                            position: 'topRight'
+                        });
+                    }
+                    setTimeout(() => window.location.reload(), 800);
                 } else {
-                    alert(data.message);
+                    btn.prop('disabled', false);
+                    if (typeof iziToast !== 'undefined') {
+                        iziToast.error({
+                            title: 'เกิดข้อผิดพลาด',
+                            message: res.message,
+                            position: 'topRight'
+                        });
+                    }
                 }
-                setTimeout(() => window.location.reload(), 1200);
-            } else {
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false);
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
                 if (typeof iziToast !== 'undefined') {
                     iziToast.error({
-                        title: 'เกิดข้อผิดพลาด',
-                        message: data.message,
+                        title: 'เชื่อมต่อไม่สำเร็จ',
+                        message: msg,
                         position: 'topRight'
                     });
-                } else {
-                    alert(data.message);
                 }
             }
-        })
-        .catch(err => {
-            console.error('Forward to officer error:', err);
-            alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
         });
     }
+</script>
+
+{{-- โหลดโมดูลระบบข้อเสนอแนะและการตรวจเล่มส่วนกลาง (BackToEdit & Comment Module) --}}
+<script src="{{ asset('js/backtoedit_and_commentdoc.js') }}?v={{ time() }}"></script>
+<script>
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อกที่ 4: เชื่อมต่อระบบข้อเสนอแนะและการตรวจเล่มส่วนกลาง (CommentDoc Module)
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: หน้าเว็บและ commentdoc.js โหลดเสร็จสมบูรณ์
+    | • ทำงาน: กำหนดค่า projectId, endpoint และ token ให้ CommentDoc เริ่มต้นทำงาน
+    | • ทำงานต่อ: ผูก Event ของ Offcanvas และ Form พร้อมเรนเดอร์คอมเมนต์แบบ AJAX
+    */
+    $(document).ready(function() {
+        if (window.CommentDoc && {{ isset($project) ? 'true' : 'false' }}) {
+            window.CommentDoc.init({
+                projectId: {{ isset($project) ? $project->id : 'null' }},
+                endpoint: '{{ url("/collabora/comments") }}',
+                csrfToken: '{{ csrf_token() }}',
+                badgeSelector: null // ฝั่งอาจารย์ไม่ต้องมีป้ายแจ้งเตือนตัวเลขสีแดงบนปุ่ม เหมือนของนักศึกษา
+            });
+        }
+    });
 </script>

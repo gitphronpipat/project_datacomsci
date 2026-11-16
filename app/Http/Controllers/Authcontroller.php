@@ -400,7 +400,10 @@ class Authcontroller extends Controller
             $user->real_pass = $plainPass;
         }
 
-        // 5. อัปเดตรูปโปรไฟล์ (ถ้ามีการเลือกรูปใหม่)
+        // [บล็อกอัปเดตหรือลบรูปโปรไฟล์]
+        // ก่อนหน้า: ตรวจสอบและอัปเดตข้อมูลบัญชีทั่วไปและรหัสผ่านเสร็จแล้ว
+        // ทำงาน: หากมีการอัปโหลดรูปใหม่จะบันทึกรูปและลบรูปเก่า หรือหากส่ง remove_profile_picture == 1 จะลบรูปเดิมทิ้งและเซตค่าเป็น NULL
+        // ถัดไป: ทำการบันทึก $user->save() และ redirect กลับหน้าเดิมพร้อมแจ้งเตือนผลลัพธ์
         if ($request->hasFile('profile_picture')) {
             $file = $request->file('profile_picture');
 
@@ -451,6 +454,13 @@ class Authcontroller extends Controller
 
             $user->profile_picture = $relativePic;
             session(['profile_picture' => $relativePic]);
+        } elseif ($request->input('remove_profile_picture') == '1') {
+            // ลบรูปภาพเดิมออกจากเครื่องและเซตเป็นค่าว่าง
+            if ($user->profile_picture && file_exists(public_path($user->profile_picture))) {
+                @unlink(public_path($user->profile_picture));
+            }
+            $user->profile_picture = null;
+            session(['profile_picture' => null]);
         }
 
         $user->save();

@@ -488,50 +488,24 @@
 
     $menus = [
         [
-            'label' => 'จัดการข้อมูล',
-            'icon' => '<i class="fas fa-user-plus"></i>',
-            'url' => '',
-            'key' => 'manage_data',
-            'children' => [
-              [
-                    'icon' => '<i class="fas fa-chalkboard-teacher"></i>',
-                    'label' => 'อาจารย์และเจ้าหน้าที่',
-                    'url' => url('/pc-csmju'),
-                    'key' => 'page_teacherandofficer',
-                ],
-                [
-                    'icon' => '<i class="fas fa-user-graduate"></i>',
-                    'label' => 'ข้อมูลนักศึกษา',
-                    'url' => url('/pc-csmju/admin/student'),
-                    'key' => 'page_student',
-                ],
-            ],
+            'label' => 'หน้าหลัก',
+            'icon' => '<i class="fas fa-th-large"></i>',
+            'url' => url('/officer'),
+            'key' => 'dashboard',
+            'children' => [],
         ],
         [
-            'label' => 'ผลผลิตจากฟาร์ม',
-            'icon' => '<i class="fas fa-seedling"></i>',
-            'url' => '',
-            'key' => 'farm',
-            'children' => [
-                [
-                    'icon' => '<i class="fas fa-leaf"></i>',
-                    'label' => 'ข้าวโพด',
-                    'url' => url('home/corn'),
-                    'key' => 'dashboard',
-                ],
-                [
-                    'icon' => '<i class="fas fa-leaf"></i>',
-                    'label' => 'ข้าวโพด',
-                    'url' => url('home/corn'),
-                    'key' => 'das',
-                ],
-            ],
+            'label' => 'ตรวจเอกสาร (Word)',
+            'icon' => '<i class="fas fa-file-word"></i>',
+            'url' => url('/officer/document'),
+            'key' => 'document',
+            'children' => [],
         ],
-        [
-            'label' => 'เครื่องดื่ม',
-            'icon' => '<i class="fas fa-wine-glass"></i>',
-            'url' => '',
-            'key' => 'drinks',
+                [
+            'label' => 'คลังโครงงานที่เสร็จสิ้น',
+            'icon' => '<i class="fas fa-archive"></i>',
+            'url' => url('/officer/projects'),
+            'key' => 'projects',
             'children' => [],
         ],
     ];

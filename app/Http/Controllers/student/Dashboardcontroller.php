@@ -54,6 +54,83 @@ class Dashboardcontroller extends Controller
             // ดึงสถานะเอกสารจากตาราง documents
             $docRecord = DB::table('documents')->where('project_id', $project->id)->first();
 
+            /*
+            |--------------------------------------------------------------------------
+            | บล็อก: ดึงและจัดรูปแบบประวัติเวอร์ชันของเล่มเอกสาร (Version History)
+            |--------------------------------------------------------------------------
+            | • ทำงานก่อน: ดึงข้อมูล $docRecord จากตาราง documents เรียบร้อยแล้ว
+            | • ทำงาน: ถอดรหัส JSON version_history หากยังว่างอยู่ ให้สร้างรายการเวอร์ชันปัจจุบันเป็นตัวตั้งต้น
+            |          และเรียงลำดับจากเวอร์ชันล่าสุดลงไปหาเวอร์ชันเก่าสุด (Latest first)
+            | • ทำงานต่อ: ส่ง $versionHistory ไปให้ Blade วน Loop แสดงผลไทม์ไลน์
+            */
+            $versionHistory = [];
+            if ($docRecord) {
+                // 1. ตรวจสอบข้อมูลจากตาราง document_versions ก่อนเป็นอันดับแรก
+                $dbVersions = [];
+                try {
+                    if (Schema::hasTable('document_versions')) {
+                        $dbVersions = DB::table('document_versions')
+                            ->where('project_id', $project->id)
+                            ->orderBy('version_number', 'desc')
+                            ->get();
+                    }
+                } catch (\Throwable $e) {
+                    $dbVersions = [];
+                }
+
+                if (!empty($dbVersions) && count($dbVersions) > 0) {
+                    foreach ($dbVersions as $dv) {
+                        $reviews = !empty($dv->teacher_reviews) ? json_decode($dv->teacher_reviews, true) : [];
+                        $versionHistory[] = [
+                            'version'       => (int)$dv->version_number,
+                            'status'        => 'returned_for_revision',
+                            'status_label'  => 'ส่งคืนให้แก้ไข',
+                            'file_path'     => $dv->file_path,
+                            'file_size'     => $dv->file_size,
+                            'submitted_at'  => $dv->submitted_at,
+                            'created_at'    => !empty($dv->created_at) ? date('d/m/Y H:i', strtotime($dv->created_at)) : null,
+                            'revisions'     => is_array($reviews) ? $reviews : [],
+                        ];
+                    }
+                } else {
+                    // Fallback ไปใช้ JSON version_history เดิมหากยังไม่มีข้อมูลใน document_versions
+                    $rawHistory = !empty($docRecord->version_history) ? json_decode($docRecord->version_history, true) : [];
+                    $rawRevRequests = !empty($docRecord->revision_requests) ? json_decode($docRecord->revision_requests, true) : [];
+
+                    if (is_array($rawHistory) && count($rawHistory) > 0) {
+                        $versionHistory = $rawHistory;
+                    } else {
+                        $curVer = (int)($docRecord->current_version ?? 1);
+                        $docStatus = $docRecord->status ?? 'draft';
+                        $statusLabel = 'กำลังยกร่าง (Draft)';
+                        if ($docStatus === 'submitted') $statusLabel = 'ส่งตรวจแล้ว';
+                        elseif ($docStatus === 'approved') $statusLabel = 'อนุมัติแล้ว';
+
+                        $versionHistory[] = [
+                            'version'       => $curVer,
+                            'status'        => $docStatus,
+                            'status_label'  => $statusLabel,
+                            'created_at'    => !empty($docRecord->created_at) ? date('d/m/Y H:i', strtotime($docRecord->created_at)) : null,
+                            'file_path'     => null,
+                        ];
+                    }
+
+                    // เชื่อมโยงรายการคำสั่งแก้ของอาจารย์ทุกคน (Multi-Teacher Revisions) เข้ากับแต่ละเวอร์ชันที่ถูกส่งคืน
+                    foreach ($versionHistory as &$vhItem) {
+                        if (($vhItem['status'] ?? '') === 'returned_for_revision') {
+                            if (empty($vhItem['revisions']) && !empty($rawRevRequests) && is_array($rawRevRequests)) {
+                                $vhItem['revisions'] = $rawRevRequests;
+                            }
+                        }
+                    }
+                    unset($vhItem);
+                }
+
+                usort($versionHistory, function ($a, $b) {
+                    return ($b['version'] ?? 0) <=> ($a['version'] ?? 0);
+                });
+            }
+
             // คำนวณหา Path ไฟล์ .docx ของกลุ่มโครงงาน
             $type = ($project->type === 'coop') ? 'coop' : 'project';
             $rawYear = (int)($project->project_year ?? 0);
@@ -93,6 +170,7 @@ class Dashboardcontroller extends Controller
             'docFileUrl'     => $docFileUrl,
             'pdfPreviewUrl'  => url('/student/preview-pdf'),
             'hasDocFile'     => $hasDocFile,
+            'versionHistory' => $versionHistory ?? [],
         ]);
     }
 

@@ -7,6 +7,7 @@
     let currentPreviewEl = null;
     let currentPlaceholderEl = null;
     let isOriginFromAccountSettings = false;
+    let isCroppingApplied = false;
 
     // เคลียร์ค่า input file เพื่อให้สามารถเลือกรูปเดิมซ้ำได้เสมอ (เช่น เมื่อผู้ใช้กดผิดแล้วต้องการเลือกรูปเดิมอีกครั้ง)
     function clearFileInput() {
@@ -183,7 +184,7 @@
         const url = dt.getData('text/uri-list') || dt.getData('text/plain');
         if (url && url.match(/\.(jpeg|jpg|gif|png|webp)($|\?)/i)) {
             loadAndStartCropper(url);
-            return;3
+            return;
         }
 
         alert('ไม่สามารถอ่านรูปภาพนี้ได้ กรุณาลากไฟล์รูปภาพ หรือกดปุ่มเลือกรูปภาพจากเครื่องครับ');
@@ -278,7 +279,14 @@
                 if (removePicInput) removePicInput.value = '0';
                 if (clearWrap) clearWrap.style.display = 'block';
 
+                // สำหรับ Modal ตั้งค่าบัญชีผู้ใช้งาน (modalEditProfile)
+                const editProfileRemovePic = document.getElementById('editProfileRemovePic');
+                const editProfileClearPicWrapper = document.getElementById('editProfileClearPicWrapper');
+                if (editProfileRemovePic) editProfileRemovePic.value = '0';
+                if (editProfileClearPicWrapper) editProfileClearPicWrapper.style.display = 'block';
+
                 // ปิด Modal ตัดรูป
+                isCroppingApplied = true;
                 const cropModalEl = document.getElementById('modalCropImage');
                 if (cropModalEl) {
                     const modalInstance = bootstrap.Modal.getInstance(cropModalEl);
@@ -357,6 +365,35 @@
                     clearPictureWrapper.style.display = 'none';
                 }
             });
+        }
+
+        // [บล็อกล้างรูปภาพสำหรับ Modal ตั้งค่าบัญชีผู้ใช้]
+        // ก่อนหน้า: ผู้ใช้เปิด Modal ตั้งค่าบัญชีและมีรูปภาพเดิมอยู่แล้ว
+        // ทำงาน: รีเซ็ต preview ซ่อนรูป แสดง placeholder ไอคอนคน และตั้งค่า remove_profile_picture = 1
+        // ถัดไป: เมื่อกดยืนยันบันทึกข้อมูล Controller จะทำการลบไฟล์ออกจาก Disk และเซตฟิลด์ใน DB เป็น NULL
+        const btnEditProfileClearPic = document.getElementById('btnEditProfileClearPic');
+        const editProfileClearPicWrapper = document.getElementById('editProfileClearPicWrapper');
+        const editProfileRemovePic = document.getElementById('editProfileRemovePic');
+        const editProfilePreview = document.getElementById('editProfilePreview');
+        const editProfilePlaceholder = document.getElementById('editProfilePlaceholder');
+        const editProfileFileInput = document.getElementById('editProfileFileInput');
+
+        if (btnEditProfileClearPic) {
+            btnEditProfileClearPic.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (editProfileRemovePic) editProfileRemovePic.value = '1';
+                if (editProfileFileInput) editProfileFileInput.value = '';
+                if (editProfilePreview) {
+                    editProfilePreview.src = '#';
+                    editProfilePreview.style.display = 'none';
+                }
+                if (editProfilePlaceholder) {
+                    editProfilePlaceholder.style.display = 'flex';
+                }
+                if (editProfileClearPicWrapper) {
+                    editProfileClearPicWrapper.style.display = 'none';
+                }
+            });
         }
 
         // [บล็อก 5: จัดการระดับ z-index เมื่อเปิด Modal ซ้อนกัน]
@@ -382,15 +419,20 @@
             const preview = currentPreviewEl || document.getElementById('imagePreview');
             const hasRealPicture = preview && preview.style.display !== 'none' && preview.src && !preview.src.includes('#');
 
-            if (!hasRealPicture) {
-                // ไม่มีรูปจริง (เป็นเงาคน) เคลียร์ไฟล์และซ่อนปุ่มล้างรูปภาพ
-                clearFileInput();
-                if (clearPictureWrapper) clearPictureWrapper.style.display = 'none';
+            // หากเพิ่งกดยืนยันใช้รูปภาพ (isCroppingApplied) ให้คงไฟล์ที่ผูกไว้ใน input ห้ามเคลียร์ทิ้ง
+            if (isCroppingApplied) {
+                isCroppingApplied = false;
             } else {
-                // มีรูปเดิมอยู่แล้ว แต่เปิดมาแล้วกดยกเลิก (ไม่ได้ตัดรูปใหม่)
-                // ให้เคลียร์ input file ชั่วคราวเพื่อไม่ให้อัปโหลดไฟล์ดิบ
-                if (!preview.src.startsWith('data:image')) {
+                if (!hasRealPicture) {
+                    // ไม่มีรูปจริง (เป็นเงาคน) เคลียร์ไฟล์และซ่อนปุ่มล้างรูปภาพ
                     clearFileInput();
+                    if (clearPictureWrapper) clearPictureWrapper.style.display = 'none';
+                } else {
+                    // มีรูปเดิมอยู่แล้ว แต่เปิดมาแล้วกดยกเลิก (ไม่ได้ตัดรูปใหม่)
+                    // ให้เคลียร์ input file ชั่วคราวเพื่อไม่ให้อัปโหลดไฟล์ดิบ
+                    if (!preview.src.startsWith('data:image')) {
+                        clearFileInput();
+                    }
                 }
             }
 

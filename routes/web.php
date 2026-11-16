@@ -3,9 +3,12 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\admin\Teacherandofficercontroller;
 use App\Http\Controllers\admin\Studentcontroller;
-use App\Http\Controllers\officer\testcontroller as OfficerTestController;
+use App\Http\Controllers\officer\Dashboardcontroller as OfficerDashboardController;
+use App\Http\Controllers\officer\Collaboracontroller as OfficerCollaboracontroller;
+use App\Http\Controllers\officer\Projectarchivecontroller as OfficerProjectarchivecontroller;
 use App\Http\Controllers\teacher\Dashboardcontroller as TeacherDashboardController;
 use App\Http\Controllers\teacher\Collaboracontroller as TeacherCollaboracontroller;
+use App\Http\Controllers\teacher\Projectarchivecontroller as TeacherProjectarchivecontroller;
 use App\Http\Controllers\student\Dashboardcontroller as StudentDashboardController;
 use App\Http\Controllers\student\Documentcontroller;
 use App\Http\Controllers\student\Collaboracontroller;
@@ -200,6 +203,20 @@ class OfficerAuthMiddleware
             return redirect('/login');
         }
 
+        // ล็อคความปลอดภัยขั้นสูงสุด: อนุญาตเฉพาะ 2 บัญชีเจ้าหน้าที่ที่ได้รับมอบหมายเท่านั้น (supaphan และ patcharee)
+        $allowedUsernames = ['supaphan', 'patcharee'];
+        $currentUsername = (string)(session('username') ?? '');
+        $currentName = (string)(session('name') ?? '');
+        $isWhitelisted = in_array($currentUsername, $allowedUsernames)
+            || str_contains($currentName, 'สุภาพรรณ')
+            || str_contains($currentName, 'พัชรี');
+
+        if (!$isWhitelisted) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'บัญชีของท่านไม่มีสิทธิ์ในการเข้าถึงระบบจัดการเอกสารเจ้าหน้าที่');
+        }
+
         return $next($request);
     }
 }
@@ -307,13 +324,29 @@ Route::middleware(TeacherAuthMiddleware::class)->group(function () {
     Route::get('/teacher/document', [TeacherCollaboracontroller::class, 'editor'])->name('teacher.document');
     Route::get('/teacher/collabora/{id?}', [TeacherCollaboracontroller::class, 'editor'])->name('teacher.collabora');
     Route::post('/teacher/document/forward-officer', [TeacherCollaboracontroller::class, 'forwardToOfficer'])->name('teacher.document.forward');
+    Route::post('/teacher/document/toggle-approval', [TeacherCollaboracontroller::class, 'toggleApproval'])->name('teacher.document.toggle.approval');
+
+    // [บล็อก: คลังโครงงานที่เสร็จสิ้นแล้วสำหรับอาจารย์ (Project Archive)]
+    // • ก่อนหน้า: อาจารย์คลิกเมนูคลังโครงงานที่เสร็จสิ้น หรือเข้า URL /teacher/projects
+    // • ทำงาน: เรียก Projectarchivecontroller@index กรองดึงเฉพาะโครงงานที่อนุมัติเล่มสมบูรณ์แล้ว
+    // • ถัดไป: ส่งไปแสดงผลที่ View teacher.page_project_archive
+    Route::get('/teacher/projects', [TeacherProjectarchivecontroller::class, 'index'])->name('teacher.projects');
+    Route::get('/teacher/archive', [TeacherProjectarchivecontroller::class, 'index'])->name('teacher.archive');
 });
 
 // =========================================================
 // 6. กลุ่ม Route เจ้าหน้าที่ (Officer)
 // =========================================================
 Route::middleware(OfficerAuthMiddleware::class)->group(function () {
-    Route::get('/officer', [OfficerTestController::class, 'index']);
+    Route::get('/officer', [OfficerDashboardController::class, 'index'])->name('officer.index');
+    Route::get('/officer/document', [OfficerCollaboracontroller::class, 'editor'])->name('officer.document');
+    Route::get('/officer/collabora/{id?}', [OfficerCollaboracontroller::class, 'editor'])->name('officer.collabora');
+    Route::post('/officer/document/approve-stage', [OfficerCollaboracontroller::class, 'approveStage'])->name('officer.document.approve.stage');
+    Route::post('/officer/document/revoke-stage', [OfficerCollaboracontroller::class, 'revokeStage'])->name('officer.document.revoke.stage');
+
+    // [บล็อก: คลังโครงงานที่เสร็จสิ้นแล้วสำหรับเจ้าหน้าที่ (Officer Project Archive)]
+    Route::get('/officer/projects', [OfficerProjectarchivecontroller::class, 'index'])->name('officer.projects');
+    Route::get('/officer/archive', [OfficerProjectarchivecontroller::class, 'index'])->name('officer.archive');
 });
 
 // =========================================================
@@ -332,7 +365,13 @@ Route::middleware(StudentAuthMiddleware::class)->group(function () {
     Route::get('/editor/{id}', [Collaboracontroller::class, 'editor'])->whereNumber('id');
     Route::get('/collabora/check-warning', [Collaboracontroller::class, 'checkWarning'])->name('collabora.check.warning');
     Route::get('/collabora/download/word/{id?}', [Collaboracontroller::class, 'downloadWord'])->name('collabora.download.word');
+    Route::post('/collabora/toggle-approval', [Collaboracontroller::class, 'toggleSubmissionApproval'])->name('collabora.toggle.approval');
 });
+
+// [บล็อก Route กลาง: จัดการข้อเสนอแนะ/ความคิดเห็นเล่มโครงงาน (Comments/Feedback) ทั้งอาจารย์และนักศึกษา]
+// • ก่อนหน้า: อาจารย์หรือนักศึกษาพิมพ์ข้อความ ตอบกลับ หรือกดมาร์กว่าแก้ไขแล้วใน Offcanvas
+// • ถัดไป: ส่งไปยัง Collaboracontroller@handleComments บันทึกลง documents.comments แบบ AJAX
+Route::post('/collabora/comments', [Collaboracontroller::class, 'handleComments'])->name('collabora.comments');
 
 // =========================================================
 // 8. กลุ่ม Route สำหรับ OnlyOffice Server (Docker Container สื่อสารโดยตรง)

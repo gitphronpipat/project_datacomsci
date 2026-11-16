@@ -454,6 +454,16 @@
                                 <i class="fas fa-camera text-white" style="font-size: 13px;"></i>
                             </button>
                             <input type="file" id="editProfileFileInput" name="profile_picture" accept="image/*" class="d-none image-crop">
+                            <input type="hidden" id="editProfileRemovePic" name="remove_profile_picture" value="0">
+                        </div>
+
+                        <!-- ปุ่มล้างรูปภาพโปรไฟล์ (จะแสดงเมื่อมีรูปภาพอยู่เท่านั้น) -->
+                        <div class="mt-2" id="editProfileClearPicWrapper" style="{{ $hasRealAvatar ? '' : 'display: none;' }}">
+                            <button type="button" id="btnEditProfileClearPic" 
+                                    class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 shadow-2xs" 
+                                    style="font-size: 12px; font-weight: 500;">
+                                <i class="fas fa-trash-alt me-1"></i> ล้างรูปภาพ
+                            </button>
                         </div>
                         <div class="small text-muted mt-2" style="font-size: 11.5px;">
                             <i class="fas fa-info-circle me-1"></i>แตะที่ไอคอนกล้องเพื่อเปลี่ยนรูปโปรไฟล์ (JPG, PNG, WebP ไม่เกิน 5MB)

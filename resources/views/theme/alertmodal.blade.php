@@ -154,12 +154,53 @@
             $('#confirmActionMessage').html(message);
             $('#btnConfirmActionSubmit')
                 .attr('href', url)
-                .text(btnText)
+                .html(btnText)
                 .removeClass()
                 .addClass('btn rounded-pill px-4 py-2 shadow-sm ' + btnClass);
 
             $('#confirmActionIcon').removeClass().addClass(iconClass);
             $('#confirmActionIconBox').removeClass().addClass('d-inline-flex align-items-center justify-content-center rounded-circle shadow-sm ' + iconBoxClass);
         });
+
+        // [บล็อก ฟังก์ชันเรียกใช้ Modal ยืนยันการทำรายการแบบ Callback (แทน confirm() ดั้งเดิม)]
+        // • ทำงาน: ตั้งค่าหัวข้อ, ข้อความ, ปุ่ม, และสีไอคอน จากนั้นแสดง Modal สวยงามแทน Alert สีเทาของเบราว์เซอร์
+        // • ถัดไป: เมื่อผู้ใช้กดปุ่มยืนยัน จะรันฟังก์ชัน onConfirm() ที่ส่งเข้ามา
+        window.showConfirmActionModal = function(options) {
+            options = options || {};
+            const title = options.title || 'ยืนยันการทำรายการ?';
+            const message = options.message || 'คุณต้องการดำเนินการใช่หรือไม่';
+            const btnText = options.btnText || 'ยืนยัน';
+            const btnClass = options.btnClass || 'btn-primary';
+            const iconClass = options.iconClass || 'fas fa-question-circle';
+            const iconBoxClass = options.iconBoxClass || 'bg-primary-subtle text-primary';
+            const onConfirm = options.onConfirm || null;
+
+            $('#modalConfirmActionLabel').text(title);
+            $('#confirmActionMessage').html(message);
+
+            const $btn = $('#btnConfirmActionSubmit');
+            $btn.html(btnText)
+                .removeClass()
+                .addClass('btn rounded-pill px-4 py-2 shadow-sm ' + btnClass)
+                .removeAttr('href')
+                .off('click');
+
+            if (typeof onConfirm === 'function') {
+                $btn.on('click', function(e) {
+                    e.preventDefault();
+                    const modalEl = document.getElementById('modalConfirmAction');
+                    const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                    modalInstance.hide();
+                    onConfirm();
+                });
+            }
+
+            $('#confirmActionIcon').removeClass().addClass(iconClass);
+            $('#confirmActionIconBox').removeClass().addClass('d-inline-flex align-items-center justify-content-center rounded-circle shadow-sm ' + iconBoxClass);
+
+            const modalEl = document.getElementById('modalConfirmAction');
+            const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            modal.show();
+        };
     });
 </script>

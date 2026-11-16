@@ -15,13 +15,12 @@
     </div>
     
 
-    @include('theme.modalmix')
+    @include('theme.modalmixtool')
 
     <!-- ระบบ Modal ยืนยันการตัดสินใจ (ออกจากระบบ, ลบข้อมูล, ยืนยันเปลี่ยนสถานะ) -->
-    @include('theme.alert')
+    @include('theme.alertmodal')
     
     <!-- ระบบแจ้งเตือนกลาง (iziToast Notifications) -->
     @include('theme.notify')
-
 </body>
 </html>
