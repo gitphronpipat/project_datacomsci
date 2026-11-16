@@ -115,11 +115,11 @@
                                 <i class="fas fa-graduation-cap text-success"></i>
                                 <span class="fw-medium text-dark">ปีการศึกษา {{ $latestYear }}</span>
                                 <span class="badge bg-success-subtle text-success ms-0.5" style="font-size: 10px;">ล่าสุด</span>
-                                <span class="badge bg-light text-secondary border rounded-pill ms-1">{{ $yearCounts[$latestYear] ?? 0 }}</span>
+                                <span class="badge bg-light text-secondary border rounded-pill ms-1">{{ $yearCounts[(string)$latestYear] ?? 0 }}</span>
                             @else
                                 <i class="fas fa-calendar-alt text-primary"></i>
                                 <span class="fw-medium text-dark">ปีการศึกษา {{ $selectedYear }}</span>
-                                <span class="badge bg-light text-secondary border rounded-pill ms-1">{{ $yearCounts[$selectedYear] ?? 0 }}</span>
+                                <span class="badge bg-light text-secondary border rounded-pill ms-1">{{ $yearCounts[(string)$selectedYear] ?? 0 }}</span>
                             @endif
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-1 smooth-menu" aria-labelledby="yearDropdownBtn" style="min-width: 260px; z-index: 1050;">
@@ -132,7 +132,7 @@
                                             <span>ปีการศึกษา {{ $latestYear }}</span>
                                             <span class="badge bg-success text-white rounded-pill" style="font-size: 9.5px;">ล่าสุด</span>
                                         </div>
-                                        <span class="badge bg-light text-secondary border rounded-pill">{{ $yearCounts[$latestYear] ?? 0 }}</span>
+                                        <span class="badge bg-light text-secondary border rounded-pill">{{ $yearCounts[(string)$latestYear] ?? 0 }}</span>
                                     </a>
                                 </li>
                             @endif
@@ -161,7 +161,7 @@
                                                 <i class="fas fa-calendar-alt text-muted"></i>
                                                 <span>ปีการศึกษา {{ $oy }}</span>
                                             </div>
-                                            <span class="badge bg-light text-secondary border rounded-pill">{{ $yearCounts[$oy] ?? 0 }}</span>
+                                            <span class="badge bg-light text-secondary border rounded-pill">{{ $yearCounts[(string)$oy] ?? 0 }}</span>
                                         </a>
                                     </li>
                                 @endforeach
