@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Mail;
 
 class Collaboracontroller extends Controller
 {
@@ -163,6 +164,8 @@ class Collaboracontroller extends Controller
                 'teacherProjects'     => $teacherProjects,
                 'isDocumentCreated'   => false,
                 'noProjects'          => false,
+                'docRecord'           => $docRecord,
+                'docStatus'           => $docRecord->status ?? 'none',
             ]);
         }
 
@@ -171,6 +174,9 @@ class Collaboracontroller extends Controller
         $currentUserName = $teacher->name ?? 'อาจารย์ผู้ตรวจ';
         $currentUserPic = $teacher->profile_picture ?? '';
 
+        $perm = !empty($isSnapshotVersion) ? 'readonly' : 'edit';
+        $tokenMode = !empty($isSnapshotVersion) ? 'view' : 'edit';
+
         $tokenPayload = [
             'u'    => $currentUserId,
             'n'    => $currentUserName,
@@ -178,7 +184,7 @@ class Collaboracontroller extends Controller
             'o'    => $request->getSchemeAndHttpHost(),
             't'    => time(),
             'role' => 'teacher',
-            'mode' => 'view', // บังคับโหมดดูอย่างเดียว
+            'mode' => $tokenMode,
         ];
         $accessToken = 'tch_' . rtrim(strtr(base64_encode(json_encode($tokenPayload, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
 
@@ -187,8 +193,8 @@ class Collaboracontroller extends Controller
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
         $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
 
-        // สำคัญ: ส่ง permission=readonly ไปยัง Collabora เพื่อล็อกหน้าจอห้ามแก้ไข
-        $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission=readonly&lang=th-TH";
+        // ส่ง permission=edit เพื่อให้อาจารย์ตรวจและแก้ไขเนื้อหาในเล่มได้ (หรือ readonly หากเปิดดู snapshot ประวัติย้อนหลัง)
+        $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission={$perm}&lang=th-TH";
 
         // [บล็อก 1.9: คำนวณสถานะการอนุมัติร่วมกันของประธานและกรรมการ (Teacher Co-Approvals)]
         // ดึงรายชื่ออาจารย์ที่ปรึกษาและกรรมการที่ต้องอนุมัติในโครงงานนี้
@@ -305,6 +311,47 @@ class Collaboracontroller extends Controller
         // 1. สถานะต้องเป็น 'submitted' (นักศึกษาส่งมาให้ตรวจแล้ว)
         // 2. คณะกรรมการและประธานที่ปรึกษาทุกคนต้องกดอนุมัติครบ 100%
         $docStatus = $docRecord->status ?? 'draft';
+
+        // [บล็อก: ป้องกันสถานะหลุดเป็น submitted เมื่อโครงงานเพิ่งผ่านการสอบ 50%]
+        // • เมื่อโครงงานผ่าน 50% แล้ว ($project->status_project === 'passed_50') และยังไม่มีการกดยืนยันส่งรอบ 100%
+        //   สถานะเอกสารต้องเป็น 'draft' เสมอ เพื่อรอนักศึกษาจัดทำเล่ม 100% และส่งตรวจใหม่ ห้ามให้อาจารย์อนุมัติก่อน
+        $rawSubApprovals = !empty($docRecord->submission_approvals) ? json_decode($docRecord->submission_approvals, true) : [];
+        $hasSubApprovals = is_array($rawSubApprovals) && count($rawSubApprovals) > 0;
+
+        $rawHist = !empty($docRecord->version_history) ? json_decode($docRecord->version_history, true) : [];
+        $lastHistStatus = '';
+        if (is_array($rawHist) && count($rawHist) > 0) {
+            $lastHist = end($rawHist);
+            $lastHistStatus = $lastHist['status'] ?? '';
+        }
+        $isPassed50Drafting = ($project->status_project === 'passed_50' && ($docStatus === 'draft' || $lastHistStatus === 'passed_50_approved' || empty($docRecord->submitted_at) || !$hasSubApprovals));
+
+        if ($isPassed50Drafting && ($docStatus !== 'draft' || !empty($docRecord->submitted_at) || $hasSubApprovals)) {
+            DB::table('documents')->where('id', $docRecord->id)->update([
+                'status'               => 'draft',
+                'submission_approvals' => '[]',
+                'teacher_approvals'    => '[]',
+                'revision_requests'    => '[]',
+                'submitted_at'         => null,
+                'updated_at'           => now(),
+            ]);
+            $docRecord->status = 'draft';
+            $docRecord->submitted_at = null;
+            $docRecord->submission_approvals = '[]';
+            $docRecord->teacher_approvals = '[]';
+            $docStatus = 'draft';
+        }
+
+        // [บล็อก: ซ่อมแซมและคืนสถานะ 'submitted' เฉพาะกรณีนักศึกษากดยืนยันส่งตรวจจริง]
+        if ($docStatus === 'draft' && !$isPassed50Drafting && !$hasAnyRevisionRequest && !$isReturnedByOfficer && $hasSubApprovals && !empty($docRecord->submitted_at) && $teacherApprovedCount > 0) {
+            DB::table('documents')->where('id', $docRecord->id)->update([
+                'status'       => 'submitted',
+                'updated_at'   => now(),
+            ]);
+            $docRecord->status = 'submitted';
+            $docStatus = 'submitted';
+        }
+
         $canForwardToOfficer = ($docStatus === 'submitted' && $isAllTeachersApproved);
 
         // คำนวณเวลาการแก้ไขล่าสุด และเวลาที่นักศึกษาส่งตรวจ
@@ -357,6 +404,7 @@ class Collaboracontroller extends Controller
             'hasCurrentTeacherRequestedRevision'=> $hasCurrentTeacherRequestedRevision ?? false,
             'hasAnyRevisionRequest'             => $hasAnyRevisionRequest ?? false,
             'isReturnedByOfficer'               => $isReturnedByOfficer ?? false,
+            'isPassed50Drafting'                => $isPassed50Drafting ?? false,
             'currentTeacherRoleLabel'           => $currentTeacherRoleLabel,
             'isAllTeachersApproved'             => $isAllTeachersApproved,
             'isSnapshotVersion'                 => $isSnapshotVersion ?? false,
@@ -449,10 +497,12 @@ class Collaboracontroller extends Controller
             ], 422);
         }
 
-        // ตรวจสอบและขยายขนาดคอลัมน์ status เพื่อรองรับ 'forwarded_to_officer'
-        try {
-            DB::statement("ALTER TABLE `documents` MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'draft'");
-        } catch (\Throwable $e) {}
+        // ตรวจสอบและขยายขนาดคอลัมน์ status เพื่อรองรับ 'forwarded_to_officer' (รันเฉพาะ MySQL)
+        if (DB::getDriverName() === 'mysql') {
+            try {
+                DB::statement("ALTER TABLE `documents` MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'draft'");
+            } catch (\Throwable $e) {}
+        }
 
         // อัปเดตสถานะเอกสารส่งต่อไปยังเจ้าหน้าที่
         DB::table('documents')
@@ -462,11 +512,63 @@ class Collaboracontroller extends Controller
                 'updated_at' => now(),
             ]);
 
+        $teacherRecord = DB::table('admins')->where('id', $teacherId)->first();
+        $teacherName = $teacherRecord->name ?? (session('name') ?? 'อาจารย์');
+        $senderName = "อาจารย์: {$teacherName}";
+        $reviewUrl = url('/officer/collabora/' . $projectId);
+
+        // ยิงการแจ้งเตือนไปยังเจ้าหน้าที่ (Notification Trigger)
+        \App\Http\Controllers\Boxnotificationcontroller::send(
+            null,
+            'officer',
+            $projectId,
+            'forwarded',
+            'มีเล่มโครงงานใหม่ส่งต่อมาให้ท่านตรวจรับ!',
+            $project->title_th,
+            $reviewUrl,
+            $senderName
+        );
+
+        // [บล็อก: ส่งอีเมลแจ้งเตือนไปยังเจ้าหน้าที่ทุกคนในระบบเมื่ออาจารย์ส่งต่อเล่ม]
+        $officers = DB::table('admins')
+            ->where('role', 'officer')
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->get();
+
+        foreach ($officers as $off) {
+            if (filter_var($off->email, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    $targetEmail = $off->email;
+                    $targetName = $off->name;
+                    Mail::send([], [], function ($message) use ($targetEmail, $targetName, $project, $reviewUrl, $senderName) {
+                        $html = view('theme.massage_send_mail', [
+                            'mailType'     => 'forwarded',
+                            'officerName'  => $targetName,
+                            'projectTitle' => $project->title_th,
+                            'senderName'   => $senderName,
+                            'reviewUrl'    => $reviewUrl,
+                        ])->render();
+
+                        $message->to($targetEmail, $targetName)
+                                ->subject("แจ้งเตือนมีเล่มโครงงานส่งต่อมาให้เจ้าหน้าที่ตรวจรับ — {$project->title_th}")
+                                ->html($html);
+                    });
+                    Log::info("Sent forward email to officer: {$targetEmail} for project ID: {$projectId}");
+                } catch (\Throwable $e) {
+                    Log::warning("Failed to send forward email to officer {$off->email}: " . $e->getMessage());
+                }
+            }
+        }
+        $flashMsg = "คุณ {$teacherName} ได้ส่งต่อเล่มโครงงานให้เจ้าหน้าที่ตรวจรับเรียบร้อยแล้ว";
+        session()->flash('result', 'true');
+        session()->flash('message', $flashMsg);
+
         Log::info("Teacher ID {$teacherId} forwarded project document ID {$doc->id} to officer after full approval ({$approvedCount}/{$totalRequired}).");
 
         return response()->json([
             'success' => true,
-            'message' => 'ประธานและกรรมการอนุมัติครบถ้วน ส่งต่อเล่มเอกสารถึงเจ้าหน้าที่เรียบร้อยแล้ว',
+            'message' => $flashMsg,
         ]);
     }
 
@@ -563,7 +665,7 @@ class Collaboracontroller extends Controller
             if (isset($approvals[$teacherIdStr])) {
                 unset($approvals[$teacherIdStr]);
                 $isNowApproved = false;
-                $msg = "ยกเลิกการอนุมัติเรียบร้อยแล้ว ({$myRoleLabel})";
+                $msg = "คุณ {$teacherName} ({$myRoleLabel}) ได้ยกเลิกการอนุมัติเล่มโครงงานแล้ว";
             } else {
                 $approvals[$teacherIdStr] = [
                     'id'         => $teacherId,
@@ -573,7 +675,7 @@ class Collaboracontroller extends Controller
                     'at'         => $formattedNow,
                 ];
                 $isNowApproved = true;
-                $msg = "บันทึกการอนุมัติเรียบร้อยแล้ว (ในฐานะ {$myRoleLabel})";
+                $msg = "คุณ {$teacherName} ({$myRoleLabel}) ได้อนุมัติเล่มโครงงานเรียบร้อยแล้ว";
             }
 
             // ตรวจสอบและสร้างคอลัมน์ teacher_approvals หากยังไม่มีในตาราง
@@ -583,11 +685,13 @@ class Collaboracontroller extends Controller
                 });
             }
 
-            // ตรวจสอบและขยายขนาดคอลัมน์ status เพื่อรองรับ 'forwarded_to_officer'
-            try {
-                DB::statement("ALTER TABLE `documents` MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'draft'");
-            } catch (\Throwable $e) {
-                // ข้ามหากปรับแล้วหรือไม่มีสิทธิ์ ALTER
+            // ตรวจสอบและขยายขนาดคอลัมน์ status เพื่อรองรับ 'forwarded_to_officer' (รันเฉพาะ MySQL)
+            if (DB::getDriverName() === 'mysql') {
+                try {
+                    DB::statement("ALTER TABLE `documents` MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'draft'");
+                } catch (\Throwable $e) {
+                    // ข้ามหากปรับแล้วหรือไม่มีสิทธิ์ ALTER
+                }
             }
 
             // คำนวณสรุปว่าประธานและกรรมการอนุมัติครบทุกคนแล้วหรือยัง
@@ -625,11 +729,49 @@ class Collaboracontroller extends Controller
 
             if ($isAllApproved) {
                 $updateData['status'] = 'forwarded_to_officer';
-                $msg = "บันทึกการอนุมัติเรียบร้อยแล้ว (ในฐานะ {$myRoleLabel}) โดยคณะกรรมการอนุมัติครบ {$approvedCount}/{$totalRequired} ท่านแล้ว ระบบจึงส่งต่อเล่มเอกสารถึงเจ้าหน้าที่โดยอัตโนมัติ";
+                $msg = "คุณ {$teacherName} ({$myRoleLabel}) ได้อนุมัติเล่มโครงงานเรียบร้อยแล้ว (กรรมการอนุมัติครบทุกคนแล้ว ระบบจึงส่งต่อเล่มเอกสารถึงเจ้าหน้าที่โดยอัตโนมัติ)";
                 Log::info("Document ID {$doc->id} for Project ID {$projectId} automatically forwarded to officer after all teachers approved ({$approvedCount}/{$totalRequired}).");
             }
 
             DB::table('documents')->where('id', $doc->id)->update($updateData);
+
+            // บันทึก Flash Session เพื่อแสดง Notify Toast บนหน้าจอ (Rule 4)
+            // • การกระทำสำเร็จ (ทั้งอนุมัติและยกเลิกอนุมัติ) ให้ใช้ result = 'true' เพื่อแสดง Toast สีเขียวสม่ำเสมอ
+            session()->flash('result', 'true');
+            session()->flash('message', $msg);
+
+            // [บล็อก: ยิงการแจ้งเตือนเมื่ออาจารย์อนุมัติเล่มโครงงาน]
+            if ($isNowApproved) {
+                $stdMembers = DB::table('project_members')
+                    ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                    ->where('project_members.project_id', $projectId)
+                    ->pluck('student.id');
+                foreach ($stdMembers as $sId) {
+                    \App\Http\Controllers\Boxnotificationcontroller::send(
+                        $sId,
+                        'student',
+                        $projectId,
+                        'approved',
+                        "{$teacherName} ({$myRoleLabel}) ได้อนุมัติเล่มโครงงานแล้ว",
+                        $project->title_th,
+                        url('/collabora/' . $projectId),
+                        $teacherName
+                    );
+                }
+
+                if ($isAllApproved) {
+                    \App\Http\Controllers\Boxnotificationcontroller::send(
+                        null,
+                        'officer',
+                        $projectId,
+                        'forwarded',
+                        'มีเล่มโครงงานใหม่ส่งต่อมาให้ท่านตรวจรับ!',
+                        $project->title_th,
+                        url('/officer/collabora/' . $projectId),
+                        'คณะกรรมการอาจารย์'
+                    );
+                }
+            }
 
             return response()->json([
                 'success'           => true,

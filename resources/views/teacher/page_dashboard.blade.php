@@ -348,9 +348,143 @@
                                     </h6>
 
                                     {{-- ชื่อโครงงานภาษาอังกฤษ --}}
-                                    <p class="text-muted small line-clamp-1 mb-3" style="font-size: 12px;" title="{{ $p->title_en }}">
+                                    <p class="text-muted small line-clamp-1 mb-2" style="font-size: 12px;" title="{{ $p->title_en }}">
                                         {{ $p->title_en ?: '-' }}
                                     </p>
+
+                                    {{--
+                                    |--------------------------------------------------------------------------
+                                    | [บล็อก: เส้นสถานะการดำเนินงานรูปเต่า 🐢 (Turtle Progress Stepper)]
+                                    |--------------------------------------------------------------------------
+                                    | • ทำงานก่อน: มีข้อมูลโครงงาน ($p) และเอกสาร ($p->document)
+                                    | • ทำงาน: คำนวณความคืบหน้าระหว่าง เริ่มร่าง -> สอบ 50% -> สอบ 100% -> ผ่านสมบูรณ์ -> เผยแพร่
+                                    | • ทำงานต่อ: แสดงแถบ Stepper พร้อมน้องเต่า 🐢 เกาะอยู่ที่หมุดปัจจุบัน
+                                    --}}
+                                    @php
+                                        $isCoop = ($p->type === 'coop');
+                                        $stProject = $p->status_project ?? 'wait';
+                                        $doc = $p->document;
+                                        $docStatus = $doc->status ?? 'none';
+                                        $isDocSub = in_array($docStatus, ['submitted', 'forwarded_to_officer']);
+                                        
+                                        if ($isCoop) {
+                                            $maxSteps = 4;
+                                            if ($stProject === 'publish') {
+                                                $currentStepIndex = 4;
+                                                $stepProgressPercent = 100;
+                                            } elseif ($stProject === 'success') {
+                                                $currentStepIndex = 3;
+                                                $stepProgressPercent = 67;
+                                            } elseif ($isDocSub) {
+                                                $currentStepIndex = 2;
+                                                $stepProgressPercent = 34;
+                                            } else {
+                                                $currentStepIndex = 1;
+                                                $stepProgressPercent = 0;
+                                            }
+                                            $stepsList = [
+                                                1 => ['label' => 'เริ่มร่าง', 'icon' => 'fa-pencil-alt'],
+                                                2 => ['label' => 'ส่งตรวจ', 'icon' => 'fa-file-alt'],
+                                                3 => ['label' => 'ผ่านสมบูรณ์', 'icon' => 'fa-award'],
+                                                4 => ['label' => 'เผยแพร่', 'icon' => 'fa-globe'],
+                                            ];
+                                        } else {
+                                            $maxSteps = 5;
+                                            if ($stProject === 'publish') {
+                                                $currentStepIndex = 5;
+                                                $stepProgressPercent = 100;
+                                            } elseif ($stProject === 'success') {
+                                                $currentStepIndex = 4;
+                                                $stepProgressPercent = 75;
+                                            } elseif ($stProject === 'passed_50') {
+                                                $currentStepIndex = 3;
+                                                $stepProgressPercent = 50;
+                                            } elseif ($isDocSub) {
+                                                $currentStepIndex = 2;
+                                                $stepProgressPercent = 25;
+                                            } else {
+                                                $currentStepIndex = 1;
+                                                $stepProgressPercent = 0;
+                                            }
+                                            $stepsList = [
+                                                1 => ['label' => 'เริ่มร่าง', 'icon' => 'fa-pencil-alt'],
+                                                2 => ['label' => 'สอบ 50%', 'icon' => 'fa-tasks'],
+                                                3 => ['label' => 'สอบ 100%', 'icon' => 'fa-file-signature'],
+                                                4 => ['label' => 'ผ่านสมบูรณ์', 'icon' => 'fa-award'],
+                                                5 => ['label' => 'เผยแพร่', 'icon' => 'fa-globe'],
+                                            ];
+                                        }
+                                    @endphp
+
+                                    <div class="turtle-track-wrapper mb-3 p-2 rounded-3 bg-white border shadow-2xs position-relative" style="border-color: #e2e8f0 !important;">
+                                        <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                                            <span class="small fw-semibold text-secondary d-flex align-items-center gap-1" style="font-size: 11px;">
+                                                <i class="fas fa-route text-primary"></i> การดำเนินงาน:
+                                            </span>
+                                            <span class="badge rounded-pill px-2 py-0.5" style="font-size: 10px; font-weight: 600; background-color: {{ $currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb') }}; color: {{ $currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706') }}; border: 1px solid {{ $currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a') }};">
+                                                @if($currentStepIndex === 1)
+                                                    🐢 กำลังยกร่างเล่ม
+                                                @elseif($currentStepIndex === 2)
+                                                    🐢 {{ $isCoop ? 'ส่งตรวจเล่ม' : 'ส่งตรวจรอบ 50%' }}
+                                                @elseif($currentStepIndex === 3)
+                                                    @if($isCoop)
+                                                        🏆 ผ่านสมบูรณ์แล้ว
+                                                    @elseif($stProject === 'passed_50' && !$isDocSub)
+                                                        🐢 ผ่าน 50% (จัดทำรอบ 100%)
+                                                    @else
+                                                        🐢 ส่งตรวจรอบ 100%
+                                                    @endif
+                                                @elseif($currentStepIndex === 4)
+                                                    @if($isCoop)
+                                                        🌐 เผยแพร่แล้ว
+                                                    @else
+                                                        🏆 ผ่านสมบูรณ์แล้ว
+                                                    @endif
+                                                @elseif($currentStepIndex === 5)
+                                                    🌐 เผยแพร่แล้ว
+                                                @endif
+                                            </span>
+                                        </div>
+
+                                        {{-- เส้น Stepper และหมุด --}}
+                                        <div class="stepper-bar-container position-relative px-1 pt-1 pb-1">
+                                            <div class="stepper-line-bg" style="position: absolute; top: 12px; left: 16px; right: 16px; height: 3px; background: #e2e8f0; z-index: 1; border-radius: 2px;"></div>
+                                            <div class="stepper-line-fill" style="position: absolute; top: 12px; left: 16px; width: calc({{ $stepProgressPercent }}% * (100% - 32px) / 100); height: 3px; background: linear-gradient(90deg, #3b82f6, #10b981); z-index: 2; border-radius: 2px; transition: width 0.4s ease;"></div>
+
+                                            <div class="d-flex align-items-center justify-content-between position-relative" style="z-index: 3;">
+                                                @foreach($stepsList as $idx => $step)
+                                                    @php
+                                                        $isPassed = ($idx < $currentStepIndex);
+                                                        $isCurrent = ($idx === $currentStepIndex);
+                                                    @endphp
+                                                    <div class="d-flex flex-column align-items-center position-relative" style="width: 28px;">
+                                                        <div class="rounded-circle d-flex align-items-center justify-content-center shadow-2xs" 
+                                                             style="width: 22px; height: 22px; font-size: 10px; font-weight: bold; transition: all 0.2s ease;
+                                                                    background-color: {{ $isPassed ? '#10b981' : ($isCurrent ? '#2563eb' : '#ffffff') }};
+                                                                    color: {{ ($isPassed || $isCurrent) ? '#ffffff' : '#94a3b8' }};
+                                                                    border: 2px solid {{ $isPassed ? '#10b981' : ($isCurrent ? '#3b82f6' : '#cbd5e1') }};
+                                                                    {{ $isCurrent ? 'box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);' : '' }}">
+                                                            @if($isPassed)
+                                                                <i class="fas fa-check" style="font-size: 9px;"></i>
+                                                            @elseif($isCurrent && $idx < ($maxSteps - 1))
+                                                                <span style="font-size: 11px; line-height: 1;" title="น้องเต่ากำลังดำเนินงาน: {{ $step['label'] }}">🐢</span>
+                                                            @elseif($isCurrent && $idx === ($maxSteps - 1) && $stProject === 'success')
+                                                                <i class="fas fa-trophy" style="font-size: 9.5px; color: #fef08a;"></i>
+                                                            @elseif($isCurrent && $idx === $maxSteps)
+                                                                <i class="fas fa-globe" style="font-size: 9.5px; color: #ffffff;"></i>
+                                                            @else
+                                                                <i class="fas {{ $step['icon'] }}" style="font-size: 9px;"></i>
+                                                            @endif
+                                                        </div>
+                                                        <span class="mt-1 text-center" style="font-size: 9px; white-space: nowrap; line-height: 1.2;
+                                                              color: {{ $isCurrent ? '#1e40af; font-weight: 700;' : ($isPassed ? '#059669; font-weight: 600;' : '#94a3b8;') }}">
+                                                            {{ $step['label'] }}
+                                                        </span>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    </div>
 
                                     {{-- ข้อมูลสถานะเล่มเอกสารล่าสุด --}}
                                     @php

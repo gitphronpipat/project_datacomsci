@@ -3,6 +3,12 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\admin\Teacherandofficercontroller;
 use App\Http\Controllers\admin\Studentcontroller;
+use App\Http\Controllers\admin\Info_default_template_wordcontroller;
+use App\Http\Controllers\admin\Default_template_wordcontroller;
+use App\Http\Controllers\admin\Info_projectcontroller;
+use App\Http\Controllers\admin\Collaboracontroller as AdminCollaboracontroller;
+use App\Http\Controllers\admin\Project_archivecontroller as AdminProjectarchivecontroller;
+use App\Http\Controllers\admin\Logcontroller;
 use App\Http\Controllers\officer\Dashboardcontroller as OfficerDashboardController;
 use App\Http\Controllers\officer\Collaboracontroller as OfficerCollaboracontroller;
 use App\Http\Controllers\officer\Projectarchivecontroller as OfficerProjectarchivecontroller;
@@ -10,9 +16,9 @@ use App\Http\Controllers\teacher\Dashboardcontroller as TeacherDashboardControll
 use App\Http\Controllers\teacher\Collaboracontroller as TeacherCollaboracontroller;
 use App\Http\Controllers\teacher\Projectarchivecontroller as TeacherProjectarchivecontroller;
 use App\Http\Controllers\student\Dashboardcontroller as StudentDashboardController;
-use App\Http\Controllers\student\Documentcontroller;
 use App\Http\Controllers\student\Collaboracontroller;
 use App\Http\Controllers\Authcontroller;
+use App\Http\Controllers\Boxnotificationcontroller;
 use App\Models\Authmodel;
 use App\Models\admin\Studentmodel;
 use Illuminate\Http\Request;
@@ -89,7 +95,7 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
                     'id'              => $student->id,
                     'user_id'         => $student->id,
                     'student_id'      => $student->student_id,
-                    'username'        => $student->username,
+                    'username'        => $student->student_id,
                     'name'            => $student->name,
                     'role'            => 'student',
                     'email'           => $student->email,
@@ -264,6 +270,9 @@ Route::get('/', function () { return view('index'); });
 // =========================================================
 Route::get('/login', [Authcontroller::class, 'showUserLoginForm'])->name('login');
 Route::post('/login', [Authcontroller::class, 'loginUser'])->name('login.post');
+Route::post('/forgot-password/check', [Authcontroller::class, 'checkForgotPassword'])->name('forgot.password.check');
+Route::get('/reset-password/{token}', [Authcontroller::class, 'showResetPasswordForm'])->name('password.reset');
+Route::post('/reset-password', [Authcontroller::class, 'handleResetPassword'])->name('password.update');
 
 // =========================================================
 // 3. ระบบเข้าสู่ระบบเฉพาะผู้ดูแลระบบ (Admin Login Only -> admin/theme/login.blade.php)
@@ -276,6 +285,10 @@ Route::get('/auth/logout', [Authcontroller::class, 'logout'])->name('logout');
 
 // อัปเดตข้อมูลบัญชีผู้ใช้งานส่วนตัว (Profile Update Modal)
 Route::post('/auth/profile/update', [Authcontroller::class, 'updateProfile'])->name('profile.update');
+
+// ระบบสวมรอยเข้าสู่ระบบในฐานะผู้ใช้อื่น และสลับกลับสู่แอดมิน (User Impersonation)
+Route::get('/pc-csmju/admin/impersonate/{type}/{id}', [Authcontroller::class, 'impersonate'])->name('admin.impersonate');
+Route::get('/pc-csmju/admin/stop-impersonate', [Authcontroller::class, 'stopImpersonate'])->name('admin.stop_impersonate');
 
 // =========================================================
 // 4. กลุ่ม Route ผู้ดูแลระบบ (Admin เท่านั้น)
@@ -314,6 +327,44 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::post('/pc-csmju/admin/student/project/update/{id}', [Studentcontroller::class, 'updateProject']);
     Route::get('/pc-csmju/admin/student/project/del/{id}', [Studentcontroller::class, 'destroyProject']);
     Route::get('/pc-csmju/admin/student/project/member-remove/{projectId}/{studentId}', [Studentcontroller::class, 'removeProjectMember']);
+
+    // =========================================================
+    // จัดการแม่แบบเอกสาร Word (Master Template Word Management)
+    // =========================================================
+    Route::get('/pc-csmju/admin/infoword', [Info_default_template_wordcontroller::class, 'index']);
+    Route::get('/pc-csmju/admin/infoword/preview-pdf', [Info_default_template_wordcontroller::class, 'previewPdf']);
+    Route::get('/pc-csmju/admin/infoword/download', [Info_default_template_wordcontroller::class, 'download']);
+    Route::get('/pc-csmju/admin/infoword/download-version/{version}', [Info_default_template_wordcontroller::class, 'downloadVersion']);
+    Route::post('/pc-csmju/admin/infoword/select-version/{version}', [Info_default_template_wordcontroller::class, 'selectVersion']);
+    Route::post('/pc-csmju/admin/infoword/restore/{version}', [Info_default_template_wordcontroller::class, 'selectVersion']);
+
+    // ตัวแก้ไขเอกสารแม่แบบ Collabora Online (Template Editor)
+    Route::get('/pc-csmju/admin/document', [Default_template_wordcontroller::class, 'index']);
+    Route::post('/pc-csmju/admin/document/save-version', [Default_template_wordcontroller::class, 'saveVersion']);
+
+    // =========================================================
+    // จัดการโครงงานอาจารย์และเจ้าหน้าที่ (Admin Master Project & Approval Control)
+    // =========================================================
+    Route::get('/pc-csmju/admin/projects', [Info_projectcontroller::class, 'index'])->name('admin.projects.index');
+    Route::get('/pc-csmju/admin/projects/document/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.document');
+    Route::get('/pc-csmju/admin/projects/collabora/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.collabora');
+    Route::get('/pc-csmju/admin/archive', [AdminProjectarchivecontroller::class, 'index'])->name('admin.projects.archive');
+    Route::post('/pc-csmju/admin/projects/approve-as-teacher', [AdminCollaboracontroller::class, 'approveAsTeacher'])->name('admin.projects.approve.teacher');
+    Route::post('/pc-csmju/admin/projects/forward-officer', [AdminCollaboracontroller::class, 'forwardToOfficer'])->name('admin.projects.forward.officer');
+    Route::post('/pc-csmju/admin/projects/approve-stage', [AdminCollaboracontroller::class, 'approveStage'])->name('admin.projects.approve.stage');
+    Route::post('/pc-csmju/admin/projects/revoke-stage', [AdminCollaboracontroller::class, 'revokeStage'])->name('admin.projects.revoke.stage');
+    Route::post('/pc-csmju/admin/projects/approve-as-officer', [AdminCollaboracontroller::class, 'approveStage'])->name('admin.projects.approve.officer');
+    Route::post('/pc-csmju/admin/projects/super-approve', [AdminCollaboracontroller::class, 'superApprove'])->name('admin.projects.super.approve');
+    Route::post('/pc-csmju/admin/projects/revoke-status', [AdminCollaboracontroller::class, 'revokeStage'])->name('admin.projects.revoke');
+    Route::post('/pc-csmju/admin/projects/publish', [AdminCollaboracontroller::class, 'publishProject'])->name('admin.projects.publish');
+    Route::post('/pc-csmju/admin/projects/unpublish', [AdminCollaboracontroller::class, 'unpublishProject'])->name('admin.projects.unpublish');
+
+    // =========================================================
+    // บันทึกประวัติการใช้งานและกิจกรรมระบบ (System Audit Logs)
+    // =========================================================
+    Route::get('/pc-csmju/admin/logs', [Logcontroller::class, 'index'])->name('admin.logs');
+    Route::get('/pc-csmju/admin/logs/data', [Logcontroller::class, 'getLogData'])->name('admin.logs.data');
+    Route::post('/pc-csmju/admin/logs/clear', [Logcontroller::class, 'clearOldLogs'])->name('admin.logs.clear');
 });
 
 // =========================================================
@@ -343,6 +394,8 @@ Route::middleware(OfficerAuthMiddleware::class)->group(function () {
     Route::get('/officer/collabora/{id?}', [OfficerCollaboracontroller::class, 'editor'])->name('officer.collabora');
     Route::post('/officer/document/approve-stage', [OfficerCollaboracontroller::class, 'approveStage'])->name('officer.document.approve.stage');
     Route::post('/officer/document/revoke-stage', [OfficerCollaboracontroller::class, 'revokeStage'])->name('officer.document.revoke.stage');
+    Route::post('/officer/document/publish', [OfficerCollaboracontroller::class, 'publishProject'])->name('officer.document.publish');
+    Route::post('/officer/document/unpublish', [OfficerCollaboracontroller::class, 'unpublishProject'])->name('officer.document.unpublish');
 
     // [บล็อก: คลังโครงงานที่เสร็จสิ้นแล้วสำหรับเจ้าหน้าที่ (Officer Project Archive)]
     Route::get('/officer/projects', [OfficerProjectarchivecontroller::class, 'index'])->name('officer.projects');
@@ -355,10 +408,6 @@ Route::middleware(OfficerAuthMiddleware::class)->group(function () {
 Route::middleware(StudentAuthMiddleware::class)->group(function () {
     Route::get('/student', [StudentDashboardController::class, 'index']);
     Route::get('/student/preview-pdf', [StudentDashboardController::class, 'previewPdf'])->name('student.preview.pdf');
-
-    Route::get('/onlyoffice', [Documentcontroller::class, 'edit']);
-    Route::get('/onlyoffice/check-warning', [Documentcontroller::class, 'checkWarning']);
-    Route::post('/onlyoffice/force-save',[Documentcontroller::class, 'forceSave']);
         
     Route::get('/collabora', [Collaboracontroller::class, 'editor'])->name('collabora.index');
     Route::get('/collabora/{id}', [Collaboracontroller::class, 'editor'])->whereNumber('id')->name('collabora.editor');
@@ -366,6 +415,8 @@ Route::middleware(StudentAuthMiddleware::class)->group(function () {
     Route::get('/collabora/check-warning', [Collaboracontroller::class, 'checkWarning'])->name('collabora.check.warning');
     Route::get('/collabora/download/word/{id?}', [Collaboracontroller::class, 'downloadWord'])->name('collabora.download.word');
     Route::post('/collabora/toggle-approval', [Collaboracontroller::class, 'toggleSubmissionApproval'])->name('collabora.toggle.approval');
+    Route::post('/collabora/restore-version/{version}', [Collaboracontroller::class, 'createVersionFromBase'])->name('collabora.restore.version');
+    Route::post('/collabora/create-from-version/{version}', [Collaboracontroller::class, 'createVersionFromBase'])->name('collabora.create.from.version');
 });
 
 // [บล็อก Route กลาง: จัดการข้อเสนอแนะ/ความคิดเห็นเล่มโครงงาน (Comments/Feedback) ทั้งอาจารย์และนักศึกษา]
@@ -374,10 +425,11 @@ Route::middleware(StudentAuthMiddleware::class)->group(function () {
 Route::post('/collabora/comments', [Collaboracontroller::class, 'handleComments'])->name('collabora.comments');
 
 // =========================================================
-// 8. กลุ่ม Route สำหรับ OnlyOffice Server (Docker Container สื่อสารโดยตรง)
+// [บล็อก Route ส่วนกลาง: ระบบกระดิ่งแจ้งเตือนทุกบทบาท (Notification Center)]
 // =========================================================
-Route::get('/onlyoffice/file', [Documentcontroller::class, 'file']);
-Route::post('/onlyoffice/callback', [Documentcontroller::class, 'callback']);
+Route::get('/notifications/list', [Boxnotificationcontroller::class, 'getNotifications'])->name('notifications.list');
+Route::post('/notifications/mark-read', [Boxnotificationcontroller::class, 'markAsRead'])->name('notifications.mark.read');
+Route::post('/notifications/mark-all-read', [Boxnotificationcontroller::class, 'markAllAsRead'])->name('notifications.mark.all.read');
 
 // =========================================================
 // 9. กลุ่ม Route สำหรับ Collabora Online (WOPI Host สื่อสารกับ Docker โดยตรง)

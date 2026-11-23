@@ -4,6 +4,7 @@ namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\admin\Teacherandofficermodel;
+use App\Models\admin\Studentmodel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -16,7 +17,14 @@ class Teacherandofficercontroller extends Controller
      */
     public function index()
     {
-        // ดึงเฉพาะฟิลด์ที่ต้องใช้แสดงในตาราง ไม่ต้องดึง password ออกมา (ประหยัด RAM และปลอดภัย)
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: ดึงข้อมูลผู้ใช้งานระบบทุกสิทธิ์ (All Roles: Admin, Teacher, Officer)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ผู้ใช้เข้าสู่หน้ารายการจัดการบัญชี /pc-csmju
+        | • ทำงาน: ดึงข้อมูลบุคลากรทุก role (admin, teacher, officer)
+        | • ทำงานต่อ: ส่งรายการ $admins ไปแสดงผลในมุมมองตาราง admin/page_teacherandofficer
+        */
         $admins = Teacherandofficermodel::select('id', 'name', 'username', 'email', 'phone', 'role', 'status', 'profile_picture')
             ->orderBy('id', 'desc')
             ->get();    
@@ -29,10 +37,6 @@ class Teacherandofficercontroller extends Controller
         Log::info('Teacherandofficercontroller index method called');
 
         return view('admin/index', $data);
-        // echo '<pre>';
-		// print_r($this->_data);
-		// echo '</pre>';
-		// exit;
     }
 
     /**
@@ -105,6 +109,18 @@ class Teacherandofficercontroller extends Controller
                 ->with('message', $errors->first());
         }
 
+        // ตรวจสอบความซ้ำซ้อนของอีเมลกับตาราง student (นักศึกษา)
+        if (!empty($request->email)) {
+            $cleanedEmail = strtolower(trim($request->email));
+            $dupInStudent = Studentmodel::whereRaw('LOWER(TRIM(email)) = ?', [$cleanedEmail])->exists();
+            if ($dupInStudent) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'duplicate')
+                    ->with('message', 'อีเมล "' . $request->email . '" มีอยู่ในระบบแล้ว (ซ้ำกับนักศึกษา) ไม่สามารถใช้อีเมลซ้ำได้');
+            }
+        }
+
 
         // 1. บันทึกข้อมูลเบื้องต้นลงฐานข้อมูลก่อนเพื่อเอา ID มาตั้งชื่อไฟล์รูปภาพ
         $admin = Teacherandofficermodel::create([
@@ -157,7 +173,14 @@ class Teacherandofficercontroller extends Controller
      */
     public function edit($id)
     {
-        // ค้นหาข้อมูลตาม ID ผ่าน Model
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: ค้นหาและเตรียมข้อมูลสำหรับหน้าแก้ไข (Edit Form Loader)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ผู้ใช้คลิกปุ่มแก้ไขจากตาราง /pc-csmju
+        | • ทำงาน: ค้นหาข้อมูลตาม ID
+        | • ทำงานต่อ: ส่งข้อมูล $admin ไปยังฟอร์ม admin/page_teacherandofficer_edit
+        */
         $admin = Teacherandofficermodel::find($id);
         if (!$admin) {
             return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการแก้ไข');
@@ -178,6 +201,14 @@ class Teacherandofficercontroller extends Controller
      */
     public function update(Request $request, $id)
     {
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: ตรวจสอบและบันทึกข้อมูลการแก้ไข (Update Handler)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ฟอร์มแก้ไขส่ง POST มายัง /pc-csmju-update/{id}
+        | • ทำงาน: ตรวจสอบข้อมูล อัปเดตฐานข้อมูลและรูปภาพ
+        | • ทำงานต่อ: redirect กลับไปยัง /pc-csmju พร้อมแจ้งเตือนผลลัพธ์
+        */
         $admin = Teacherandofficermodel::find($id);
         if (!$admin) {
             return redirect('/')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการแก้ไข');
@@ -231,6 +262,18 @@ class Teacherandofficercontroller extends Controller
                 ->withInput()
                 ->with('result', $resultKey)
                 ->with('message', $errors->first());
+        }
+
+        // ตรวจสอบความซ้ำซ้อนของอีเมลกับตาราง student (นักศึกษา)
+        if (!empty($request->email)) {
+            $cleanedEmail = strtolower(trim($request->email));
+            $dupInStudent = Studentmodel::whereRaw('LOWER(TRIM(email)) = ?', [$cleanedEmail])->exists();
+            if ($dupInStudent) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'duplicate')
+                    ->with('message', 'อีเมล "' . $request->email . '" มีอยู่ในระบบแล้ว (ซ้ำกับนักศึกษา) ไม่สามารถใช้อีเมลซ้ำได้');
+            }
         }
 
 
@@ -312,9 +355,22 @@ class Teacherandofficercontroller extends Controller
      */
     public function destroy($id)
     {
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: ลบข้อมูลอาจารย์และเจ้าหน้าที่ (Delete Protection)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: แอดมินกดยืนยันการลบจากตารางรายการ
+        | • ทำงาน: ตรวจสอบข้อมูล ป้องกันไม่ให้ลบแอดมิน ลบรูปภาพและลบเรคคอร์ด
+        | • ทำงานต่อ: redirect กลับ /pc-csmju พร้อมแจ้งเตือน deleteinfo
+        */
         $admin = Teacherandofficermodel::find($id);
         if (!$admin) {
             return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการลบ');
+        }
+
+        // ป้องกันไม่ให้ลบบัญชีของตนเองที่กำลังล็อกอินอยู่
+        if ($admin->id == session('id')) {
+            return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่สามารถลบบัญชีที่คุณกำลังใช้งานอยู่ได้');
         }
 
         // เก็บชื่อไว้ก่อน เพื่อนำไปแสดงในแจ้งเตือนหลังลบ
@@ -339,9 +395,22 @@ class Teacherandofficercontroller extends Controller
      */
     public function changeStatus($id, $status)
     {
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: เปลี่ยนสถานะเปิด/ปิดการใช้งาน (Status Toggle Guard)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: แอดมินสลับสวิตช์สถานะในตาราง
+        | • ทำงาน: ป้องกันไม่ให้แก้ไขสถานะแอดมิน และอัปเดตสถานะ 1 หรือ 0
+        | • ทำงานต่อ: redirect กลับ /pc-csmju พร้อมแจ้งเตือน
+        */
         $admin = Teacherandofficermodel::find($id);
         if (!$admin) {
             return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการเปลี่ยนสถานะ');
+        }
+
+        // ป้องกันไม่ให้ปิดการใช้งานบัญชีของตนเองที่กำลังล็อกอินอยู่
+        if ($admin->id == session('id')) {
+            return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่สามารถปิดการใช้งานบัญชีที่คุณกำลังใช้งานอยู่ได้');
         }
 
         // ตรวจสอบค่าสถานะที่ส่งมา: ถ้าเป็น '1' ให้เป็น 1 (เปิดใช้งานปกติ), ถ้าไม่ใช่ให้เป็น '0' (ปิดใช้งาน)

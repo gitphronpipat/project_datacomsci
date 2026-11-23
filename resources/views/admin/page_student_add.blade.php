@@ -865,17 +865,14 @@
                                         </h5>
                                         <div class="row g-3">
                                             <div class="col-12 col-md-6">
-                                                <label for="username" class="form-label fw-medium">ชื่อผู้ใช้งาน
-                                                    (Username) <span class="text-danger">*</span></label>
-                                                <input type="text" id="username" name="username"
-                                                    class="form-control"
-                                                    placeholder="เช่น 6604101306 (สูงสุด 50 ตัวอักษร)" maxlength="50"
-                                                    value="{{ old('username') }}" required autocomplete="off">
-                                                <div class="d-flex justify-content-between align-items-center mt-1">
-                                                    <div class="form-text small text-muted">ใช้สำหรับล็อกอินเข้าสู่ระบบ
-                                                        (หากไม่ใส่ระบบจะดึงจากรหัสนักศึกษาให้อัตโนมัติ)</div>
-                                                    <div class="form-text small text-muted ms-auto text-end"
-                                                        id="counter_username">50/50</div>
+                                                <label for="username" class="form-label fw-medium">ชื่อผู้ใช้งานสำหรับเข้าสู่ระบบ (Username)</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text bg-light text-muted"><i class="fas fa-id-card"></i></span>
+                                                    <input type="text" id="username" class="form-control bg-light text-muted"
+                                                        placeholder="ระบบใช้รหัสนักศึกษาล็อกอินอัตโนมัติ" readonly>
+                                                </div>
+                                                <div class="form-text small text-muted mt-1">
+                                                    <i class="fas fa-info-circle me-1"></i>ระบบจะใช้ <strong>รหัสนักศึกษา</strong> เป็นชื่อบัญชีล็อกอินเข้าใช้งานโดยตรง
                                                 </div>
                                             </div>
 

@@ -80,10 +80,12 @@ class Dashboardcontroller extends Controller
         $countSpecial = 0;   // โครงงานที่มีที่ปรึกษาพิเศษ
         $countTotal = count($projects);
 
-        // พยายามขยายคอลัมน์ status ในตาราง documents ให้รองรับ forwarded_to_officer เสมอ
-        try {
-            DB::statement("ALTER TABLE `documents` MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'draft'");
-        } catch (\Throwable $e) {}
+        // พยายามขยายคอลัมน์ status ในตาราง documents ให้รองรับ forwarded_to_officer เสมอ (รันเฉพาะ MySQL)
+        if (DB::getDriverName() === 'mysql') {
+            try {
+                DB::statement("ALTER TABLE `documents` MODIFY COLUMN `status` VARCHAR(50) NOT NULL DEFAULT 'draft'");
+            } catch (\Throwable $e) {}
+        }
 
         $thaiMonths = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 

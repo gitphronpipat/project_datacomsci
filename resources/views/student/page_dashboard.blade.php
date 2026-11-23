@@ -146,18 +146,7 @@
         margin-bottom: 12px;
     }
 
-    /* [บล็อกกล่องสถานะเอกสารเล่ม] */
-    .doc-status-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 10px 14px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
+
 
     .status-pill {
         display: inline-flex;
@@ -375,10 +364,7 @@
 
 <section class="student-dashboard-wrapper">
     {{-- แถบหัวเรื่องต้อนรับ (สไตล์กะทัดรัด ไม่ดันหน้าจอล้น) --}}
-    <div class="mb-2 flex-shrink-0">
-        <h5 class="fw-bold mb-0 text-dark" style="font-size: 15.5px;">ภาพรวมเอกสารและโครงงาน</h5>
-        <small class="text-muted" style="font-size: 11.5px;">ระบบจัดการเอกสารเล่มปริญญานิพนธ์ สาขาวิชาวิทยาการคอมพิวเตอร์</small>
-    </div>
+
 
     @if(empty($project))
         {{-- กรณีนักศึกษายังไม่มีกลุ่มโครงงาน --}}
@@ -398,194 +384,366 @@
                 {{-- การ์ดที่ 1: สรุปข้อมูลโครงงาน, สถานะเล่ม และปุ่มทางลัดเข้าพิมพ์งาน --}}
                 <div class="dash-card">
                     <div class="dash-card-body">
-                        <span class="project-header-badge">
-                            <i class="fas fa-layer-group"></i> 
-                            ปีการศึกษา {{ $project->project_year ?? '-' }} • {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}
-                        </span>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                            <span class="project-header-badge mb-0">
+                                <i class="fas fa-layer-group"></i> 
+                                ปีการศึกษา {{ $project->project_year ?? '-' }} • {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}
+                            </span>
+                            @if($hasDocFile)
+                                <a href="{{ route('collabora.download.word', ['id' => null]) }}" 
+                                   class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5" 
+                                   style="font-size: 11.5px; height: 30px;"
+                                   title="ดาวน์โหลดไฟล์เอกสารหลัก .docx">
+                                    <i class="fas fa-download"></i>
+                                    <span>ดาวน์โหลด .docx</span>
+                                </a>
+                            @endif
+                        </div>
 
                         <h5 class="project-title-th">{{ $project->title_th ?: 'ยังไม่ได้ระบุชื่อโครงงานภาษาไทย' }}</h5>
                         <p class="project-title-en">{{ $project->title_en ?: '-' }}</p>
 
-                        {{-- คำนวณรายการเวอร์ชันก่อนหน้าที่เคยถูกส่งคืนให้แก้ไข (ถ้ามี) --}}
+                        {{--
+                        |--------------------------------------------------------------------------
+                        | [บล็อก: เส้นสถานะการดำเนินงานรูปเต่า 🐢 (Turtle Progress Stepper)]
+                        |--------------------------------------------------------------------------
+                        | • ทำงานก่อน: มีข้อมูลโครงงาน ($project) และเอกสาร ($docRecord)
+                        | • ทำงาน: คำนวณความคืบหน้าระหว่าง เริ่มร่าง -> สอบ 50% -> สอบ 100% -> ผ่านสมบูรณ์ -> เผยแพร่
+                        | • ทำงานต่อ: แสดงแถบ Stepper พร้อมน้องเต่า 🐢 เกาะอยู่ที่หมุดขั้นตอนปัจจุบัน
+                        --}}
                         @php
-                            $returnedRevisions = [];
-                            if (!empty($versionHistory) && is_array($versionHistory)) {
-                                foreach ($versionHistory as $vhItem) {
-                                    if (($vhItem['status'] ?? '') === 'returned_for_revision') {
-                                        $returnedRevisions[] = $vhItem;
-                                    }
+                            $isCoop = ($project->type === 'coop');
+                            $stProject = $project->status_project ?? 'wait';
+                            $doc = $docRecord;
+                            $docStatus = $doc->status ?? 'none';
+                            $isDocSub = in_array($docStatus, ['submitted', 'forwarded_to_officer']);
+                            
+                            if ($isCoop) {
+                                $maxSteps = 4;
+                                if ($stProject === 'publish' || $docStatus === 'publish') {
+                                    $currentStepIndex = 4;
+                                    $stepProgressPercent = 100;
+                                } elseif (in_array($stProject, ['success', 'completed']) || in_array($docStatus, ['approved', 'success_approved'])) {
+                                    $currentStepIndex = 3;
+                                    $stepProgressPercent = 67;
+                                } elseif ($isDocSub) {
+                                    $currentStepIndex = 2;
+                                    $stepProgressPercent = 34;
+                                } else {
+                                    $currentStepIndex = 1;
+                                    $stepProgressPercent = 0;
                                 }
-                            }
-
-                            $st = $docRecord->status ?? 'draft';
-                            $label = 'กำลังยกร่าง (Draft)';
-                            $cls = 'status-draft';
-                            if ($st === 'submitted') { 
-                                $label = 'ส่งตรวจแล้ว'; 
-                                $cls = 'status-submitted'; 
-                            } elseif ($st === 'approved') { 
-                                $label = 'อนุมัติแล้ว'; 
-                                $cls = 'status-approved'; 
-                            } elseif (!empty($returnedRevisions)) {
-                                $label = 'ส่งกลับไปแก้ไข';
-                                $cls = 'status-returned';
+                                $stepsList = [
+                                    1 => ['label' => 'เริ่มร่าง', 'icon' => 'fa-pencil-alt'],
+                                    2 => ['label' => 'ส่งตรวจ', 'icon' => 'fa-file-alt'],
+                                    3 => ['label' => 'ผ่านสมบูรณ์', 'icon' => 'fa-award'],
+                                    4 => ['label' => 'เผยแพร่', 'icon' => 'fa-globe'],
+                                ];
+                            } else {
+                                $maxSteps = 5;
+                                if ($stProject === 'publish' || $docStatus === 'publish') {
+                                    $currentStepIndex = 5;
+                                    $stepProgressPercent = 100;
+                                } elseif (in_array($stProject, ['success', 'completed']) || in_array($docStatus, ['approved', 'success_approved'])) {
+                                    $currentStepIndex = 4;
+                                    $stepProgressPercent = 75;
+                                } elseif ($stProject === 'passed_50') {
+                                    $currentStepIndex = 3;
+                                    $stepProgressPercent = 50;
+                                } elseif ($isDocSub) {
+                                    $currentStepIndex = 2;
+                                    $stepProgressPercent = 25;
+                                } else {
+                                    $currentStepIndex = 1;
+                                    $stepProgressPercent = 0;
+                                }
+                                $stepsList = [
+                                    1 => ['label' => 'เริ่มร่าง', 'icon' => 'fa-pencil-alt'],
+                                    2 => ['label' => 'สอบ 50%', 'icon' => 'fa-tasks'],
+                                    3 => ['label' => 'สอบ 100%', 'icon' => 'fa-file-signature'],
+                                    4 => ['label' => 'ผ่านสมบูรณ์', 'icon' => 'fa-award'],
+                                    5 => ['label' => 'เผยแพร่', 'icon' => 'fa-globe'],
+                                ];
                             }
                         @endphp
 
-                        {{-- กล่องแสดงสถานะเอกสาร --}}
-                        <div class="doc-status-box">
-                            <div>
-                                <small class="text-muted d-block fw-semibold mb-1" style="font-size: 11px;">สถานะเล่มเอกสาร</small>
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <span class="status-pill {{ $cls }}">
-                                        <i class="fas fa-circle" style="font-size: 7px;"></i> {{ $label }}
-                                    </span>
-                                    {{-- ข้อความแสดงเวอร์ชันปัจจุบันของเอกสารที่กำลังใช้งาน (มีจุดสีเขียวข้างหน้า ไม่มีกรอบวงตามสั่ง) --}}
-                                    <span class="current-version-text" title="เวอร์ชันปัจจุบันของเอกสารเล่มนี้">
-                                        <i class="fas fa-circle text-success" style="font-size: 7px;"></i>
-                                        <span>เวอร์ชัน {{ $docRecord->current_version ?? 1 }} (เวอร์ชันปัจจุบันที่ใช้งานอยู่)</span>
-                                    </span>
-                                </div>
+                        <div class="turtle-track-wrapper mb-3 p-2.5 rounded-3 bg-white border shadow-sm position-relative" style="border-color: #e2e8f0 !important;">
+                            <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                                <span class="small fw-semibold text-secondary d-flex align-items-center gap-1" style="font-size: 11.5px;">
+                                    <i class="fas fa-route text-primary"></i> เส้นทางการดำเนินงานโครงงาน:
+                                </span>
+                                <span class="badge rounded-pill px-2.5 py-0.5" style="font-size: 10.5px; font-weight: 600; background-color: {{ $currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb') }}; color: {{ $currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706') }}; border: 1px solid {{ $currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a') }};">
+                                    @if($currentStepIndex === 1)
+                                        🐢 กำลังยกร่างเล่ม
+                                    @elseif($currentStepIndex === 2)
+                                        🐢 {{ $isCoop ? 'ส่งตรวจเล่ม' : 'ส่งตรวจรอบ 50%' }}
+                                    @elseif($currentStepIndex === 3)
+                                        @if($isCoop)
+                                            🏆 ผ่านสมบูรณ์แล้ว
+                                        @elseif($stProject === 'passed_50' && !$isDocSub)
+                                            🐢 ผ่าน 50% (จัดทำรอบ 100%)
+                                        @else
+                                            🐢 ส่งตรวจรอบ 100%
+                                        @endif
+                                    @elseif($currentStepIndex === 4)
+                                        @if($isCoop)
+                                            🌐 เผยแพร่แล้ว
+                                        @else
+                                            🏆 ผ่านสมบูรณ์แล้ว
+                                        @endif
+                                    @elseif($currentStepIndex === 5)
+                                        🌐 เผยแพร่แล้ว
+                                    @endif
+                                </span>
                             </div>
 
-                            @if($hasDocFile)
-                                <div>
-                                    <a href="{{ route('collabora.download.word', ['id' => null, 'version' => $docRecord->current_version ?? 1]) }}" 
-                                       class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5" 
-                                       style="font-size: 11.5px; height: 31px;"
-                                       title="ดาวน์โหลดไฟล์ .docx">
-                                        <i class="fas fa-download"></i>
-                                        <span>ดาวน์โหลด .docx</span>
-                                    </a>
+                            {{-- เส้น Stepper และหมุด --}}
+                            <div class="stepper-bar-container position-relative px-2 pt-1 pb-1">
+                                <div class="stepper-line-bg" style="position: absolute; top: 13px; left: 20px; right: 20px; height: 3px; background: #e2e8f0; z-index: 1; border-radius: 2px;"></div>
+                                <div class="stepper-line-fill" style="position: absolute; top: 13px; left: 20px; width: calc({{ $stepProgressPercent }}% * (100% - 40px) / 100); height: 3px; background: linear-gradient(90deg, #3b82f6, #10b981); z-index: 2; border-radius: 2px; transition: width 0.4s ease;"></div>
+
+                                <div class="d-flex align-items-center justify-content-between position-relative" style="z-index: 3;">
+                                    @foreach($stepsList as $idx => $step)
+                                        @php
+                                            $isPassed = ($idx < $currentStepIndex);
+                                            $isCurrent = ($idx === $currentStepIndex);
+                                        @endphp
+                                        <div class="d-flex flex-column align-items-center position-relative" style="width: 32px;">
+                                            <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" 
+                                                 style="width: 24px; height: 24px; font-size: 10.5px; font-weight: bold; transition: all 0.2s ease;
+                                                        background-color: {{ $isPassed ? '#10b981' : ($isCurrent ? '#2563eb' : '#ffffff') }};
+                                                        color: {{ ($isPassed || $isCurrent) ? '#ffffff' : '#94a3b8' }};
+                                                        border: 2px solid {{ $isPassed ? '#10b981' : ($isCurrent ? '#3b82f6' : '#cbd5e1') }};
+                                                        {{ $isCurrent ? 'box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);' : '' }}">
+                                                @if($isPassed)
+                                                    <i class="fas fa-check" style="font-size: 9.5px;"></i>
+                                                @elseif($isCurrent && $idx < ($maxSteps - 1))
+                                                    <span style="font-size: 11px; line-height: 1;" title="น้องเต่ากำลังดำเนินงาน: {{ $step['label'] }}">🐢</span>
+                                                @elseif($isCurrent && $idx === ($maxSteps - 1) && in_array($stProject, ['success', 'completed']))
+                                                    <i class="fas fa-trophy" style="font-size: 10px; color: #fef08a;"></i>
+                                                @elseif($isCurrent && $idx === $maxSteps)
+                                                    <i class="fas fa-globe" style="font-size: 10px; color: #ffffff;"></i>
+                                                @else
+                                                    <i class="fas {{ $step['icon'] }}" style="font-size: 9.5px;"></i>
+                                                @endif
+                                            </div>
+                                            <span class="mt-1 text-center" style="font-size: 9.5px; white-space: nowrap; line-height: 1.2;
+                                                  color: {{ $isCurrent ? '#1e40af; font-weight: 700;' : ($isPassed ? '#059669; font-weight: 600;' : '#94a3b8;') }}">
+                                                {{ $step['label'] }}
+                                            </span>
+                                        </div>
+                                    @endforeach
                                 </div>
-                            @endif
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                {{-- การ์ดที่ 2: ประวัติเวอร์ชันที่เคยถูกส่งคืนให้แก้ไข (แสดงเมื่อเคยมีประวัติถูกส่งคืน) --}}
-                @if(!empty($returnedRevisions))
-                    <div class="dash-card">
-                        <div class="dash-card-header py-2 px-3">
-                            <div class="dash-card-title fs-6" style="font-size: 13.5px !important;">
-                                <i class="fas fa-history text-warning"></i>
-                                <span>ประวัติเวอร์ชันที่เคยถูกส่งคืนให้แก้ไข</span>
-                            </div>
-                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                {{--
+                |--------------------------------------------------------------------------
+                | การ์ดที่ 2: กล่องประวัติเวอร์ชันเอกสาร (Document Version History Slider)
+                |--------------------------------------------------------------------------
+                | • ทำงานก่อน: มีข้อมูลโครงงานและเอกสารเล่มปัจจุบัน
+                | • การทำงาน: แสดงแถบการ์ดสไลด์ทุกเวอร์ชัน (เวอร์ชันปัจจุบัน และเวอร์ชันย้อนหลังที่เคยบันทึก/ส่งคืน)
+                |             แสดงผลตลอดเวลา ไม่ต้องรอให้มีเวอร์ชันอื่นก่อน
+                | • ทำงานต่อ: ผู้ใช้สามารถกด ดูเนื้อหา (eye), ดาวน์โหลด (download) หรือเปิดดูรายละเอียด (modal)
+                --}}
+                @php
+                    $rawList = !empty($versionHistory) && is_array($versionHistory) ? $versionHistory : [];
+                    $displayVersions = [];
+                    $seenVersions = [];
+
+                    // คัดกรองให้แสดงเพียง 1 การ์ดต่อ 1 หมายเลขเวอร์ชัน (ป้องกันการขึ้นการ์ดซ้ำ)
+                    foreach ($rawList as $vhItem) {
+                        $v = (int)($vhItem['version'] ?? 0);
+                        if ($v > 0 && !isset($seenVersions[$v])) {
+                            $seenVersions[$v] = true;
+                            $displayVersions[] = $vhItem;
+                        }
+                    }
+
+                    // เรียงลำดับจากเวอร์ชันล่าสุดลงไปเวอร์ชันแรก (เช่น v2, v1)
+                    usort($displayVersions, function($a, $b) {
+                        return ($b['version'] ?? 0) <=> ($a['version'] ?? 0);
+                    });
+                @endphp
+
+                @if($hasDocFile)
+                <div class="dash-card">
+                    <div class="dash-card-header py-2 px-3">
+                        <div class="dash-card-title fs-6" style="font-size: 13.5px !important;">
+                            <i class="fas fa-history text-primary"></i>
+                            <span>ประวัติเวอร์ชันเอกสาร</span>
+                            <small class="text-muted fw-normal ms-1" style="font-size: 11px;">(จุดสำรองข้อมูลสำหรับดูย้อนหลังและกู้คืน)</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            @if(!empty($returnedRevisions) && count($returnedRevisions) > 0)
                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning" style="font-size: 10.5px;">
                                     เคยแก้ไข {{ count($returnedRevisions) }} ครั้ง
                                 </span>
-                                @if(count($returnedRevisions) > 3)
-                                    <div class="d-flex align-items-center gap-1">
-                                        <button type="button" class="btn-nav-slider" onclick="scrollRevisionCards(-1)" title="เลื่อนดูเวอร์ชันก่อนหน้า">
-                                            <i class="fas fa-chevron-left"></i>
-                                        </button>
-                                        <button type="button" class="btn-nav-slider" onclick="scrollRevisionCards(1)" title="เลื่อนดูเวอร์ชันถัดไป">
-                                            <i class="fas fa-chevron-right"></i>
-                                        </button>
-                                    </div>
-                                @endif
-                            </div>
+                            @elseif(!empty($displayVersions))
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10.5px;">
+                                    {{ count($displayVersions) }} เวอร์ชัน
+                                </span>
+                            @endif
+                            @if(count($displayVersions) > 3)
+                                <div class="d-flex align-items-center gap-1">
+                                    <button type="button" class="btn-nav-slider" onclick="scrollRevisionCards(-1)" title="เลื่อนดูเวอร์ชันก่อนหน้า">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button type="button" class="btn-nav-slider" onclick="scrollRevisionCards(1)" title="เลื่อนดูเวอร์ชันถัดไป">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            @endif
                         </div>
+                    </div>
 
-                        <div class="dash-card-body p-2.5">
-                            {{-- แทร็กสไลด์การ์ดเวอร์ชันแนวนอน แถวละ 3 กล่อง --}}
-                            <div class="revision-slider-track" id="revisionCardsTrack">
-                                @foreach($returnedRevisions as $vh)
-                                    @php
-                                        $vNum = $vh['version'] ?? 1;
-                                        $vDate = $vh['created_at'] ?? (!empty($vh['revisions'][0]['at']) ? $vh['revisions'][0]['at'] : ($vh['at'] ?? ''));
-                                    @endphp
-                                    {{--
-                                    |--------------------------------------------------------------------------
-                                    | กล่องการ์ดประวัติเวอร์ชันย่อย (Revision Card Item)
-                                    |--------------------------------------------------------------------------
-                                    | • ทำงานก่อน: วนลูปประวัติเวอร์ชัน $returnedRevisions จากเอกสาร
-                                    | • ทำงาน: แสดงเลขเวอร์ชัน ปุ่มเปิดดู ปุ่มดาวน์โหลด และปุ่มกดเปิดดูรายละเอียดข้อเสนอแนะ
-                                    | • ทำงานต่อ: ควบคุม Modal รายละเอียด #revisionModal_{vNum} ด้านล่าง
-                                    --}}
-                                    <div class="revision-card-item">
-                                        {{-- ส่วนหัวการ์ด: แสดงชื่อเวอร์ชัน (ซ้าย) และปุ่มไอคอนดูและโหลด (ขวา) --}}
-                                        <div class="d-flex align-items-center justify-content-between">
+                    <div class="dash-card-body p-2.5">
+                        @if(!empty($displayVersions))
+                        {{-- แทร็กสไลด์การ์ดเวอร์ชันแนวนอน แถวละ 3 กล่อง --}}
+                        <div class="revision-slider-track" id="revisionCardsTrack">
+                            @foreach($displayVersions as $vh)
+                                @php
+                                    $vNum = (int)($vh['version'] ?? 1);
+                                    $vDate = $vh['created_at'] ?? (!empty($vh['revisions'][0]['at']) ? $vh['revisions'][0]['at'] : ($vh['at'] ?? ''));
+                                @endphp
+                                {{--
+                                |--------------------------------------------------------------------------
+                                | กล่องการ์ดประวัติเวอร์ชันย่อย (Revision Card Item)
+                                |--------------------------------------------------------------------------
+                                | • ทำงานก่อน: วนลูปประวัติเวอร์ชัน $displayVersions จากเอกสาร
+                                | • ทำงาน: แสดงเลขเวอร์ชัน ปุ่มเปิดดูย้อนหลัง ปุ่มดาวน์โหลด และปุ่มกู้คืนเนื้อหา
+                                | • ทำงานต่อ: ควบคุม Modal รายละเอียด #revisionModal_{vNum} ด้านล่าง
+                                --}}
+                                <div class="revision-card-item">
+                                    {{-- ส่วนหัวการ์ด: แสดงชื่อเวอร์ชัน (ซ้าย) และปุ่มไอคอนดูและโหลด (ขวา) --}}
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div class="d-flex align-items-center gap-1">
                                             <span class="fw-bold text-dark" style="font-size: 12.5px;">เวอร์ชัน {{ $vNum }}</span>
-                                            <div class="d-flex align-items-center gap-1">
-                                                <a href="{{ route('collabora.index', ['version' => $vNum]) }}" 
-                                                   class="btn btn-sm btn-outline-primary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
-                                                   style="width: 25px; height: 25px; padding: 0; font-size: 11px;"
-                                                   title="เปิดดูเนื้อหาเอกสารเวอร์ชัน {{ $vNum }} (โหมดดูอย่างเดียว)">
-                                                    <i class="fas fa-eye"></i>
-                                                </a>
-                                                <a href="{{ route('collabora.download.word', ['id' => null, 'version' => $vNum]) }}" 
-                                                   class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
-                                                   style="width: 25px; height: 25px; padding: 0; font-size: 11px;"
-                                                   title="ดาวน์โหลดไฟล์ .docx (เวอร์ชัน {{ $vNum }})">
-                                                    <i class="fas fa-download"></i>
-                                                </a>
-                                            </div>
                                         </div>
-
-                                        {{-- ปุ่มเปิดดูรายละเอียดการแก้ไขแบบ Modal (ปรับสไตล์พอดี ไม่ติดกัน) --}}
-                                        <div>
-                                            <button type="button" 
-                                                    class="btn btn-sm btn-rev-detail w-100 d-flex align-items-center justify-content-between px-2.5 shadow-2xs" 
-                                                    data-bs-toggle="modal" 
-                                                    data-bs-target="#revisionModal_{{ $vNum }}" 
-                                                    title="คลิกเพื่อดูข้อความสั่งแก้ไขของเวอร์ชัน {{ $vNum }}">
-                                                <span class="d-flex align-items-center gap-1.5">
-                                                    <i class="fas fa-clipboard-list text-warning"></i>
-                                                    <span class="fw-medium text-dark">รายละเอียด</span>
-                                                </span>
-                                                <i class="fas fa-chevron-right text-muted" style="font-size: 9px;"></i>
-                                            </button>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <a href="{{ route('collabora.index', ['version' => $vNum]) }}" 
+                                               class="btn btn-sm btn-outline-primary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
+                                               style="width: 25px; height: 25px; padding: 0; font-size: 11px;"
+                                               title="เปิดดูเนื้อหาเอกสารเวอร์ชัน {{ $vNum }} (โหมดดูอย่างเดียว)">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{{ route('collabora.download.word', ['id' => null, 'version' => $vNum]) }}" 
+                                               class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
+                                               style="width: 25px; height: 25px; padding: 0; font-size: 11px;"
+                                               title="ดาวน์โหลดไฟล์ .docx (เวอร์ชัน {{ $vNum }})">
+                                                <i class="fas fa-download"></i>
+                                            </a>
                                         </div>
                                     </div>
 
-                                    {{--
-                                    |--------------------------------------------------------------------------
-                                    | Modal แสดงรายละเอียดข้อเสนอแนะสั่งแก้ไขประจำเวอร์ชัน (#revisionModal_{vNum})
-                                    |--------------------------------------------------------------------------
-                                    | • ทำงานก่อน: ผู้ใช้คลิกปุ่ม "รายละเอียด" บนการ์ดประวัติเวอร์ชัน
-                                    | • ทำงาน: แสดงรายการข้อคิดเห็นจากอาจารย์/เจ้าหน้าที่ พร้อมวันเวลาและข้อความสั่งแก้ไข
-                                    | • ทำงานต่อ: มีปุ่มทางลัดเปิดดูเนื้อหาเอกสารหรือดาวน์โหลดไฟล์ของเวอร์ชันนั้น
-                                    --}}
-                                    <div class="modal fade" id="revisionModal_{{ $vNum }}" tabindex="-1" aria-labelledby="revisionModalLabel_{{ $vNum }}" aria-hidden="true">
-                                        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 520px;">
-                                            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                                                {{-- ส่วนหัว Modal สไตล์โมเดิร์น --}}
-                                                <div class="modal-header bg-white border-bottom py-3 px-3 px-md-4 d-flex align-items-center justify-content-between" style="border-color: #f1f5f9 !important;">
-                                                    <div class="d-flex align-items-center gap-2.5">
-                                                        <div class="rounded-circle d-flex align-items-center justify-content-center shadow-2xs" 
-                                                             style="width: 38px; height: 38px; font-size: 15px; background: #fef3c7; color: #b45309;">
-                                                            <i class="fas fa-clipboard-list"></i>
-                                                        </div>
-                                                        <div>
-                                                            <h6 class="modal-title fw-bold text-dark mb-0" id="revisionModalLabel_{{ $vNum }}" style="font-size: 15px;">
-                                                                รายละเอียดการสั่งแก้ไข
-                                                            </h6>
-                                                            <div class="text-muted small" style="font-size: 11.5px;">
-                                                                ประวัติการตรวจใน <strong class="text-dark">เวอร์ชัน {{ $vNum }}</strong>
-                                                                @if(!empty($vDate))
-                                                                    • <span>{{ $vDate }}</span>
-                                                                @endif
-                                                            </div>
+                                    {{-- ปุ่มเปิดดูรายละเอียดการแก้ไขแบบ Modal (ปรับสไตล์พอดี ไม่ติดกัน) --}}
+                                    <div>
+                                        <button type="button" 
+                                                class="btn btn-sm btn-rev-detail w-100 d-flex align-items-center justify-content-between px-2.5 shadow-2xs" 
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#revisionModal_{{ $vNum }}" 
+                                                title="คลิกเพื่อดูรายละเอียดของเวอร์ชัน {{ $vNum }}">
+                                            <span class="d-flex align-items-center gap-1.5">
+                                                <i class="fas fa-info-circle text-primary"></i>
+                                                <span class="fw-medium text-dark">รายละเอียด</span>
+                                            </span>
+                                            <i class="fas fa-chevron-right text-muted" style="font-size: 9px;"></i>
+                                        </button>
+                                    </div>
+
+                                    {{-- ปุ่มด้านล่างการ์ด: กู้คืนเอกสาร หรือ แสดงสถานะล็อก --}}
+                                    @php
+                                        $isDocLocked = in_array($docRecord->status ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved']);
+                                        $lockedLabel = (($docRecord->status ?? '') === 'approved' || ($docRecord->status ?? '') === 'success_approved') 
+                                            ? 'อนุมัติผ่านแล้ว' 
+                                            : ((($docRecord->status ?? '') === 'submitted') ? 'อยู่ระหว่างส่งตรวจ' : 'ล็อก');
+                                    @endphp
+                                    <div class="pt-2 border-top mt-auto">
+                                        @if(!$isDocLocked)
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2 w-100 d-inline-flex align-items-center justify-content-center gap-1 shadow-2xs fw-medium"
+                                                    style="font-size: 11px;" 
+                                                    title="กู้คืนเนื้อหาจากเวอร์ชัน {{ $vNum }} กลับมาที่เอกสารหลัก"
+                                                    onclick="confirmRestoreToMain('{{ $vNum }}')">
+                                                <i class="fas fa-undo-alt"></i>
+                                                <span>กู้คืนเอกสารนี้</span>
+                                            </button>
+                                        @else
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-light border text-muted rounded-pill py-1 px-2 w-100 d-inline-flex align-items-center justify-content-center gap-1 opacity-75"
+                                                    style="font-size: 10.5px;" 
+                                                    onclick="alertDocLocked('{{ $docRecord->status ?? 'approved' }}')">
+                                                <i class="fas fa-lock text-warning"></i>
+                                                <span>ล็อก ({{ $lockedLabel }})</span>
+                                            </button>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                {{--
+                                |--------------------------------------------------------------------------
+                                | Modal แสดงรายละเอียดข้อเสนอแนะสั่งแก้ไขประจำเวอร์ชัน (#revisionModal_{vNum})
+                                |--------------------------------------------------------------------------
+                                | • ทำงานก่อน: ผู้ใช้คลิกปุ่ม "รายละเอียด" บนการ์ดประวัติเวอร์ชัน
+                                | • ทำงาน: แสดงสถานะเอกสาร หรือรายการข้อคิดเห็นจากอาจารย์/เจ้าหน้าที่
+                                | • ทำงานต่อ: มีปุ่มทางลัดเปิดดูเนื้อหาเอกสารหรือดาวน์โหลดไฟล์ของเวอร์ชันนั้น
+                                --}}
+                                <div class="modal fade" id="revisionModal_{{ $vNum }}" tabindex="-1" aria-labelledby="revisionModalLabel_{{ $vNum }}" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 520px;">
+                                        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                                            @php
+                                                $revisionsList = !empty($vh['revisions']) && is_array($vh['revisions']) ? $vh['revisions'] : [];
+                                                $hasRevs = !empty($revisionsList);
+                                            @endphp
+                                            {{-- ส่วนหัว Modal สไตล์โมเดิร์น --}}
+                                            <div class="modal-header bg-white border-bottom py-3 px-3 px-md-4 d-flex align-items-center justify-content-between" style="border-color: #f1f5f9 !important;">
+                                                <div class="d-flex align-items-center gap-2.5">
+                                                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow-2xs" 
+                                                         style="width: 38px; height: 38px; font-size: 15px; background: {{ $hasRevs ? '#fef3c7' : '#eff6ff' }}; color: {{ $hasRevs ? '#b45309' : '#2563eb' }};">
+                                                        <i class="fas {{ $hasRevs ? 'fa-clipboard-list' : 'fa-file-alt' }}"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h6 class="modal-title fw-bold text-dark mb-0" id="revisionModalLabel_{{ $vNum }}" style="font-size: 15px;">
+                                                            {{ $hasRevs ? 'รายละเอียดการสั่งแก้ไข' : 'รายละเอียดเอกสารเวอร์ชัน ' . $vNum }}
+                                                        </h6>
+                                                        <div class="text-muted small" style="font-size: 11.5px;">
+                                                            เอกสาร <strong class="text-dark">เวอร์ชัน {{ $vNum }}</strong>
+                                                            @if(!empty($vDate))
+                                                                • <span>{{ $vDate }}</span>
+                                                            @endif
                                                         </div>
                                                     </div>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                 </div>
-                                                
-                                                {{-- เนื้อหาข้อเสนอแนะ --}}
-                                                <div class="modal-body p-3 p-md-4" style="background: #f8fafc;">
-                                                    @php
-                                                        $revisionsList = !empty($vh['revisions']) && is_array($vh['revisions']) ? $vh['revisions'] : [
-                                                            [
-                                                                'teacher_name' => $vh['teacher_name'] ?? 'อาจารย์ผู้ตรวจ',
-                                                                'role_label'   => $vh['role_label'] ?? 'ผู้ตรวจประเมิน',
-                                                                'reason'       => $vh['reason'] ?? '-',
-                                                                'at'           => $vh['at'] ?? ($vh['created_at'] ?? ''),
-                                                            ]
-                                                        ];
-                                                    @endphp
-
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            
+                                            {{-- เนื้อหาข้อเสนอแนะ --}}
+                                            <div class="modal-body p-3 p-md-4" style="background: #f8fafc;">
+                                                @if(empty($revisionsList))
+                                                    <div class="card border-0 shadow-2xs rounded-3 p-3 bg-white text-center">
+                                                        <div class="text-primary mb-2" style="font-size: 32px;">
+                                                             <i class="fas fa-info-circle text-muted"></i>
+                                                        </div>
+                                                        <h6 class="fw-bold text-dark mb-1" style="font-size: 14px;">
+                                                            บันทึกประวัติเอกสารเวอร์ชัน {{ $vNum }}
+                                                        </h6>
+                                                        <p class="text-muted small mb-3" style="font-size: 12px;">
+                                                            ไม่มีรายการส่งกลับแก้ไขในเวอร์ชันนี้
+                                                        </p>
+                                                        <div class="d-flex align-items-center justify-content-center gap-2">
+                                                            <a href="{{ route('collabora.index', ['version' => $vNum]) }}" 
+                                                               class="btn btn-sm btn-primary rounded-pill px-3 py-1.5" style="font-size: 12px;">
+                                                                <i class="fas fa-eye me-1"></i>เปิดดูเนื้อหา
+                                                            </a>
+                                                            <a href="{{ route('collabora.download.word', ['id' => null, 'version' => $vNum]) }}" 
+                                                               class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5" style="font-size: 12px;">
+                                                                <i class="fas fa-download me-1"></i>ดาวน์โหลด .docx
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                @else
                                                     <div class="d-flex flex-column gap-2.5">
                                                         @foreach($revisionsList as $rev)
                                                             @php
@@ -630,14 +788,56 @@
                                                             </div>
                                                         @endforeach
                                                     </div>
+                                                @endif
+                                            </div>
+
+                                            {{-- แถบปุ่มด้านล่าง Modal: ดาวน์โหลด และปุ่มเลือกใช้งานเวอร์ชันนี้ --}}
+                                            @php
+                                                $isDocLocked = in_array($docRecord->status ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved']);
+                                            @endphp
+                                            <div class="modal-footer bg-light border-top py-2.5 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="border-color: #f1f5f9 !important;">
+                                                <div class="d-flex align-items-center gap-1.5">
+                                                    <a href="{{ route('collabora.index', ['version' => $vNum]) }}" 
+                                                       class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 shadow-2xs" style="font-size: 11.5px;">
+                                                        <i class="fas fa-eye me-1"></i>เปิดดูเนื้อหา
+                                                    </a>
+                                                    <a href="{{ route('collabora.download.word', ['id' => null, 'version' => $vNum]) }}" 
+                                                       class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1 shadow-2xs" style="font-size: 11.5px;">
+                                                        <i class="fas fa-download me-1"></i>ดาวน์โหลด
+                                                    </a>
                                                 </div>
+
+                                                @if(!$isDocLocked)
+                                                    <button type="button" 
+                                                            class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
+                                                            style="font-size: 12px;"
+                                                            onclick="confirmRestoreToMain('{{ $vNum }}')">
+                                                        <i class="fas fa-undo-alt"></i>
+                                                        <span>กู้คืนเนื้อหาเวอร์ชันนี้มาที่เอกสารหลัก</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button" 
+                                                            class="btn btn-sm btn-light border text-muted rounded-pill px-2.5 py-1.5 opacity-75"
+                                                            style="font-size: 11.5px;" disabled
+                                                            title="ไม่สามารถกู้คืนได้ในขณะที่ส่งตรวจหรืออนุมัติแล้ว">
+                                                        <i class="fas fa-lock text-warning me-1"></i>ล็อก ({{ $lockedLabel }})
+                                                    </button>
+                                                @endif
                                             </div>
                                         </div>
                                     </div>
-                                @endforeach
-                            </div>
+                                </div>
+                            @endforeach
                         </div>
+                        @else
+                            {{-- กรณีร่างเอกสารและยังไม่เคยส่งตรวจ: แสดงข้อความแจ้งเตือนชัดเจน --}}
+                            <div class="text-center py-3 text-muted" style="font-size: 12.5px;">
+                                <i class="fas fa-file-alt fa-2x mb-2 text-black-50 d-block"></i>
+                                <span>ยังไม่มีประวัติการส่งเล่มเอกสาร (ประวัติจะเริ่มบันทึกเป็นเวอร์ชันที่ 1 เมื่อสมาชิกในกลุ่มกดยืนยันส่งตรวจครบ 100%)</span>
+                            </div>
+                        @endif
                     </div>
+                </div>
                 @endif
 
                 {{-- การ์ดที่ 3: ข้อมูลสมาชิกกลุ่ม และ อาจารย์ที่ปรึกษา (จัดรวมกันในการ์ดเดียว สมดุล สวยงาม ไม่โหว่ด้านล่าง) --}}
@@ -807,7 +1007,11 @@
                             <div class="preview-loading text-center py-5">
                                 <i class="fas fa-file-word text-secondary mb-3" style="font-size: 48px;"></i>
                                 <h6 class="fw-bold text-dark">ยังไม่มีไฟล์เอกสารที่บันทึก</h6>
-                                <p class="text-muted small mb-0">เมื่อคุณเริ่มพิมพ์งานในระบบ เอกสารจะแสดงตัวอย่างที่นี่โดยอัตโนมัติ</p>
+                                <p class="text-muted small mb-3">เมื่อคุณเริ่มพิมพ์งานในระบบ เอกสารจะแสดงตัวอย่างที่นี่โดยอัตโนมัติ</p>
+                                <a href="{{ route('collabora.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5" style="font-size: 12.5px;">
+                                    <i class="fas fa-pen-nib"></i>
+                                    <span>เริ่มสร้างและพิมพ์เอกสาร</span>
+                                </a>
                             </div>
                         @endif
                     </div>
@@ -834,7 +1038,203 @@
             </div>
         </div>
 
+        {{-- Modal ยืนยันการกู้คืนเนื้อหาจากเวอร์ชันย้อนหลัง (Restore Version To Main Modal) --}}
+        <div class="modal fade" id="modalCreateFromVersion" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+                <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                    <div class="modal-body p-4 text-center">
+                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm"
+                             style="width: 58px; height: 58px; background: #eff6ff; color: #2563eb; font-size: 24px;">
+                            <i class="fas fa-undo-alt"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2" id="createVersionModalTitle">กู้คืนเนื้อหาเอกสาร</h5>
+                        <p class="text-secondary small mb-3" style="line-height: 1.6;" id="createVersionModalDesc">
+                            ระบบจะคัดลอกเนื้อหาจากเวอร์ชันที่เลือก กลับมาใส่ในเอกสารหลัก เพื่อให้นักศึกษาสามารถเปิดแก้ไขต่อได้ทันที
+                        </p>
+
+                        <div class="alert alert-light border small text-muted text-start mb-3 py-2 px-3 rounded-3" style="font-size: 11.5px; background: #f8fafc;">
+                            <div class="d-flex align-items-center gap-1.5 text-success fw-semibold mb-1">
+                                <i class="fas fa-check-circle"></i>
+                                <span>ประวัติเวอร์ชันเดิมไม่สูญหาย:</span>
+                            </div>
+                            <span>ไฟล์สำเนาของทุกเวอร์ชันจะยังคงถูกเก็บรักษาไว้เป็นประวัติในระบบเหมือนเดิม</span>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-center gap-2">
+                            <button type="button" class="btn btn-light rounded-pill px-3 py-1.5 border" data-bs-dismiss="modal" style="font-size: 12.5px;">
+                                ยกเลิก
+                            </button>
+                            <button type="button" class="btn btn-primary rounded-pill px-4 py-1.5 shadow-sm fw-medium d-inline-flex align-items-center gap-1.5" 
+                                    id="btnConfirmDoCreate" onclick="submitCreateFromVersion()" style="font-size: 12.5px;">
+                                <i class="fas fa-undo-alt"></i>
+                                <span>ยืนยันกู้คืนเอกสาร</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
 <script>
+    let pendingBaseVersion = null;
+
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: ยืนยันการกู้คืนเนื้อหาจากเวอร์ชันที่เลือกกลับมายังเอกสารหลัก
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: นักศึกษากดปุ่ม "กู้คืนเอกสารนี้" บนการ์ดเวอร์ชันหรือใน Modal รายละเอียด
+    | • การทำงาน: เปิด Modal ยืนยันการกู้คืนเนื้อหา
+    | • ทำงานต่อ: รอนักศึกษากดยืนยันเพื่อส่งคำขอไปยังเซิร์ฟเวอร์
+    */
+    function confirmRestoreToMain(version) {
+        pendingBaseVersion = version;
+        const titleEl = document.getElementById('createVersionModalTitle');
+        const descEl = document.getElementById('createVersionModalDesc');
+        if (titleEl) {
+            titleEl.textContent = `กู้คืนเนื้อหาจากเวอร์ชัน ${version}`;
+        }
+        if (descEl) {
+            descEl.innerHTML = `ระบบจะคัดลอกเนื้อหาจาก <strong>เวอร์ชัน ${version}</strong> กลับมาใส่ใน <strong>เอกสารหลัก</strong> เพื่อให้คุณเปิดแก้ไขต่อได้ทันที (ประวัติเวอร์ชันเดิมจะไม่สูญหาย)`;
+        }
+        
+        // ปิด modal รายละเอียดเดิมถ้าเปิดอยู่
+        const openModals = document.querySelectorAll('.modal.show');
+        openModals.forEach(m => {
+            const bsModal = bootstrap.Modal.getInstance(m);
+            if (bsModal) bsModal.hide();
+        });
+
+        const createModal = new bootstrap.Modal(document.getElementById('modalCreateFromVersion'));
+        createModal.show();
+    }
+
+    // ฟังก์ชัน alias เพื่อความเข้ากันได้
+    function confirmCreateFromVersion(version) {
+        confirmRestoreToMain(version);
+    }
+    function confirmRestoreStudentVersion(version) {
+        confirmRestoreToMain(version);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: ส่งคำขอกู้คืนเนื้อหาเวอร์ชันไปยังเซิร์ฟเวอร์
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: นักศึกษากดยืนยันใน #modalCreateFromVersion
+    | • การทำงาน: ส่ง HTTP POST ผ่าน fetch ไปที่ route /collabora/restore-version/{version}
+    | • ทำงานต่อ: คัดลอกไฟล์ Snapshot มาทับเอกสารหลัก และพาเข้า Collabora เพื่อเริ่มแก้ไขต่อ
+    */
+    function submitCreateFromVersion() {
+        if (!pendingBaseVersion) return;
+        
+        const btn = document.getElementById('btnConfirmDoCreate');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังกู้คืนเนื้อหาเอกสาร...';
+        }
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
+            || '{{ csrf_token() }}';
+
+        fetch(`{{ url('/collabora/restore-version') }}/${pendingBaseVersion}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({})
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message || 'กู้คืนเอกสารสำเร็จ!');
+                if (data.redirect_url) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    window.location.reload();
+                }
+            } else {
+                alert(data.message || 'เกิดข้อผิดพลาดในการกู้คืนเอกสาร');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-undo-alt"></i> ยืนยันกู้คืนเอกสาร';
+                }
+            }
+        })
+        .catch(err => {
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-undo-alt"></i> ยืนยันกู้คืนเอกสาร';
+            }
+        });
+    }
+
+        const note = document.getElementById('inputVersionNote')?.value || '';
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
+            || '{{ csrf_token() }}';
+
+        fetch(`{{ url('/collabora/create-from-version') }}/${pendingBaseVersion}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({ note: note })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message || 'สร้างเวอร์ชันใหม่สำเร็จ!');
+                if (data.redirect_url) {
+                    window.location.href = data.redirect_url;
+                } else {
+                    window.location.reload();
+                }
+            } else {
+                alert(data.message || 'เกิดข้อผิดพลาดในการสร้างเวอร์ชันใหม่');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-plus-circle"></i> ยืนยันสร้างเวอร์ชันใหม่';
+                }
+            }
+        })
+        .catch(err => {
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-plus-circle"></i> ยืนยันสร้างเวอร์ชันใหม่';
+            }
+        });
+    }
+
+    function submitRestoreStudentVersion() {
+        submitCreateFromVersion();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: แจ้งเตือนเมื่อเอกสารถูกล็อกไม่ให้เปลี่ยนเวอร์ชัน
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: นักศึกษากดปุ่ม "ล็อก" บนการ์ดเวอร์ชัน
+    | • การทำงาน: อธิบายเหตุผลว่าทำไมถึงเปลี่ยนเวอร์ชันไม่ได้ (เพราะอยู่ระหว่างส่งตรวจ หรืออนุมัติแล้ว)
+    */
+    function alertDocLocked(status) {
+        let msg = 'เอกสารฉบับนี้อยู่ในสถานะ ';
+        if (status === 'approved' || status === 'success_approved') {
+            msg += '“อนุมัติผ่านเล่มโครงงานสมบูรณ์แล้ว”';
+        } else if (status === 'submitted') {
+            msg += '“อยู่ระหว่างส่งให้อาจารย์ตรวจประเมิน”';
+        } else if (status === 'forwarded_to_officer') {
+            msg += '“ส่งต่อให้เจ้าหน้าที่ตรวจสอบ”';
+        } else {
+            msg += '“' + status + '”';
+        }
+        msg += '\n\nระบบล็อกการเปลี่ยนเวอร์ชันไว้ เพื่อป้องกันไม่ให้กระทบกับการตรวจของอาจารย์และผลการประเมิน\n\n(ระบบจะอนุญาตให้เปลี่ยนเวอร์ชันได้เมื่อเอกสารอยู่ในสถานะ “กำลังยกร่าง (Draft)” หรือ “อาจารย์ส่งกลับมาแก้ไข” เท่านั้น)';
+        alert(msg);
+    }
+
     // [บล็อกเลื่อนประวัติเวอร์ชันแนวนอน]:
     // ก่อนหน้า: ผู้ใช้กดปุ่มลูกศร < หรือ > บนแถบประวัติเวอร์ชันที่เคยถูกส่งคืน
     // ทำงาน: คำนวณความกว้างของการ์ด 1 ใบ แล้วสั่ง scrollBy ไปยังทิศทางที่กดแบบ Smooth
@@ -849,8 +1249,9 @@
 
     // [บล็อกระบบแจ้งเตือนรูปภาพเกิน 5MB บน Dashboard]:
     // ก่อนหน้า: หน้าจอ Dashboard โหลดข้อมูลโครงงานและสมาชิกครบถ้วน
-    // ทำงาน: ส่ง Asynchronous Fetch ตรวจหาขนาดรูปภาพใน DOCX โดยไม่หน่วงหน้าจอ
+    // ทำงาน: ส่ง Asynchronous Fetch ตรวจหาขนาดรูปภาพใน DOCX โดยไม่หน่วงหน้าจอ (ทำงานเฉพาะเมื่อมีไฟล์เอกสารแล้วเท่านั้น)
     // ผลลัพธ์: หากพบรูปเกิน 5MB แสดง Alert Banner บน Dashboard และเรียก window.showNotify (iziToast แบบไม่มีเสียง)
+    @if($hasDocFile)
     document.addEventListener('DOMContentLoaded', function () {
         fetch('{{ route("collabora.check.warning") }}')
             .then(res => res.json())
@@ -872,4 +1273,5 @@
             })
             .catch(() => {});
     });
+    @endif
 </script>

@@ -627,7 +627,7 @@
                                                     $id = is_object($s) ? $s->id : $s['id'];
                                                     $student_id = is_object($s) ? ($s->student_id ?? '-') : ($s['student_id'] ?? '-');
                                                     $name = is_object($s) ? ($s->name ?? '-') : ($s['name'] ?? '-');
-                                                    $username = is_object($s) ? $s->username : $s['username'];
+                                                    $username = is_object($s) ? ($s->username ?? $s->student_id ?? '-') : ($s['username'] ?? $s['student_id'] ?? '-');
                                                     $email = is_object($s) ? ($s->email ?? '-') : ($s['email'] ?? '-');
                                                     $phone = is_object($s) ? ($s->phone ?? '-') : ($s['phone'] ?? '-');
                                                     $status = is_object($s) ? $s->status : $s['status'];
@@ -726,6 +726,12 @@
                                                     </td>
                                                     <td class="text-center text-nowrap">
                                                         <div class="btn-group" role="group">
+                                                            <a href="{{ route('admin.impersonate', ['type' => 'student', 'id' => $id]) }}"
+                                                                class="btn btn-info btn-sm text-white" 
+                                                                style="background-color: #0284c7; border-color: #0284c7;"
+                                                                title="เข้าใช้งานในฐานะ {{ $name }} ({{ $student_id }})">
+                                                                <i class="fas fa-sign-in-alt"></i>
+                                                            </a>
                                                             <button type="button" class="btn btn-warning btn-sm btn-edit-student"
                                                                 title="แก้ไขข้อมูลนักศึกษา"
                                                                 data-id="{{ $id }}"

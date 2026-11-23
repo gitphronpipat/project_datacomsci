@@ -130,6 +130,14 @@
                                                 </td>
                                                 <td class="text-center">
                                                     <div class="btn-group" role="group">
+                                                        @if($id != session('id'))
+                                                            <a href="{{ route('admin.impersonate', ['type' => 'admin_user', 'id' => $id]) }}"
+                                                                class="btn btn-info btn-sm text-white" 
+                                                                style="background-color: #0284c7; border-color: #0284c7;"
+                                                                title="เข้าใช้งานในฐานะ {{ $name }}">
+                                                                <i class="fas fa-sign-in-alt"></i>
+                                                            </a>
+                                                        @endif
                                                         <a href="{{ url('pc-csmju/admin/edit/' . $id) }}"
                                                             class="btn btn-warning btn-sm" title="แก้ไข">
                                                             <i class="fas fa-edit"></i>

@@ -20,7 +20,6 @@ class Studentmodel extends Authenticatable
      */
     protected $fillable = [
         'student_id',
-        'username',
         'password',
         'real_pass',
         'status',
@@ -28,6 +27,7 @@ class Studentmodel extends Authenticatable
         'name',
         'nickname',
         'email',
+        'notify_login_mail',
         'phone',
         'remark',
         'profile_picture',

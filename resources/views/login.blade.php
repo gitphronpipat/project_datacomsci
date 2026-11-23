@@ -79,6 +79,7 @@
         .brand-header {
             display: flex;
             align-items: center;
+            justify-content: center;
             gap: 0.75rem;
         }
 
@@ -112,16 +113,17 @@
         }
 
         .visual-content {
-            margin: 2rem 0;
+            margin: auto 0;
             position: relative;
             z-index: 1;
+            text-align: center;
         }
 
         .visual-content h1 {
             font-size: 1.75rem;
             font-weight: 700;
-            line-height: 1.4;
-            margin-bottom: 0.85rem;
+            line-height: 1.5;
+            margin-bottom: 0;
             color: #ffffff;
         }
 
@@ -173,7 +175,8 @@
             font-size: 1.6rem;
             font-weight: 700;
             color: var(--navy-main);
-            margin-bottom: 0.35rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
         }
 
         .form-subtitle {
@@ -320,14 +323,7 @@
 
             <!-- Main Visual Message -->
             <div class="visual-content">
-                <h1>ระบบบริหารจัดการ<br>คลังโครงงานคอมพิวเตอร์</h1>
-                <p>ศูนย์ควบคุมและจัดทำสารสนเทศโครงงานและสหกิจศึกษา สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้</p>
-            </div>
-
-            <!-- Footer Security Note -->
-            <div class="visual-footer">
-                <i class="bi bi-shield-check"></i>
-                <span>Portal for Teacher & Officer · CS MJU</span>
+                <h1>ระบบฐานข้อมูลโครงงานและจัดทำรูปเล่ม</h1>
             </div>
 
         </div>
@@ -335,9 +331,8 @@
         <!-- ── Right Form Panel: ฝั่งขวาฟอร์มเข้าสู่ระบบ ── -->
         <div class="panel-form">
 
-            <span class="badge-portal">Portal Login</span>
             <h2 class="form-title">เข้าสู่ระบบ</h2>
-            <p class="form-subtitle">สำหรับอาจารย์และเจ้าหน้าที่ประจำสาขาวิชา</p>
+            
 
             <!-- ฟอร์มเข้าสู่ระบบสำหรับ Teacher & Officer -->
             <form action="{{ route('login.post') }}" method="POST" id="userLoginForm">
@@ -345,7 +340,7 @@
 
                 <!-- Username or Email -->
                 <div class="mb-3">
-                    <label for="username">ชื่อผู้ใช้งาน (Username) หรืออีเมล</label>
+                    <label for="username">ชื่อผู้ใช้งาน (Username)</label>
                     <div class="input-wrap">
                         <i class="bi bi-person input-icon"></i>
                         <input type="text" 
@@ -383,17 +378,27 @@
                     </div>
                 </div>
 
-                <!-- Remember me -->
-                <div class="mb-4 form-check">
-                    <input type="checkbox" 
-                           name="remember" 
-                           id="remember" 
-                           class="form-check-input" 
-                           style="cursor: pointer;"
-                           {{ old('remember') || Cookie::has('user_remember_username') || Cookie::has('user_remember_password') ? 'checked' : '' }}>
-                    <label class="form-check-label small text-muted" for="remember" style="cursor: pointer; user-select: none;">
-                        จำการเข้าสู่ระบบบนอุปกรณ์นี้ (Remember me)
-                    </label>
+                <!-- Remember me & Forgot Password Link -->
+                <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="form-check m-0">
+                        <input type="checkbox" 
+                               name="remember" 
+                               id="remember" 
+                               class="form-check-input" 
+                               style="cursor: pointer;"
+                               {{ old('remember') || Cookie::has('user_remember_username') || Cookie::has('user_remember_password') ? 'checked' : '' }}>
+                        <label class="form-check-label small text-muted" for="remember" style="cursor: pointer; user-select: none;">
+                            จำการเข้าสู่ระบบ
+                        </label>
+                    </div>
+                    <a href="javascript:void(0)" 
+                       class="text-decoration-none small text-primary fw-medium d-inline-flex align-items-center gap-1" 
+                       onclick="openForgotPasswordModal()"
+                       style="font-size: 0.86rem; transition: color 0.2s;"
+                       title="คลิกเพื่อขอตั้งรหัสผ่านใหม่">
+                        <i class="bi bi-question-circle"></i>
+                        <span>ลืมรหัสผ่าน?</span>
+                    </a>
                 </div>
 
                 <!-- Submit Button -->
@@ -406,6 +411,215 @@
         </div>
 
     </div>
+
+    {{-- ========================================================================= --}}
+    {{-- Modal ขั้นตอนที่ 1: ยืนยันการลืมรหัสผ่าน (#modalForgotPasswordStep1) --}}
+    {{-- ========================================================================= --}}
+    <div class="modal fade" id="modalForgotPasswordStep1" tabindex="-1" aria-labelledby="modalForgotStep1Label" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-light border-bottom py-3 px-4">
+                    <div class="d-flex align-items-center gap-2.5">
+                        <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                            <i class="bi bi-key-fill fs-5"></i>
+                        </div>
+                        <div>
+                            <h6 class="modal-title fw-bold text-dark mb-0" id="modalForgotStep1Label">ยืนยันการลืมรหัสผ่าน</h6>
+                            <small class="text-muted" style="font-size: 11.5px;">ระบบจะดึงอีเมลจากฐานข้อมูลเพื่อเตรียมส่งข้อมูล</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-start">
+                    <p class="small text-secondary mb-3" style="font-size: 13px; line-height: 1.5;">
+                        กรุณาระบุ <strong>รหัสนักศึกษา</strong> ของคุณเพื่อดึงข้อมูลอีเมลจากฐานข้อมูล
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-dark mb-1">รหัสนักศึกษา หรือ อีเมล</label>
+                        <div class="input-wrap position-relative">
+                            <i class="bi bi-person position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%); font-size: 1.05rem;"></i>
+                            <input type="text" 
+                                   id="inputForgotIdentifier" 
+                                   class="form-control rounded-3 ps-5 py-2" 
+                                   placeholder="เช่น 6604101356" 
+                                   style="font-size: 13.5px;"
+                                   onkeydown="if(event.key === 'Enter'){ event.preventDefault(); submitForgotPasswordStep1(); }">
+                        </div>
+                        <div id="forgotInputError" class="text-danger small mt-1.5 d-none" style="font-size: 12px;">
+                            <i class="bi bi-exclamation-circle me-1"></i><span id="forgotErrorText">กรุณากรอกรหัสนักศึกษา</span>
+                        </div>
+                    </div>
+                    <div class="alert alert-primary bg-primary-subtle border-0 rounded-3 p-2.5 mb-0 d-flex align-items-start gap-2">
+                        <i class="bi bi-shield-check text-primary fs-5 mt-0.5"></i>
+                        <span class="small text-secondary" style="font-size: 11.5px; line-height: 1.4;">
+                            เพื่อความปลอดภัย ลิงก์ตั้งรหัสผ่านใหม่จะมีระยะเวลาใช้งาน 7 วัน และใช้งานได้เพียงครั้งเดียวเท่านั้น
+                        </span>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal" style="font-size: 12.5px;">
+                        ยกเลิก
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 shadow-sm d-inline-flex align-items-center gap-1.5" id="btnConfirmForgot" onclick="submitForgotPasswordStep1()" style="font-size: 12.5px;">
+                        <span>ยืนยันส่งคำขอ</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ========================================================================= --}}
+    {{-- Modal แจ้งผลส่งอีเมลรีเซ็ตรหัสผ่าน (#modalForgotPasswordStep2) --}}
+    {{-- ========================================================================= --}}
+    <div class="modal fade" id="modalForgotPasswordStep2" tabindex="-1" aria-labelledby="modalForgotStep2Label" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-body p-4 text-center">
+                    <div class="my-2">
+                        <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3 shadow-xs" style="width: 58px; height: 58px;">
+                            <i class="bi bi-envelope-check-fill fs-2"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-1" id="modalForgotStep2Label">ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว</h5>
+                        <p class="text-muted small mb-3" style="font-size: 13px;">
+                            ระบบได้ส่งข้อมูลการตั้งรหัสผ่านใหม่ไปยังอีเมลของคุณเรียบร้อยแล้ว
+                        </p>
+                    </div>
+
+                    {{-- กล่องแสดงอีเมลจริงที่ดึงมาจากฐานข้อมูล student --}}
+                    <div class="p-3 rounded-3 bg-light border border-dashed my-2 text-center w-100">
+                        <div class="text-secondary small mb-1" style="font-size: 12px;">
+                            <i class="bi bi-person-circle me-1 text-primary"></i><span id="targetStudentName">ผู้ใช้งาน</span>
+                        </div>
+                        <div class="d-inline-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-envelope-at text-success fs-5"></i>
+                            <span id="targetEmailDisplay" class="fw-bold text-dark font-monospace" style="font-size: 14.5px;">user@gmail.com</span>
+                        </div>
+                    </div>
+
+                    <p class="text-muted small mt-3 mb-1" style="font-size: 12px; line-height: 1.5;">
+                        กรุณาตรวจสอบกล่องจดหมายของคุณ (รวมถึงโฟลเดอร์ <strong>จดหมายขยะ / Spam</strong>)<br>
+                        <span class="text-secondary" style="font-size: 11px;">*ลิงก์มีอายุการใช้งาน 7 วัน และสามารถใช้งานได้เพียงครั้งเดียว</span>
+                    </p>
+                </div>
+                <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-center">
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-5 shadow-sm" data-bs-dismiss="modal" style="font-size: 13px;">
+                        ตกลง
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- สคริปต์ควบคุมการทำงานของระบบลืมรหัสผ่าน -->
+    <script>
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก 1: เปิด Modal ขั้นตอนที่ 1 (ยืนยันลืมรหัสผ่าน)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ผู้ใช้คลิกลิงก์ "ลืมรหัสผ่าน?"
+        | • ทำงาน: ดึงค่า username จากช่องล็อกอินมาใส่ให้อัตโนมัติ และแสดง Modal 1
+        | • ถัดไป: รอผู้ใช้พิมพ์หรือแก้ไขข้อมูลแล้วกดปุ่ม "ยืนยันส่งคำขอ"
+        */
+        function openForgotPasswordModal() {
+            const currentLoginVal = document.getElementById('username')?.value?.trim() || '';
+            const inputForgot = document.getElementById('inputForgotIdentifier');
+            const errDiv = document.getElementById('forgotInputError');
+            
+            if (inputForgot) {
+                inputForgot.value = currentLoginVal;
+            }
+            if (errDiv) {
+                errDiv.classList.add('d-none');
+            }
+
+            const modal1El = document.getElementById('modalForgotPasswordStep1');
+            const modal1 = bootstrap.Modal.getOrCreateInstance(modal1El);
+            modal1.show();
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก 2: กดยืนยันส่งคำขอใน Modal 1 -> ยิง AJAX ดึงอีเมลจริงจากตาราง student -> เปิด Modal 2
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ผู้ใช้คลิกปุ่ม "ยืนยันส่งคำขอ"
+        | • ทำงาน: ส่ง POST AJAX ไปยัง route('forgot.password.check') เพื่อค้นหาในตาราง student และส่งอีเมลพร้อมลิงก์ Token
+        | • ถัดไป: เมื่อส่งสำเร็จ นำอีเมลและชื่อนักศึกษามาแสดงใน Modal 2 เพื่อแจ้งผลแก่ผู้ใช้
+        */
+        function submitForgotPasswordStep1() {
+            const inputForgot = document.getElementById('inputForgotIdentifier');
+            const val = inputForgot ? inputForgot.value.trim() : '';
+            const errDiv = document.getElementById('forgotInputError');
+            const errText = document.getElementById('forgotErrorText');
+            const btnConfirm = document.getElementById('btnConfirmForgot');
+
+            if (!val) {
+                if (errText) errText.innerText = 'กรุณากรอกรหัสนักศึกษา หรือ อีเมล';
+                if (errDiv) errDiv.classList.remove('d-none');
+                if (inputForgot) inputForgot.focus();
+                return;
+            }
+            if (errDiv) errDiv.classList.add('d-none');
+
+            // เปลี่ยนสถานะปุ่มเป็นกำลังตรวจสอบ
+            const origBtnText = btnConfirm.innerHTML;
+            btnConfirm.disabled = true;
+            btnConfirm.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>กำลังค้นหาในฐานข้อมูล...';
+
+            $.ajax({
+                url: '{{ route("forgot.password.check") }}',
+                type: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                data: {
+                    identifier: val
+                },
+                success: function(res) {
+                    btnConfirm.disabled = false;
+                    btnConfirm.innerHTML = origBtnText;
+
+                    if (res.success) {
+                        // ปิด Modal 1
+                        const modalEl1 = document.getElementById('modalForgotPasswordStep1');
+                        const modalInstance1 = bootstrap.Modal.getInstance(modalEl1);
+                        if (modalInstance1) modalInstance1.hide();
+
+                        // นำอีเมลและชื่อที่ดึงได้จากตาราง student ไปแสดงใน Modal 2
+                        const emailDisplayEl = document.getElementById('targetEmailDisplay');
+                        if (emailDisplayEl) {
+                            emailDisplayEl.innerText = res.email;
+                        }
+
+                        const studentNameEl = document.getElementById('targetStudentName');
+                        if (studentNameEl) {
+                            studentNameEl.innerText = `${res.name} (${res.student_id || val})`;
+                        }
+
+                        // เปิด Modal 2 แจ้งผล
+                        const modal2El = document.getElementById('modalForgotPasswordStep2');
+                        const modal2 = bootstrap.Modal.getOrCreateInstance(modal2El);
+                        modal2.show();
+                    } else {
+                        if (errText) errText.innerText = res.message || 'เกิดข้อผิดพลาดในการตรวจสอบข้อมูล';
+                        if (errDiv) errDiv.classList.remove('d-none');
+                    }
+                },
+                error: function(xhr) {
+                    btnConfirm.disabled = false;
+                    btnConfirm.innerHTML = origBtnText;
+
+                    const msg = (xhr.responseJSON && xhr.responseJSON.message) 
+                        ? xhr.responseJSON.message 
+                        : 'ไม่พบข้อมูลในตาราง student กรุณาตรวจสอบรหัสนักศึกษาอีกครั้ง';
+
+                    if (errText) errText.innerText = msg;
+                    if (errDiv) errDiv.classList.remove('d-none');
+                    if (inputForgot) inputForgot.focus();
+                }
+            });
+        }
+    </script>
 
     <!-- ระบบแจ้งเตือนกลาง (iziToast Notifications) -->
     @include('theme.notify')

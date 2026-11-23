@@ -147,6 +147,101 @@
         background-color: #f1f5f9;
         margin: 5px 0;
     }
+
+    /* ========================================================
+     * โหมดสวมรอย (Admin Impersonation Pill Badge)
+     * ออกแบบสไตล์ Minimal Enterprise คลีน สบายตา เข้ากับ Navbar สีขาว
+     * ======================================================== */
+    .impersonate-badge-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background-color: #fffaf5;
+        border: 1px solid #fed7aa;
+        border-radius: 50px;
+        padding: 3px 5px 3px 12px;
+        box-shadow: 0 1px 2px rgba(234, 88, 12, 0.05);
+        transition: all 0.2s ease;
+    }
+
+    .impersonate-badge-nav:hover {
+        border-color: #f97316;
+        box-shadow: 0 2px 6px rgba(234, 88, 12, 0.12);
+    }
+
+    /* จุดไฟสถานะกระพริบ (Live Pulsing Indicator) */
+    .impersonate-live-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #ea580c;
+        box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.2);
+        animation: pulseOrange 2s infinite ease-in-out;
+        flex-shrink: 0;
+    }
+
+    @keyframes pulseOrange {
+        0% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.4); }
+        70% { box-shadow: 0 0 0 5px rgba(234, 88, 12, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0); }
+    }
+
+    .impersonate-text {
+        font-size: 13px;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .impersonate-name {
+        font-weight: 600;
+        color: #0f172a;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .impersonate-role-pill {
+        font-size: 11px;
+        font-weight: 500;
+        color: #c2410c;
+        background: #ffedd5;
+        padding: 1px 8px;
+        border-radius: 12px;
+        white-space: nowrap;
+    }
+
+    /* ปุ่มสลับกลับสู่แอดมิน */
+    .impersonate-btn-return {
+        background-color: #ea580c;
+        color: #ffffff !important;
+        border: none;
+        border-radius: 50px;
+        padding: 4px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        text-decoration: none;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+        line-height: 1.3;
+    }
+
+    .impersonate-btn-return:hover {
+        background-color: #c2410c;
+        color: #ffffff !important;
+        transform: translateY(-0.5px);
+        box-shadow: 0 2px 5px rgba(234, 88, 12, 0.25);
+    }
+
+    .impersonate-btn-return:active {
+        transform: translateY(0);
+    }
 </style>
 
 <nav class="navbar navbar-expand bg-white p-0 pe-4 border-bottom border-slate-200/70 sticky-top" style="height: 60px; border-bottom: 1px solid #f1f5f9;">
@@ -183,7 +278,42 @@
         @endphp
 
         <!-- ส่วนผู้ใช้งาน (Smooth Custom Dropdown สวยและสมูตแบบเดียวกับ custom_select) -->
-        <div class="ms-auto d-flex align-items-center pe-2">
+        <div class="ms-auto d-flex align-items-center pe-2 gap-2">
+            {{-- ป้ายแจ้งเตือนเมื่ออยู่ในโหมดสวมรอย (User Impersonation Pill Badge) ภายใน Navbar --}}
+            @if(session()->has('impersonator_admin'))
+                @php
+                    $adminOrig = session('impersonator_admin');
+                    $currentRoleCode = session('role');
+                    $currentRoleLabel = match($currentRoleCode) {
+                        'teacher' => 'อาจารย์',
+                        'officer' => 'เจ้าหน้าที่',
+                        'student' => 'นักศึกษา',
+                        'admin'   => 'ผู้ดูแลระบบ',
+                        default   => $currentRoleCode
+                    };
+                @endphp
+                <!-- ก้อนแสดงสถานะการสวมรอยใน Navbar (Responsive รองรับทั้งมือถือ แท็บเล็ต เดสก์ท็อป) -->
+                <div class="impersonate-badge-nav">
+                    <span class="impersonate-live-dot" title="กำลังใช้งานในโหมดสวมรอย"></span>
+                    <span class="impersonate-text d-none d-md-inline-flex">
+                        <span>สวมรอย:</span>
+                        <span class="impersonate-name" title="{{ session('name') }}">{{ session('name') }}</span>
+                        <span class="impersonate-role-pill">{{ $currentRoleLabel }}</span>
+                    </span>
+                    <a href="{{ route('admin.stop_impersonate') }}" 
+                       class="impersonate-btn-return" 
+                       title="สลับกลับสู่บัญชีแอดมิน (เดิม: {{ $adminOrig['name'] ?? 'Admin' }})">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>กลับสู่แอดมิน</span>
+                    </a>
+                </div>
+            @endif
+
+            {{-- กล่องกระดิ่งแจ้งเตือนบน Navbar (แสดงเฉพาะ student, teacher, officer / ซ่อนสำหรับแอดมิน) --}}
+            @if(session('role') !== 'admin')
+                @include('theme.boxnotify')
+            @endif
+
             <div class="user-profile-wrapper" id="userProfileWrapper">
                 <div class="user-profile-trigger" id="userProfileTrigger" tabindex="0" role="button" title="เมนูผู้ใช้งาน">
                     <div class="user-avatar-circle">
@@ -242,13 +372,25 @@
                             </a>
                         @endif
                     </li>
-                    <li class="user-menu-divider"></li>
-                    <li>
-                        <a class="user-profile-item logout-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalLogout">
-                            <i class="fas fa-arrow-right-from-bracket" style="width: 18px;"></i>
-                            <span>ออกจากระบบ</span>
-                        </a>
-                    </li>
+                    @if(session()->has('impersonator_admin'))
+                        {{-- ในโหมดสวมรอย: ซ่อนปุ่มออกจากระบบถาวร และแสดงเฉพาะปุ่มสลับกลับสู่แอดมิน เพื่อความปลอดภัยและไม่ให้ Log สับสน --}}
+                        <li class="user-menu-divider"></li>
+                        <li>
+                            <a class="user-profile-item text-warning fw-semibold" href="{{ route('admin.stop_impersonate') }}">
+                                <i class="fas fa-user-shield text-warning" style="width: 18px;"></i>
+                                <span>สลับกลับสู่แอดมิน</span>
+                            </a>
+                        </li>
+                    @else
+                        {{-- ในโหมดใช้งานปกติทั่วไป: แสดงปุ่มออกจากระบบตามปกติ --}}
+                        <li class="user-menu-divider"></li>
+                        <li>
+                            <a class="user-profile-item logout-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalLogout">
+                                <i class="fas fa-arrow-right-from-bracket" style="width: 18px;"></i>
+                                <span>ออกจากระบบ</span>
+                            </a>
+                        </li>
+                    @endif
                 </ul>
             </div>
         </div>
@@ -294,6 +436,11 @@ document.addEventListener('DOMContentLoaded', function () {
         // คลิกเพื่อเปิด/ปิด พร้อม toggle ลูกศรและเมนูสไลด์
         userTrigger.addEventListener('click', function (e) {
             e.stopPropagation();
+            // ปิดกล่องแจ้งเตือนก่อนถ้าเปิดอยู่ เพื่อไม่ให้เมนูทับซ้อนกัน (Rule 7)
+            const notifyWrapper = document.getElementById('notifyWrapper');
+            if (notifyWrapper) {
+                notifyWrapper.classList.remove('open');
+            }
             userWrapper.classList.toggle('open');
         });
 

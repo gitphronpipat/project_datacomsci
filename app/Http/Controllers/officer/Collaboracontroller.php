@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class Collaboracontroller extends Controller
 {
@@ -205,6 +206,9 @@ class Collaboracontroller extends Controller
         $currentUserName = 'เจ้าหน้าที่: ' . ($officer->name ?? 'ฝ่ายวิชาการ');
         $currentUserPic = $officer->profile_picture ?? '';
 
+        $perm = !empty($isSnapshotVersion) ? 'readonly' : 'edit';
+        $tokenMode = !empty($isSnapshotVersion) ? 'view' : 'edit';
+
         $tokenPayload = [
             'u'    => $currentUserId,
             'n'    => $currentUserName,
@@ -212,7 +216,7 @@ class Collaboracontroller extends Controller
             'o'    => $request->getSchemeAndHttpHost(),
             't'    => time(),
             'role' => 'officer',
-            'mode' => 'view', // บังคับโหมดดูอย่างเดียว
+            'mode' => $tokenMode,
         ];
         $accessToken = 'tch_' . rtrim(strtr(base64_encode(json_encode($tokenPayload, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
 
@@ -221,7 +225,7 @@ class Collaboracontroller extends Controller
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
         $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
 
-        $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission=readonly&lang=th-TH";
+        $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission={$perm}&lang=th-TH";
 
         // 9. คำนวณสถานะปุ่มและการตัดสินใจของเจ้าหน้าที่
         /*
@@ -464,11 +468,18 @@ class Collaboracontroller extends Controller
                 'updated_at'      => now(),
             ]);
 
+            // ยิงแจ้งเตือนและส่งอีเมลให้นักศึกษาว่าผ่านโครงงานสมบูรณ์ 100% แล้ว (Notification & Mail Trigger)
+            $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerName, $project->title_th);
+
             Log::info("Officer ID {$officerId} approved Coop Project ID {$projectId} to success stage.");
+
+            $flashMsg = "คุณ {$officerName} ได้อนุมัติผ่านเล่มโครงงานสหกิจศึกษาเรียบร้อยแล้ว โครงงานสำเร็จการศึกษา";
+            session()->flash('result', 'true');
+            session()->flash('message', $flashMsg);
 
             return response()->json([
                 'success' => true,
-                'message' => 'อนุมัติผ่านเล่มโครงงานสหกิจศึกษาเรียบร้อยแล้ว โครงงานสำเร็จการศึกษา',
+                'message' => $flashMsg,
                 'stage'   => 'success',
             ]);
         }
@@ -496,15 +507,23 @@ class Collaboracontroller extends Controller
                 'submission_approvals' => '[]',
                 'teacher_approvals'    => '[]',
                 'revision_requests'    => '[]',
+                'submitted_at'         => null,
                 'version_history'      => json_encode($history, JSON_UNESCAPED_UNICODE),
                 'updated_at'           => now(),
             ]);
 
+            // ยิงแจ้งเตือนและส่งอีเมลให้นักศึกษาว่าผ่านการสอบก้าวหน้า 50% (Notification & Mail Trigger)
+            $this->notifyStudentsStagePassed($projectId, 'passed_50', $officerName, $project->title_th);
+
             Log::info("Officer ID {$officerId} approved Project ID {$projectId} to passed_50 stage.");
+
+            $flashMsg = "คุณ {$officerName} ได้อนุมัติผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว นักศึกษาสามารถเริ่มดำเนินงานและส่งตรวจรอบ 100% ต่อไปได้";
+            session()->flash('result', 'true');
+            session()->flash('message', $flashMsg);
 
             return response()->json([
                 'success' => true,
-                'message' => 'อนุมัติผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว นักศึกษาสามารถเริ่มดำเนินงานและส่งตรวจรอบ 100% ต่อไปได้',
+                'message' => $flashMsg,
                 'stage'   => 'passed_50',
             ]);
         }
@@ -530,11 +549,18 @@ class Collaboracontroller extends Controller
                 'updated_at'      => now(),
             ]);
 
+            // ยิงแจ้งเตือนและส่งอีเมลให้นักศึกษาว่าผ่านโครงงานสมบูรณ์ 100% แล้ว (Notification & Mail Trigger)
+            $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerName, $project->title_th);
+
             Log::info("Officer ID {$officerId} approved Project ID {$projectId} to final success stage.");
+
+            $finalMsg = "คุณ {$officerName} ได้อนุมัติผ่านเล่มโครงงานสมบูรณ์ 100% เรียบร้อยแล้ว โครงงานสำเร็จการศึกษา";
+            session()->flash('result', 'true');
+            session()->flash('message', $finalMsg);
 
             return response()->json([
                 'success' => true,
-                'message' => 'อนุมัติผ่านเล่มโครงงานเรียบร้อยแล้ว โครงงานสำเร็จการศึกษา',
+                'message' => $finalMsg,
                 'stage'   => 'success',
             ]);
         }
@@ -641,9 +667,13 @@ class Collaboracontroller extends Controller
 
             Log::info("Officer ID {$officerId} revoked approval for Coop Project ID {$projectId}.");
 
+            $revMsg = 'ยกเลิกการอนุมัติเรียบร้อยแล้ว สถานะโครงงานถูกย้อนกลับมาเป็น "รอเจ้าหน้าที่อนุมัติ"';
+            session()->flash('result', 'true');
+            session()->flash('message', $revMsg);
+
             return response()->json([
                 'success' => true,
-                'message' => 'ยกเลิกการอนุมัติเรียบร้อยแล้ว สถานะโครงงานถูกย้อนกลับมาเป็น "รอเจ้าหน้าที่อนุมัติ"',
+                'message' => $revMsg,
                 'stage'   => 'wait',
             ]);
         }
@@ -690,6 +720,9 @@ class Collaboracontroller extends Controller
 
             Log::info("Officer ID {$officerId} revoked final approval for Project ID {$projectId} to {$rollbackStatus}.");
 
+            session()->flash('result', 'true');
+            session()->flash('message', $rollbackMsg);
+
             return response()->json([
                 'success' => true,
                 'message' => $rollbackMsg,
@@ -720,9 +753,13 @@ class Collaboracontroller extends Controller
 
             Log::info("Officer ID {$officerId} revoked 50% approval for Project ID {$projectId}.");
 
+            $msg50 = 'ยกเลิกการอนุมัติผ่านสอบ 50% เรียบร้อยแล้ว สถานะถูกย้อนกลับมาเป็น "รอตรวจรอบ 50%"';
+            session()->flash('result', 'true');
+            session()->flash('message', $msg50);
+
             return response()->json([
                 'success' => true,
-                'message' => 'ยกเลิกการอนุมัติผ่านสอบ 50% เรียบร้อยแล้ว สถานะถูกย้อนกลับมาเป็น "รอตรวจรอบ 50%"',
+                'message' => $msg50,
                 'stage'   => 'wait',
             ]);
         }
@@ -731,5 +768,219 @@ class Collaboracontroller extends Controller
             'success' => false,
             'message' => 'สถานะโครงงานปัจจุบันยังไม่ได้รับการอนุมัติ จึงไม่สามารถยกเลิกได้',
         ], 422);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ก้อนที่ 4: Helper แจ้งเตือนนักศึกษาเมื่อผ่านการสอบก้าวหน้า 50% หรือ 100%
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: เจ้าหน้าที่อนุมัติผ่านรอบ 50% หรือ 100%
+    | • การทำงาน: ยิง In-App Notification (กระดิ่ง) และส่ง Email แจ้งเตือนไปยังนักศึกษาทุกคนในกลุ่มโครงงาน
+    | • ทำงานต่อ: จบการทำงานและส่งผลลัพธ์กลับไปยังหน้าจอ
+    */
+    private function notifyStudentsStagePassed($projectId, $stageType, $officerDisplayName, $projectTitle)
+    {
+        $stdMembers = DB::table('project_members')
+            ->join('student', 'project_members.student_id', '=', 'student.student_id')
+            ->where('project_members.project_id', $projectId)
+            ->select('student.id', 'student.name', 'student.email', 'student.student_id')
+            ->get();
+
+        $isPassed100 = ($stageType === 'passed_100');
+        $notifTitle = $isPassed100
+            ? 'ยินดีด้วย! โครงงานผ่านสมบูรณ์ 100% สำเร็จการศึกษาเรียบร้อยแล้ว'
+            : 'ยินดีด้วย! โครงงานผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว';
+        $mailSubject = $isPassed100
+            ? "ยินดีด้วย! เล่มโครงงานผ่านการอนุมัติสมบูรณ์ 100% — {$projectTitle}"
+            : "ยินดีด้วย! โครงงานผ่านการสอบก้าวหน้า 50% — {$projectTitle}";
+        $targetUrl = url('/collabora/' . $projectId);
+
+        foreach ($stdMembers as $st) {
+            // 1. ส่ง In-App Notification (กระดิ่ง)
+            \App\Http\Controllers\Boxnotificationcontroller::send(
+                $st->id,
+                'student',
+                $projectId,
+                $stageType,
+                $notifTitle,
+                $projectTitle,
+                $targetUrl,
+                "เจ้าหน้าที่: {$officerDisplayName}"
+            );
+
+            // 2. ส่งอีเมลแจ้งเตือนนักศึกษา (ถ้ามีอีเมล)
+            if (!empty($st->email) && filter_var($st->email, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    $stdEmail = $st->email;
+                    $stdName = $st->name;
+                    Mail::send([], [], function ($message) use ($stdEmail, $stdName, $stageType, $projectTitle, $targetUrl, $mailSubject) {
+                        $html = view('theme.massage_send_mail', [
+                            'mailType'     => $stageType,
+                            'studentName'  => $stdName,
+                            'projectTitle' => $projectTitle,
+                            'reviewUrl'    => $targetUrl,
+                        ])->render();
+
+                        $message->to($stdEmail, $stdName)
+                                ->subject($mailSubject)
+                                ->html($html);
+                    });
+                    Log::info("Sent {$stageType} email to student {$stdEmail} for project ID: {$projectId}");
+                } catch (\Throwable $e) {
+                    Log::warning("Failed to send {$stageType} email to student {$st->email}: " . $e->getMessage());
+                }
+            }
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ก้อนที่ 6: เมธอดเผยแพร่โครงงานสู่สาธารณะ (Publish Project) สำหรับ เจ้าหน้าที่
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: เจ้าหน้าที่คลิกปุ่ม "เผยแพร่โครงงาน" ในหน้า Collabora หรือการ์ดโครงงาน
+    | • ทำงาน: 1. ปรับปรุงชนิดคอลัมน์ status_project ให้รองรับ 'publish'
+    |          2. อัปเดต projects.status_project = 'publish'
+    |          3. บันทึกประวัติลง documents.version_history
+    |          4. ส่งแจ้งเตือนให้นักศึกษาทราบ
+    | • ทำงานต่อ: ส่งผลลัพธ์ JSON กลับไปอัปเดตหน้าจอทันที
+    */
+    public function publishProject(Request $request)
+    {
+        $projectId = (int)$request->input('project_id');
+        $officerId = session('id');
+        $officer = DB::table('admins')->where('id', $officerId)->first();
+        $officerName = $officer->name ?? (session('name') ?? 'เจ้าหน้าที่');
+
+        if (!$projectId) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบรหัสโครงงาน'], 400);
+        }
+
+        $project = DB::table('projects')->where('id', $projectId)->first();
+        if (!$project) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลโครงงาน'], 404);
+        }
+
+        if (!in_array($project->status_project, ['success', 'publish'])) {
+            return response()->json(['success' => false, 'message' => 'โครงงานต้องผ่านการอนุมัติสมบูรณ์ก่อนจึงจะสามารถเผยแพร่ได้'], 422);
+        }
+
+        // ป้องกัน MySQL ENUM error โดยปรับเป็น VARCHAR(50) (รันเฉพาะ MySQL)
+        if (DB::getDriverName() === 'mysql') {
+            try {
+                DB::statement("ALTER TABLE `projects` MODIFY COLUMN `status_project` VARCHAR(50) NOT NULL DEFAULT 'wait'");
+            } catch (\Throwable $e) {}
+        }
+
+        $thaiMonths = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        $ts = time();
+        $dateFormatted = date('j', $ts) . ' ' . $thaiMonths[(int)date('n', $ts)] . ' ' . (date('Y', $ts) + 543) . ' ' . date('H:i', $ts) . ' น.';
+
+        $doc = DB::table('documents')->where('project_id', $projectId)->first();
+        $history = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
+        if (!is_array($history)) $history = [];
+
+        $history[] = [
+            'version'     => (int)($doc->current_version ?? 1),
+            'status'      => 'published',
+            'status_text' => 'เผยแพร่โครงงานสู่สาธารณะเรียบร้อยแล้ว',
+            'by'          => "เจ้าหน้าที่: {$officerName}",
+            'date'        => $dateFormatted,
+        ];
+
+        DB::table('projects')->where('id', $projectId)->update([
+            'status_project' => 'publish',
+            'updated_at'     => now(),
+        ]);
+
+        if ($doc) {
+            DB::table('documents')->where('project_id', $projectId)->update([
+                'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
+                'updated_at'      => now(),
+            ]);
+        }
+
+        \App\Models\SystemLogmodel::record('project_publish', "เจ้าหน้าที่ ({$officerName}) เผยแพร่โครงงาน ({$project->title_th}) สู่สาธารณะ", session('id'), 'officer');
+
+        // ยิงแจ้งเตือนให้นักศึกษาทราบว่าเผยแพร่แล้ว
+        $stdMembers = DB::table('project_members')
+            ->join('student', 'project_members.student_id', '=', 'student.student_id')
+            ->where('project_members.project_id', $projectId)
+            ->pluck('student.id');
+        foreach ($stdMembers as $sId) {
+            \App\Http\Controllers\Boxnotificationcontroller::send(
+                $sId,
+                'student',
+                $projectId,
+                'publish',
+                'ยินดีด้วย! โครงงานของท่านได้รับการเผยแพร่สู่สาธารณะแล้ว',
+                $project->title_th,
+                url('/student'),
+                "เจ้าหน้าที่: {$officerName}"
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'เผยแพร่โครงงานสู่สาธารณะเรียบร้อยแล้ว',
+            'status'  => 'publish',
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ก้อนที่ 7: เมธอดยกเลิกการเผยแพร่โครงงาน (Unpublish Project) สำหรับ เจ้าหน้าที่
+    |--------------------------------------------------------------------------
+    */
+    public function unpublishProject(Request $request)
+    {
+        $projectId = (int)$request->input('project_id');
+        $officerId = session('id');
+        $officer = DB::table('admins')->where('id', $officerId)->first();
+        $officerName = $officer->name ?? (session('name') ?? 'เจ้าหน้าที่');
+
+        if (!$projectId) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบรหัสโครงงาน'], 400);
+        }
+
+        $project = DB::table('projects')->where('id', $projectId)->first();
+        if (!$project) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลโครงงาน'], 404);
+        }
+
+        $thaiMonths = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        $ts = time();
+        $dateFormatted = date('j', $ts) . ' ' . $thaiMonths[(int)date('n', $ts)] . ' ' . (date('Y', $ts) + 543) . ' ' . date('H:i', $ts) . ' น.';
+
+        $doc = DB::table('documents')->where('project_id', $projectId)->first();
+        $history = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
+        if (!is_array($history)) $history = [];
+
+        $history[] = [
+            'version'     => (int)($doc->current_version ?? 1),
+            'status'      => 'unpublished',
+            'status_text' => 'ยกเลิกการเผยแพร่โครงงาน ย้อนกลับมาเป็นผ่านสมบูรณ์',
+            'by'          => "เจ้าหน้าที่: {$officerName}",
+            'date'        => $dateFormatted,
+        ];
+
+        DB::table('projects')->where('id', $projectId)->update([
+            'status_project' => 'success',
+            'updated_at'     => now(),
+        ]);
+
+        if ($doc) {
+            DB::table('documents')->where('project_id', $projectId)->update([
+                'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
+                'updated_at'      => now(),
+            ]);
+        }
+
+        \App\Models\SystemLogmodel::record('project_unpublish', "เจ้าหน้าที่ ({$officerName}) ยกเลิกการเผยแพร่โครงงาน ({$project->title_th})", session('id'), 'officer');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ยกเลิกการเผยแพร่โครงงานเรียบร้อยแล้ว สถานะถูกย้อนกลับมาเป็น "ผ่านโครงงานสมบูรณ์"',
+            'status'  => 'success',
+        ]);
     }
 }

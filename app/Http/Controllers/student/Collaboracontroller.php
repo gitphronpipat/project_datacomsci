@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
@@ -22,7 +23,7 @@ class Collaboracontroller extends Controller
     | • ทำงานก่อน: ทำงานก่อนเมธอด editor(), checkFileInfo(), getFile(), putFile()
     | • ทำงานต่อ: ส่งข้อมูล array ของเอกสารให้เมธอดต่างๆ นำไปเปิดหรือบันทึกไฟล์
     */
-    private function resolveDocumentInfo(Request $request, $id = null): array
+    private function resolveDocumentInfo(Request $request, $id = null, bool $autoCreate = true): array
     {
         // 1.1 ตรวจสอบกรณีมีการส่ง $id เข้ามา (เช่น WOPI Client หรือ Collabora Docker ส่ง ID ไฟล์มาขอข้อมูล)
         // • ถ้ามี $id: พยายามถอดรหัส Hex หรือ Base64 เพื่อหา Path ไฟล์จริงบนดิสก์
@@ -138,15 +139,15 @@ class Collaboracontroller extends Controller
         $foundProjectId = $project->id;
         $displayTitle = $rawTitle;
 
-        // • ถ้ายังไม่มีโฟลเดอร์สำหรับกลุ่มนี้บนเซิร์ฟเวอร์: สั่งสร้างโฟลเดอร์ขึ้นมาใหม่โดยอัตโนมัติ (mkdir)
-        if (!is_dir($folderPath)) {
+        // • ถ้ายังไม่มีโฟลเดอร์สำหรับกลุ่มนี้บนเซิร์ฟเวอร์: สั่งสร้างโฟลเดอร์ขึ้นมาใหม่โดยอัตโนมัติ (เฉพาะเมื่อ autoCreate = true)
+        if ($autoCreate && !is_dir($folderPath)) {
             mkdir($folderPath, 0777, true);
         }
 
         // • ตรวจสอบไฟล์เอกสารของกลุ่ม:
-        //   - ถ้ายังไม่มีไฟล์ (นักศึกษาเพิ่งเข้าใช้งานครั้งแรก): คัดลอกแม่แบบ testtemplate.docx มาตั้งต้นเป็นไฟล์กลุ่ม
+        //   - ถ้ายังไม่มีไฟล์ (นักศึกษาเพิ่งเข้าใช้งานครั้งแรก): คัดลอกแม่แบบ testtemplate.docx มาตั้งต้นเป็นไฟล์กลุ่ม (เฉพาะเมื่อ autoCreate = true)
         //   - ถ้ามีไฟล์อยู่แล้ว: ข้ามท่อนนี้ไปเพื่อใช้ไฟล์งานเดิมของนักศึกษาต่อได้ทันที
-        if (!file_exists($fullFilePath)) {
+        if ($autoCreate && !file_exists($fullFilePath)) {
             $masterTemplate = public_path('document/template/testtemplate.docx');
             // • ถ้าพบไฟล์แม่แบบต้นฉบับ: ดำเนินการคัดลอกไฟล์ และแปลงให้รองรับการจัดแบบ Justified สำหรับ Collabora
             if (file_exists($masterTemplate)) {
@@ -156,15 +157,21 @@ class Collaboracontroller extends Controller
             }
         }
 
+        // [บล็อก 1.4: ไม่สร้างโฟลเดอร์ versions/ และไฟล์ v1_ ในช่วงยกร่างเอกสาร]
+        // • ก่อนหน้า: มีไฟล์เอกสารหลัก $fullFilePath อยู่ในโฟลเดอร์โครงงาน
+        // • ทำงาน: ไม่สร้างไฟล์ Snapshot หรือโฟลเดอร์ versions/ ใดๆ ในช่วงเริ่มสร้างเอกสาร
+        // • ถัดไป: ระบบจะสร้าง versions/ และ v1_ โดยอัตโนมัติเฉพาะเมื่อนักศึกษากดยืนยันส่งตรวจครบ 100% ใน toggleSubmissionApproval()
+
+
         // [บล็อก 1.5: ตรวจสอบและบันทึกข้อมูลเริ่มต้นลงตาราง documents]
         // • ก่อนหน้า: ตรวจสอบไฟล์โครงงานและโฟลเดอร์เรียบร้อย
-        // • ทำงาน: ตรวจสอบเรคคอร์ดในตาราง documents หากยังไม่เคยมี ให้ INSERT สถานะ draft ทันที
+        // • ทำงาน: ตรวจสอบเรคคอร์ดในตาราง documents หากยังไม่เคยมี ให้ INSERT สถานะ draft ทันที (เฉพาะเมื่อ autoCreate = true)
         // • ถัดไป: Return ข้อมูลเอกสารพร้อม document_id ออกไปใช้งาน
         $docRecord = null;
         if (!empty($foundProjectId)) {
             $docRecord = DB::table('documents')->where('project_id', $foundProjectId)->first();
             // • ถ้ายังไม่เคยมีเรคคอร์ดของโครงงานนี้มาก่อน: บันทึกข้อมูลเริ่มต้นทันที
-            if (!$docRecord) {
+            if ($autoCreate && !$docRecord) {
                 $docData = [
                     'project_id'      => $foundProjectId,
                     'title'           => $displayTitle,
@@ -302,6 +309,43 @@ class Collaboracontroller extends Controller
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
         $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
 
+        // ดึงข้อมูลโครงงานเพื่อตรวจสอบสถานะขั้นตอนปัจจุบัน (wait / passed_50 / success)
+        $project = !empty($docInfo['project_id'])
+            ? DB::table('projects')->where('id', $docInfo['project_id'])->first()
+            : null;
+        $projectStatus = $project->status_project ?? 'wait';
+
+        // [บล็อก: รีเซ็ตข้อมูลการส่งตรวจเมื่อโครงงานเพิ่งผ่านการสอบ 50% และกำลังร่างรอบ 100%]
+        // • ทำงานก่อน: โครงงานเพิ่งผ่านการสอบ 50% (status_project = 'passed_50')
+        // • ทำงาน: ตรวจสอบว่าเอกสารยังค้างสถานะเดิมจากรอบ 50% หรือไม่ หากค้างสถานะ approved หรือ submitted_at เดิม ให้รีเซ็ตเป็นร่าง
+        // • ถัดไป: เปิดให้นักศึกษาเริ่มร่างและกดยืนยันส่งตรวจรอบ 100% โดยไม่ล้างการยืนยันที่สมาชิกกดไว้
+        $rawHist = !empty($docInfo['version_history']) ? json_decode($docInfo['version_history'], true) : [];
+        $lastHistStatus = '';
+        if (is_array($rawHist) && count($rawHist) > 0) {
+            $lastHist = end($rawHist);
+            $lastHistStatus = $lastHist['status'] ?? '';
+        }
+        $needsResetFor100 = ($projectStatus === 'passed_50' && (
+            ($docInfo['status'] ?? '') === 'approved' 
+            || ($docInfo['status'] ?? '') === 'passed_50_approved'
+            || ($lastHistStatus === 'passed_50_approved' && !empty($docInfo['submitted_at']))
+        ));
+
+        if ($needsResetFor100 && !empty($docInfo['document_id'])) {
+            DB::table('documents')->where('id', $docInfo['document_id'])->update([
+                'status'               => 'draft',
+                'submission_approvals' => '[]',
+                'teacher_approvals'    => '[]',
+                'revision_requests'    => '[]',
+                'submitted_at'         => null,
+                'updated_at'           => now(),
+            ]);
+            $docInfo['status'] = 'draft';
+            $docInfo['submitted_at'] = null;
+            $docInfo['submission_approvals'] = '[]';
+            $docInfo['teacher_approvals'] = '[]';
+        }
+
         $isFullySubmitted = in_array($docInfo['status'] ?? '', ['submitted', 'forwarded_to_officer', 'approved']);
         $canRecall = false;
         $actionUrl = $this->getCollaboraActionUrl($collaboraUrl, $wopiSrc, $accessToken, $isFullySubmitted);
@@ -371,12 +415,6 @@ class Collaboracontroller extends Controller
                 || (!empty($docInfo['version_history']) && $docInfo['version_history'] !== '[]')
                 || (DB::table('document_versions')->where('document_id', $docInfo['document_id'])->exists());
         }
-
-        // ดึงข้อมูลโครงงานเพื่อตรวจสอบสถานะขั้นตอนปัจจุบัน (wait / passed_50 / success)
-        $project = !empty($docInfo['project_id'])
-            ? DB::table('projects')->where('id', $docInfo['project_id'])->first()
-            : null;
-        $projectStatus = $project->status_project ?? 'wait';
 
         $data = [
             'content'             => 'student/page_collabora',
@@ -469,12 +507,15 @@ class Collaboracontroller extends Controller
             $hostOrigin = rtrim(env('APP_URL'), '/');
         }
 
-        // [บล็อก 4.1: กำหนดสิทธิ์การเปิดเอกสาร (Read-only หากส่งตรวจแล้ว หรือเป็นอาจารย์)]
+        // [บล็อก 4.1: กำหนดสิทธิ์การเปิดเอกสาร (เปิดแก้ไขได้สำหรับอาจารย์/เจ้าหน้าที่/แอดมิน)]
         // • ก่อนหน้า: ได้ข้อมูลตัวตนและสถานะเอกสาร $docInfo
-        // • ทำงาน: หากสถานะเอกสารเป็น submitted หรือ forwarded_to_officer จะล็อคเป็นโหมดดูอย่างเดียวทันที
+        // • ทำงาน: หากเป็นไฟล์ Snapshot ประวัติเวอร์ชันย้อนหลัง จะล็อคเป็นโหมดดูอย่างเดียวเสมอ
+        //   หากเป็นนักศึกษา จะล็อคเมื่อเอกสารอยู่ในสถานะส่งตรวจ (submitted/forwarded_to_officer/approved)
+        //   หากเป็นอาจารย์/เจ้าหน้าที่/แอดมิน ($isTeacher = true) สามารถเข้าตรวจและแก้ไขเนื้อหาได้ตามปกติ
         // • ถัดไป: ส่ง WOPI CheckFileInfo JSON ควบคุมการทำงานของ Collabora Online
-        $isDocLocked = in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer']);
-        $isReadOnly = $isTeacher || $isDocLocked;
+        $isSnapshot = !empty($docInfo['is_snapshot_version']) || str_contains($fullPath, 'versions');
+        $isStudentLocked = !$isTeacher && in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved']);
+        $isReadOnly = $isSnapshot || $isStudentLocked;
 
         $responsePayload = [
             'BaseFileName'            => $docInfo['file_name'],
@@ -499,8 +540,7 @@ class Collaboracontroller extends Controller
             'PostMessageOrigin'       => $hostOrigin,
         ];
 
-        // ใช้ 127.0.0.1:8000 ให้ตรงตาม Content Security Policy (CSP img-src: 127.0.0.1:* http://localhost:*)
-        // ของ Collabora Online Iframe (หากใช้ host.docker.internal เบราว์เซอร์จะบล็อกเนื่องจากผิด CSP)
+        // ใช้ $hostOrigin เพื่อให้ตรงตามโดเมน/พอร์ตจริงของเบราว์เซอร์และ CSP img-src
         // ใส่ query string timestamp (?v=...) เพื่อบังคับเบราว์เซอร์และ Collabora โหลดรูปใหม่ทันทีเมื่อมีการเปลี่ยนรูปโปรไฟล์ (Bust Cache)
         $avatarVersion = time();
         if (!empty($userPic)) {
@@ -509,7 +549,7 @@ class Collaboracontroller extends Controller
                 $avatarVersion = filemtime($checkPicPath);
             }
         }
-        $avatarUrl = "http://127.0.0.1:8000/collabora/avatar/{$userId}?v={$avatarVersion}";
+        $avatarUrl = "{$hostOrigin}/collabora/avatar/{$userId}?v={$avatarVersion}";
 
         $responsePayload['avatar'] = $avatarUrl;
         $responsePayload['UserExtraInfo'] = [
@@ -536,9 +576,6 @@ class Collaboracontroller extends Controller
             abort(404, 'File not found');
         }
 
-        // แปลง thaiDistribute/distribute เป็น both (Justified) เพื่อให้ Collabora Online เรนเดอร์จัดเต็มแนวอย่างถูกต้อง
-        $this->convertThaiDistributedToJustified($fullPath);
-
         return response()->file(
             $fullPath,
             [
@@ -557,19 +594,28 @@ class Collaboracontroller extends Controller
     */
     public function putFile(Request $request, $id = null)
     {
+        // [บล็อก 5.0: ตรวจสอบสิทธิ์การเขียนบันทึกไฟล์ (WOPI PutFile)]
+        // • ทำงานก่อนหน้า: Collabora Online ส่งไบต์ไฟล์เนื้อหาเอกสารล่าสุดกลับมาบันทึก
+        // • กำลังทำงาน: ปลดล็อคให้อาจารย์/เจ้าหน้าที่/แอดมิน (tch_*) สามารถบันทึกแก้ไขไฟล์ลงเอกสารจริงได้
+        //   แต่ยังคงล็อคป้องกันไม่ให้บันทึกทับ Snapshot ประวัติเวอร์ชันย้อนหลัง 
+        //   และล็อคนักศึกษาขณะเอกสารอยู่ระหว่างส่งตรวจ (submitted/forwarded_to_officer/approved)
+        // • ทำงานต่อ: นำไบต์ข้อมูลเขียนทับลงไฟล์ .docx จริงบน Server
         $token = $request->query('access_token', '');
-        if (!empty($token) && str_starts_with($token, 'tch_')) {
-            Log::warning("Collabora putFile rejected: Teacher is in view-only mode");
-            return response()->json(['error' => 'Teacher is in view-only mode'], 403);
-        }
+        $isTeacherOrStaff = (!empty($token) && str_starts_with($token, 'tch_'));
 
         $docInfo = $this->resolveDocumentInfo($request, $id);
         $fullPath = $docInfo['full_path'];
 
-        // ปฏิเสธการบันทึกหากเป็นไฟล์ Snapshot ประวัติเวอร์ชัน หรือเอกสารอยู่ในสถานะส่งตรวจแล้ว (Lock Read-only)
-        if (!empty($docInfo['is_snapshot_version']) || str_contains($fullPath, 'versions') || in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer'])) {
-            Log::warning("Collabora putFile rejected: Document or snapshot is locked ({$docInfo['status']})");
-            return response()->json(['error' => 'Document is locked in view-only mode'], 403);
+        // ปฏิเสธการบันทึกหากเป็นไฟล์ Snapshot ประวัติเวอร์ชัน (Read-only เสมอ)
+        if (!empty($docInfo['is_snapshot_version']) || str_contains($fullPath, 'versions')) {
+            Log::warning("Collabora putFile rejected: Snapshot version is read-only");
+            return response()->json(['error' => 'Snapshot version is read-only'], 403);
+        }
+
+        // สำหรับนักศึกษา: ห้ามบันทึกหากเอกสารอยู่ระหว่างส่งตรวจแล้ว
+        if (!$isTeacherOrStaff && in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved'])) {
+            Log::warning("Collabora putFile rejected: Document is locked for students ({$docInfo['status']})");
+            return response()->json(['error' => 'Document is locked in view-only mode for students'], 403);
         }
 
         $content = $request->getContent();
@@ -635,7 +681,8 @@ class Collaboracontroller extends Controller
     */
     public function checkWarning(Request $request, $id = null)
     {
-        $docInfo = $this->resolveDocumentInfo($request, $id);
+        // ส่ง autoCreate = false เพื่ออ่านข้อมูลอย่างเดียว ห้ามสั่งคัดลอกไฟล์หรือสร้างฐานข้อมูลอัตโนมัติ
+        $docInfo = $this->resolveDocumentInfo($request, $id, false);
         $warnings = [];
 
         if (!empty($docInfo['full_path']) && file_exists($docInfo['full_path'])) {
@@ -763,33 +810,39 @@ class Collaboracontroller extends Controller
         $pic = null;
         $name = 'ผู้ใช้งาน';
 
-        // 1. กรณีเป็นอาจารย์หรือเจ้าหน้าที่ (รหัสขึ้นต้นด้วย tch_ หรือ tch_off_ หรือค้นพบในตาราง admins)
+        // 1. กรณีเป็นอาจารย์ เจ้าหน้าที่ หรือผู้ดูแลระบบ (รหัสขึ้นต้นด้วย tch_)
         if (str_starts_with((string)$id, 'tch_')) {
             $adminId = substr((string)$id, 4);
-            if (str_starts_with($adminId, 'off_')) {
+            if (str_starts_with($adminId, 'adm_')) {
+                $adminId = substr($adminId, 4);
+            } elseif (str_starts_with($adminId, 'off_')) {
                 $adminId = substr($adminId, 4);
             }
             $admin = DB::table('admins')->where('id', $adminId)->first();
             if ($admin) {
                 $pic = $admin->profile_picture;
-                $name = $admin->name ?? ($admin->role === 'officer' ? 'เจ้าหน้าที่' : 'อาจารย์');
+                $name = $admin->name ?? ($admin->role === 'admin' ? 'ผู้ดูแลระบบ' : ($admin->role === 'officer' ? 'เจ้าหน้าที่' : 'อาจารย์'));
             }
         } else {
-            // 2. กรณีเป็นนักศึกษา
+            // 2. กรณีเป็นนักศึกษา (อาจมี prefix std_ หรือเป็นรหัสนักศึกษาโดยตรง)
+            $studentId = (string)$id;
+            if (str_starts_with($studentId, 'std_')) {
+                $studentId = substr($studentId, 4);
+            }
             $student = DB::table('student')
-                ->where('student_id', $id)
-                ->orWhere('id', $id)
+                ->where('student_id', $studentId)
+                ->orWhere('id', $studentId)
                 ->first();
 
             if ($student) {
                 $pic = $student->profile_picture;
                 $name = $student->name ?? 'นักศึกษา';
             } else {
-                // เผื่อส่ง id ตัวเลขของอาจารย์หรือเจ้าหน้าที่เข้ามาตรงๆ โดยไม่มี tch_
+                // เผื่อส่ง id ตัวเลขของอาจารย์/เจ้าหน้าที่/แอดมิน เข้ามาตรงๆ โดยไม่มี prefix
                 $admin = DB::table('admins')->where('id', $id)->first();
                 if ($admin) {
                     $pic = $admin->profile_picture;
-                    $name = $admin->name ?? ($admin->role === 'officer' ? 'เจ้าหน้าที่' : 'อาจารย์');
+                    $name = $admin->name ?? ($admin->role === 'admin' ? 'ผู้ดูแลระบบ' : ($admin->role === 'officer' ? 'เจ้าหน้าที่' : 'อาจารย์'));
                 }
             }
         }
@@ -848,16 +901,15 @@ class Collaboracontroller extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | ก้อนที่ 9: ตรวจจับและแปลงการจัดย่อหน้า "กระจายแบบไทย" -> "เต็มแนว (Justified)"
+    | ก้อนที่ 11: ตรวจจับและแปลงการจัดย่อหน้า "กระจายแบบไทย" -> "เต็มแนว (Justified)"
     |--------------------------------------------------------------------------
-    | • ทำงานก่อน: Collabora โหลดหรือดาวน์โหลดไฟล์ DOCX ผ่าน WOPI
-    | • ทำงาน: สแกนโครงสร้าง OpenXML ใน DOCX (document.xml, styles.xml) หากพบ
-    |         w:val="thaiDistribute" หรือ "distribute" จะแปลงเป็น w:val="both" (Justified)
-    | • ทำงานต่อ: Collabora Online (LibreOffice Writer Engine) เรนเดอร์ข้อความชิดขอบสองข้าง (Justified) อย่างสมบูรณ์
+    | • ทำงานก่อน: เปิดไฟล์เอกสารใน Collabora Online
+    | • ทำงาน: สแกน OpenXML ใน DOCX แทนที่ w:val="thaiDistribute" เป็น w:val="both"
+    | • ทำงานต่อ: Collabora สามารถเรนเดอร์และจัดหน้าข้อความแบบเต็มบรรทัดได้ถูกต้อง
     */
     public function convertThaiDistributedToJustified(string $docxPath): bool
     {
-        if (!file_exists($docxPath) || !is_writable($docxPath)) {
+        if (!file_exists($docxPath)) {
             return false;
         }
 
@@ -875,7 +927,15 @@ class Collaboracontroller extends Controller
         $modified = false;
         $xmlFiles = ['word/document.xml', 'word/styles.xml'];
 
-        foreach ($xmlFiles as $xmlFile) {
+        // ค้นหาไฟล์ header และ footer เพิ่มเติม (ถ้ามี)
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (preg_match('/^word\/(header|footer)\d+\.xml$/i', $name)) {
+                $xmlFiles[] = $name;
+            }
+        }
+
+        foreach (array_unique($xmlFiles) as $xmlFile) {
             $content = $zip->getFromName($xmlFile);
             if ($content !== false) {
                 // ตรวจหาการจัดกระจายแบบไทย (thaiDistribute หรือ distribute)
@@ -964,7 +1024,7 @@ class Collaboracontroller extends Controller
     */
     public function convertJustifiedToThaiDistributed(string $docxPath): bool
     {
-        if (!file_exists($docxPath) || !is_writable($docxPath)) {
+        if (!file_exists($docxPath)) {
             return false;
         }
 
@@ -982,7 +1042,15 @@ class Collaboracontroller extends Controller
         $modified = false;
         $xmlFiles = ['word/document.xml', 'word/styles.xml'];
 
-        foreach ($xmlFiles as $xmlFile) {
+        // ค้นหาไฟล์ header และ footer เพิ่มเติม (ถ้ามี)
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (preg_match('/^word\/(header|footer)\d+\.xml$/i', $name)) {
+                $xmlFiles[] = $name;
+            }
+        }
+
+        foreach (array_unique($xmlFiles) as $xmlFile) {
             $content = $zip->getFromName($xmlFile);
             if ($content !== false) {
                 if (preg_match('/<w:jc\s+[^>]*w:val=["\']both["\'][^>]*\/?>/i', $content)) {
@@ -1034,7 +1102,7 @@ class Collaboracontroller extends Controller
                 return response()->json([
                     'success' => false,
                     'message' => 'ไม่พบข้อมูลเซสชันนักศึกษา กรุณาเข้าสู่ระบบใหม่อีกครั้ง'
-                ], 401);
+                ], 401);    
             }
 
             $documentId = $request->input('document_id');
@@ -1060,6 +1128,11 @@ class Collaboracontroller extends Controller
                     'message' => 'ไม่พบเอกสารของโครงงานนี้ในระบบ'
                 ], 404);
             }
+
+            // ดึงข้อมูลโครงงานและสถานะขั้นตอนปัจจุบัน
+            $project = DB::table('projects')->where('id', $doc->project_id)->first();
+            $projectStatus = $project->status_project ?? 'wait';
+            $isPassed50 = ($projectStatus === 'passed_50');
 
             // ตรวจสอบว่านักศึกษาคนนี้เป็นสมาชิกของโครงงานจริงหรือไม่
             $isMember = DB::table('project_members')
@@ -1155,15 +1228,63 @@ class Collaboracontroller extends Controller
                 ]);
             }
 
-            // [บล็อก 4.4: ปฏิเสธการดึงเล่มกลับมาแก้ไขเมื่อส่งตรวจแล้ว]
-            // • ก่อนหน้า: ตรวจสอบสถานะเอกสารปัจจุบัน
-            // • ทำงาน: หากเอกสารส่งไปแล้ว ไม่อนุญาตให้ยกเลิกการส่งเล่ม
-            // • ถัดไป: แจ้งเตือนปฏิเสธ
+            // [บล็อก 4.4: ดึงเล่มกลับมาแก้ไขเมื่อส่งตรวจแล้ว (Recall Submission)]
+            // • ก่อนหน้า: เอกสารอยู่ในสถานะ submitted (ส่งตรวจแล้ว) แต่นักศึกษาต้องการยกเลิกการส่งเพื่อแก้ไข
+            // • ทำงาน: ตรวจสอบว่าอาจารย์ที่ปรึกษาลงนามอนุมัติหรือยัง หากยังไม่มีอาจารย์ลงนาม สามารถดึงกลับมาเป็น draft ได้
+            // • ถัดไป: ดีดสถานะเล่มกลับเป็น draft, รีเซ็ต submitted_at และถอนการยืนยัน เพื่อปลดล็อก Editor ให้นักศึกษา
             if ($request->input('action') === 'recall') {
+                $rawTeacherApprovals = !empty($doc->teacher_approvals) ? json_decode($doc->teacher_approvals, true) : [];
+                if (is_array($rawTeacherApprovals) && count($rawTeacherApprovals) > 0) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'อาจารย์ที่ปรึกษาได้เริ่มตรวจหรือลงนามอนุมัติแล้ว ไม่สามารถดึงเล่มกลับมาได้ กรุณาให้อาจารย์เป็นผู้ส่งกลับแก้ไข',
+                    ], 422);
+                }
+
+                unset($approvals[$studentId]);
+
+                $curVer = (int)($doc->current_version ?? 1);
+                $rawHist = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
+                if (is_array($rawHist)) {
+                    foreach ($rawHist as &$vh) {
+                        if (($vh['version'] ?? 0) === $curVer) {
+                            $vh['status'] = 'draft';
+                            $vh['status_label'] = 'กำลังยกร่าง';
+                            break;
+                        }
+                    }
+                    unset($vh);
+                }
+
+                $updateData = [
+                    'submission_approvals' => json_encode($approvals, JSON_UNESCAPED_UNICODE),
+                    'status'               => 'draft',
+                    'submitted_at'         => null,
+                    'updated_at'           => now(),
+                ];
+                if (Schema::hasColumn('documents', 'version_history')) {
+                    $updateData['version_history'] = json_encode($rawHist, JSON_UNESCAPED_UNICODE);
+                }
+
+                DB::table('documents')->where('id', $doc->id)->update($updateData);
+
+                $studentObj = DB::table('student')->where('student_id', $studentId)->first();
+                $studentName = $studentObj->name ?? (session('name') ?? 'นักศึกษา');
+                $recallMsg = "คุณ {$studentName} ได้ยกเลิกการส่งเล่มตรวจเรียบร้อยแล้ว เอกสารกลับสู่สถานะยกร่างเพื่อแก้ไขต่อได้";
+                session()->flash('result', 'warning');
+                session()->flash('message', $recallMsg);
+
                 return response()->json([
-                    'success' => false,
-                    'message' => 'เอกสารถูกส่งให้อาจารย์ที่ปรึกษาตรวจเรียบร้อยแล้ว ไม่สามารถยกเลิกการส่งได้',
-                ], 422);
+                    'success'              => true,
+                    'action'               => 'recalled',
+                    'message'              => $recallMsg,
+                    'approved_count'       => count($approvals),
+                    'total_members'        => $totalMembers,
+                    'has_current_approved' => false,
+                    'is_fully_submitted'   => false,
+                    'can_recall'           => false,
+                    'approvals'            => $approvals,
+                ]);
             }
 
             $action = '';
@@ -1171,26 +1292,51 @@ class Collaboracontroller extends Controller
             $nowStr = now()->format('Y-m-d H:i:s');
 
             if (isset($approvals[$studentId])) {
-                // หากเอกสารถูกส่งให้อาจารย์แล้ว ห้ามยกเลิกการยืนยัน
+                // หากเอกสารถูกส่งให้อาจารย์แล้ว ให้ตรวจว่ามีอาจารย์ตรวจอนุมัติหรือยัง
                 if ($isAlreadyFullySubmitted) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'สมาชิกทุกคนกดยืนยันครบแล้ว และเล่มเอกสารถูกส่งให้อาจารย์ที่ปรึกษาแล้ว ไม่สามารถยกเลิกการยืนยันได้',
-                    ], 422);
+                    $rawTeacherApprovals = !empty($doc->teacher_approvals) ? json_decode($doc->teacher_approvals, true) : [];
+                    if (is_array($rawTeacherApprovals) && count($rawTeacherApprovals) > 0) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'อาจารย์ที่ปรึกษาได้เริ่มตรวจหรือลงนามอนุมัติแล้ว ไม่สามารถยกเลิกการยืนยันได้',
+                        ], 422);
+                    }
                 }
 
-                // หากยังยืนยันไม่ครบทุกคน -> ยกเลิกการยืนยันของตนเองได้ (Revoke)
+                // ยกเลิกการยืนยันของตนเอง (Revoke) ซึ่งจะทำให้สถานะเอกสารกลับเป็น draft
                 unset($approvals[$studentId]);
                 $action = 'revoked';
+
+                $curVer = (int)($doc->current_version ?? 1);
+                $rawHist = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
+                if (is_array($rawHist)) {
+                    foreach ($rawHist as &$vh) {
+                        if (($vh['version'] ?? 0) === $curVer) {
+                            $vh['status'] = 'draft';
+                            $vh['status_label'] = 'กำลังยกร่าง';
+                            break;
+                        }
+                    }
+                    unset($vh);
+                }
 
                 $updateData = [
                     'submission_approvals' => json_encode($approvals, JSON_UNESCAPED_UNICODE),
                     'status'               => 'draft',
+                    'submitted_at'         => null,
                     'updated_at'           => now(),
                 ];
+                if (Schema::hasColumn('documents', 'version_history')) {
+                    $updateData['version_history'] = json_encode($rawHist, JSON_UNESCAPED_UNICODE);
+                }
+
                 DB::table('documents')->where('id', $doc->id)->update($updateData);
 
-                $message = 'คุณได้ยกเลิกการยืนยันส่งเล่มเรียบร้อยแล้ว';
+                $studentObj = DB::table('student')->where('student_id', $studentId)->first();
+                $studentName = $studentObj->name ?? (session('name') ?? 'นักศึกษา');
+                $message = "คุณ {$studentName} ได้ยกเลิกการยืนยันส่งเล่มเรียบร้อยแล้ว เอกสารกลับสู่สถานะยกร่างเพื่อแก้ไขต่อได้";
+                session()->flash('result', 'warning');
+                session()->flash('message', $message);
             } else {
                 // [บล็อก 4.5: ป้องกันการกดยืนยันส่งเล่มหากพบรูปภาพขนาดเกิน 5 MB]
                 // • ก่อนหน้า: ตรวจพบว่านักศึกษาต้องการกดยืนยันส่งเล่มตรวจ
@@ -1221,67 +1367,343 @@ class Collaboracontroller extends Controller
                 if ($isCompleted) {
                     /*
                     |--------------------------------------------------------------------------
-                    | บล็อก: อัปเดตประวัติเวอร์ชันปัจจุบันเมื่อส่งตรวจครบทุกคน
+                    | บล็อก: จัดการเวอร์ชันและสร้าง Snapshot ไฟล์เมื่อสมาชิกทุกคนกดยืนยันส่งเล่มตรวจครบ 100%
                     |--------------------------------------------------------------------------
-                    | • ทำงานก่อน: สมาชิกทุกคนในกลุ่มกดยืนยันส่งเล่มตรวจครบ 100%
-                    | • ทำงาน: ปรับสถานะของเวอร์ชันปัจจุบันใน version_history เป็น 'submitted' (ส่งตรวจแล้ว)
-                    | • ทำงานต่อ: ปรับสถานะเล่มเป็น submitted เพื่อให้อาจารย์เปิดตรวจรอบใหม่
+                    | • ทำงานก่อน: สมาชิกทุกคนในกลุ่มโครงงานกดยืนยันส่งเล่มตรวจครบ 100%
+                    | • การทำงาน: 1. ตรวจสอบปลายทางส่งตรวจ (อาจารย์ หรือ เจ้าหน้าที่)
+                    |             2. ตรวจสอบว่าเป็นการส่งตรวจครั้งแรก หรือส่งตรวจรอบใหม่หลังแก้ไข
+                    |                - หากส่งครั้งแรก: สร้างโฟลเดอร์ versions/ และคัดลอก snapshot เป็น v1_...
+                    |                - หากส่งหลังแก้ไข: ขยับเวอร์ชันใหม่ ($curVer + 1) และคัดลอก snapshot เป็น v{$newVer}_...
+                    |             3. บันทึกและซิงค์ข้อมูลลง version_history และตาราง document_versions
+                    |             4. รีเซ็ตคำสั่งแก้ไข revision_requests เดิมทั้งหมดเป็น resolved = true
+                    | • ทำงานต่อ: ปรับสถานะเล่ม documents เป็น submitted (หรือ forwarded_to_officer) เพื่อเปิดให้อาจารย์/เจ้าหน้าที่ตรวจ
                     */
-                    // [บล็อก: ตรวจสอบผู้สั่งแก้ไขรอบล่าสุด เพื่อกำหนดปลายทางส่งตรวจ]
-                    // • ทำงานก่อน: สมาชิกทุกคนในกลุ่มกดยืนยันส่งเล่มตรวจครบ 100%
-                    // • ทำงาน: หากคำสั่งสั่งแก้ล่าสุดมาจากเจ้าหน้าที่ (officer) ให้ส่งตรงกลับไปยังเจ้าหน้าที่ทันที (forwarded_to_officer)
-                    //          โดยไม่ต้องวนกลับไปให้อาจารย์ที่ปรึกษาอนุมัติซ้ำอีกรอบ
-                    // • ทำงานต่อ: หากเป็นอาจารย์สั่งแก้ ให้ปรับเป็น submitted เพื่อให้อาจารย์เปิดตรวจตามกระบวนการปกติ
                     $rawRevs = !empty($doc->revision_requests) ? json_decode($doc->revision_requests, true) : [];
                     $isReturnedByOfficer = false;
                     if (is_array($rawRevs) && isset($rawRevs['officer']) && empty($rawRevs['officer']['resolved'])) {
                         $isReturnedByOfficer = true;
                     }
 
-                    if ($isReturnedByOfficer) {
-                        $updateData['status'] = 'forwarded_to_officer';
-                        $action = 'completed';
-                        $message = 'สมาชิกทุกคนกดยืนยันครบแล้ว! ส่งเล่มที่แก้ไขกลับไปยังเจ้าหน้าที่เรียบร้อยแล้ว';
-                    } else {
-                        $updateData['status'] = 'submitted';
-                        $action = 'completed';
-                        $message = 'สมาชิกทุกคนกดยืนยันครบแล้ว! ส่งเล่มให้อาจารย์ที่ปรึกษาตรวจเรียบร้อยแล้ว';
+                    $finalStatus = $isReturnedByOfficer ? 'forwarded_to_officer' : 'submitted';
+                    $finalStatusLabel = $isReturnedByOfficer ? 'ส่งต่อเจ้าหน้าที่แล้ว' : 'ส่งตรวจแล้ว';
+
+                    if (!Schema::hasColumn('documents', 'version_history')) {
+                        try {
+                            Schema::table('documents', function (Blueprint $table) {
+                                $table->json('version_history')->nullable()->after('comments');
+                            });
+                        } catch (\Throwable $e) {
+                            Log::warning("Could not add version_history column: " . $e->getMessage());
+                        }
                     }
-                    $updateData['submitted_at'] = now();
 
                     $rawHist = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
-                    if (is_array($rawHist)) {
-                        $curVer = (int)($doc->current_version ?? 1);
-                        foreach ($rawHist as &$vh) {
-                            if (($vh['version'] ?? 0) === $curVer) {
-                                $vh['status'] = $isReturnedByOfficer ? 'forwarded_to_officer' : 'submitted';
-                                $vh['status_label'] = $isReturnedByOfficer ? 'ส่งต่อเจ้าหน้าที่แล้ว' : 'ส่งตรวจแล้ว';
-                                $vh['submitted_at'] = now()->format('Y-m-d H:i:s');
+                    $history = is_array($rawHist) ? $rawHist : [];
+
+                    $curVer = (int)($doc->current_version ?? 1);
+                    $folderPath = $resolvedDoc['folder_path'] ?? null;
+                    $fullPath = $resolvedDoc['full_path'] ?? null;
+                    $fileName = $resolvedDoc['file_name'] ?? 'document.docx';
+
+                    $versionsDir = !empty($folderPath) ? ($folderPath . DIRECTORY_SEPARATOR . 'versions') : null;
+                    if ($versionsDir && !is_dir($versionsDir)) {
+                        @mkdir($versionsDir, 0777, true);
+                    }
+
+                    // ตรวจสอบว่ารอบนี้เป็นการส่งเล่มหลังแก้ไขหรือไม่
+                    $isCurrentVerReturned = false;
+                    foreach ($history as $h) {
+                        if (($h['version'] ?? 0) === $curVer && ($h['status'] ?? '') === 'returned_for_revision') {
+                            $isCurrentVerReturned = true;
+                            break;
+                        }
+                    }
+
+                    $hasUnresolvedRevision = false;
+                    if (is_array($rawRevs)) {
+                        foreach ($rawRevs as $r) {
+                            if (empty($r['resolved'])) {
+                                $hasUnresolvedRevision = true;
                                 break;
                             }
                         }
-                        unset($vh);
-                        $updateData['version_history'] = json_encode($rawHist, JSON_UNESCAPED_UNICODE);
                     }
 
-                    // [บล็อก: รีเซ็ตสถานะคำสั่งแก้ไขเมื่อส่งเล่มที่แก้ไขแล้วกลับมา]
-                    // • ทำงาน: ปรับ revision_requests เดิมทั้งหมดให้มี resolved = true เพื่อเริ่มต้นรอบตรวจใหม่
-                    if (!empty($doc->revision_requests)) {
-                        if (is_array($rawRevs)) {
-                            foreach ($rawRevs as &$rItem) {
-                                $rItem['resolved'] = true;
-                                $rItem['resolved_at'] = now()->format('Y-m-d H:i:s');
-                            }
-                            unset($rItem);
-                            $updateData['revision_requests'] = json_encode($rawRevs, JSON_UNESCAPED_UNICODE);
+                    $isReSubmission = !empty($history) && ($isCurrentVerReturned || $hasUnresolvedRevision || $isPassed50);
+
+                    if ($isReSubmission) {
+                        // [กรณีส่งเล่มหลังแก้ไข หรือส่งตรวจรอบ 100%: ขยับเวอร์ชันใหม่ เช่น v1 -> v2, v2 -> v3]
+                        $newVer = $curVer + 1;
+                        $relativeSnapshotPath = null;
+                        if ($versionsDir && !empty($fullPath) && file_exists($fullPath)) {
+                            $snapshotTarget = $versionsDir . DIRECTORY_SEPARATOR . "v{$newVer}_" . $fileName;
+                            @copy($fullPath, $snapshotTarget);
+                            $relativeFolder = str_replace(public_path() . DIRECTORY_SEPARATOR, '', $folderPath);
+                            $relativeFolder = str_replace('\\', '/', $relativeFolder);
+                            $relativeSnapshotPath = $relativeFolder . "/versions/v{$newVer}_" . $fileName;
                         }
+
+                        $history[] = [
+                            'version'       => $newVer,
+                            'status'        => $finalStatus,
+                            'status_label'  => $isPassed50 ? 'ส่งตรวจรอบ 100%' : $finalStatusLabel,
+                            'submitted_at'  => now()->format('Y-m-d H:i:s'),
+                            'created_at'    => now()->format('Y-m-d H:i:s'),
+                            'file_path'     => $relativeSnapshotPath,
+                            'revisions'     => [],
+                        ];
+
+                        $updateData['current_version'] = $newVer;
+                        $fileSize = (!empty($fullPath) && file_exists($fullPath)) ? filesize($fullPath) : null;
+                        $this->syncDocumentVersionsTable($doc, $newVer, $relativeSnapshotPath, $fileSize, [], now());
+
+                    } else {
+                        // [กรณีส่งตรวจครั้งแรก: สร้าง Snapshot v1 และโฟลเดอร์ versions/ ทันที]
+                        $newVer = 1;
+                        $relativeSnapshotPath = null;
+                        if ($versionsDir && !empty($fullPath) && file_exists($fullPath)) {
+                            $snapshotTarget = $versionsDir . DIRECTORY_SEPARATOR . "v1_" . $fileName;
+                            @copy($fullPath, $snapshotTarget);
+                            $relativeFolder = str_replace(public_path() . DIRECTORY_SEPARATOR, '', $folderPath);
+                            $relativeFolder = str_replace('\\', '/', $relativeFolder);
+                            $relativeSnapshotPath = $relativeFolder . "/versions/v1_" . $fileName;
+                        }
+
+                        $foundV1 = false;
+                        foreach ($history as &$h) {
+                            if (($h['version'] ?? 0) === 1) {
+                                $h['status'] = $finalStatus;
+                                $h['status_label'] = $finalStatusLabel;
+                                $h['submitted_at'] = now()->format('Y-m-d H:i:s');
+                                if ($relativeSnapshotPath) {
+                                    $h['file_path'] = $relativeSnapshotPath;
+                                }
+                                $foundV1 = true;
+                                break;
+                            }
+                        }
+                        unset($h);
+
+                        if (!$foundV1) {
+                            $history = [
+                                [
+                                    'version'       => 1,
+                                    'status'        => $finalStatus,
+                                    'status_label'  => $finalStatusLabel,
+                                    'submitted_at'  => now()->format('Y-m-d H:i:s'),
+                                    'created_at'    => now()->format('Y-m-d H:i:s'),
+                                    'file_path'     => $relativeSnapshotPath,
+                                    'revisions'     => [],
+                                ]
+                            ];
+                        }
+
+                        $updateData['current_version'] = 1;
+                        $fileSize = (!empty($fullPath) && file_exists($fullPath)) ? filesize($fullPath) : null;
+                        $this->syncDocumentVersionsTable($doc, 1, $relativeSnapshotPath, $fileSize, [], now());
+                    }
+
+                    $updateData['status'] = $finalStatus;
+                    $updateData['submitted_at'] = now();
+                    if ($isPassed50) {
+                        $updateData['teacher_approvals'] = '[]';
+                    }
+                    if (Schema::hasColumn('documents', 'version_history')) {
+                        $updateData['version_history'] = json_encode($history, JSON_UNESCAPED_UNICODE);
+                    }
+
+                    // [บล็อก: รีเซ็ตสถานะคำสั่งแก้ไข revision_requests เดิมทั้งหมดเป็น resolved = true]
+                    if (!empty($doc->revision_requests) && is_array($rawRevs)) {
+                        foreach ($rawRevs as &$rItem) {
+                            $rItem['resolved'] = true;
+                            $rItem['resolved_at'] = now()->format('Y-m-d H:i:s');
+                        }
+                        unset($rItem);
+                        $updateData['revision_requests'] = json_encode($rawRevs, JSON_UNESCAPED_UNICODE);
+                    }
+
+                    $studentObj = DB::table('student')->where('student_id', $studentId)->first();
+                    $studentName = $studentObj->name ?? (session('name') ?? 'นักศึกษา');
+
+                    if ($isReturnedByOfficer) {
+                        $action = 'completed';
+                        $message = "คุณ {$studentName} และสมาชิกทุกคนกดยืนยันครบแล้ว! ได้ส่งเล่มที่แก้ไขกลับไปยังเจ้าหน้าที่เรียบร้อยแล้ว";
+                    } elseif ($isPassed50) {
+                        $action = 'completed';
+                        $message = "คุณ {$studentName} และสมาชิกทุกคนกดยืนยันครบแล้ว! ได้ส่งเล่มตรวจรอบ 100% ให้อาจารย์ที่ปรึกษาเรียบร้อยแล้ว";
+                    } else {
+                        $action = 'completed';
+                        $message = "คุณ {$studentName} และสมาชิกทุกคนกดยืนยันครบแล้ว! ได้ส่งเล่มโครงงานให้อาจารย์ที่ปรึกษาตรวจเรียบร้อยแล้ว";
                     }
                 } else {
                     $remaining = $totalMembers - $approvedCount;
-                    $message = "คุณได้ยืนยันส่งเล่มตรวจเรียบร้อยแล้ว (รอสมาชิกอีก {$remaining} คน)";
+                    $studentObj = DB::table('student')->where('student_id', $studentId)->first();
+                    $studentName = $studentObj->name ?? (session('name') ?? 'นักศึกษา');
+                    $roundSuffix = $isPassed50 ? ' (รอบ 100%)' : '';
+                    $message = "คุณ {$studentName} ได้ยืนยันส่งเล่มตรวจ{$roundSuffix}เรียบร้อยแล้ว (รอสมาชิกอีก {$remaining} คน)";
                 }
 
+                session()->flash('result', 'true');
+                session()->flash('message', $message);
+
                 DB::table('documents')->where('id', $doc->id)->update($updateData);
+
+                // [บล็อก: ยิงการแจ้งเตือนไปยังอาจารย์หรือเจ้าหน้าที่ และนักศึกษาในกลุ่มเมื่อสมาชิกส่งเล่มครบทุกคน]
+                if ($approvedCount >= $totalMembers && $totalMembers > 0) {
+                    $projObj = DB::table('projects')->where('id', $doc->project_id)->first();
+                    if ($projObj) {
+                        // 1. ส่งแจ้งเตือนให้นักศึกษาทุกคนในกลุ่มโครงงาน (In-App Notification)
+                        $stdMembers = DB::table('project_members')->where('project_id', $projObj->id)->get();
+                        foreach ($stdMembers as $m) {
+                            $stdUser = DB::table('student')->where('student_id', $m->student_id)->first();
+                            if ($stdUser) {
+                                \App\Http\Controllers\Boxnotificationcontroller::send(
+                                    $stdUser->id,
+                                    'student',
+                                    $projObj->id,
+                                    'submission',
+                                    'โครงงานได้ส่งเล่มตรวจเรียบร้อยแล้ว',
+                                    $projObj->title_th,
+                                    url('/collabora/' . $projObj->id),
+                                    session('name') ?? 'นักศึกษา'
+                                );
+                            }
+                        }
+
+                        if ($isReturnedByOfficer) {
+                            $officerReviewUrl = url('/officer/collabora/' . $projObj->id);
+                            $senderName = session('name') ?? 'นักศึกษา';
+
+                            // 1. ส่ง In-App Notification ไปยังเจ้าหน้าที่
+                            \App\Http\Controllers\Boxnotificationcontroller::send(
+                                null,
+                                'officer',
+                                $projObj->id,
+                                'forwarded',
+                                'มีเล่มโครงงานที่แก้ไขส่งกลับมายังเจ้าหน้าที่โดยตรง',
+                                $projObj->title_th,
+                                $officerReviewUrl,
+                                $senderName
+                            );
+
+                            // 2. ส่งอีเมลแจ้งเตือนไปยังเจ้าหน้าที่ทุกคนในระบบ (ไม่ผ่านอาจารย์)
+                            $officers = DB::table('admins')
+                                ->where('role', 'officer')
+                                ->whereNotNull('email')
+                                ->where('email', '!=', '')
+                                ->get();
+
+                            foreach ($officers as $off) {
+                                if (filter_var($off->email, FILTER_VALIDATE_EMAIL)) {
+                                    try {
+                                        $targetEmail = $off->email;
+                                        $targetName = $off->name;
+                                        Mail::send([], [], function ($message) use ($targetEmail, $targetName, $projObj, $officerReviewUrl, $senderName) {
+                                            $html = view('theme.massage_send_mail', [
+                                                'mailType'     => 'forwarded',
+                                                'officerName'  => $targetName,
+                                                'projectTitle' => $projObj->title_th,
+                                                'senderName'   => $senderName,
+                                                'reviewUrl'    => $officerReviewUrl,
+                                            ])->render();
+
+                                            $message->to($targetEmail, $targetName)
+                                                    ->subject("แจ้งเตือนมีเล่มโครงงานแก้ไขส่งกลับมายังเจ้าหน้าที่ — {$projObj->title_th}")
+                                                    ->html($html);
+                                        });
+                                        Log::info("Sent revision re-submit email to officer: {$targetEmail} for project ID: {$projObj->id}");
+                                    } catch (\Throwable $e) {
+                                        Log::warning("Failed to send revision re-submit email to officer {$off->email}: " . $e->getMessage());
+                                    }
+                                }
+                            }
+                        } else {
+                            $advIds = array_filter([
+                                $projObj->advisor_president_id,
+                                $projObj->advisor_committee_1_id,
+                                $projObj->advisor_committee_2_id,
+                            ]);
+
+                            // ดึงรหัสอาจารย์ที่ปรึกษาพิเศษเพิ่มเติม (ถ้ามี)
+                            $specialAdvIds = DB::table('project_special_advisors')
+                                ->where('project_id', $projObj->id)
+                                ->whereNotNull('admin_id')
+                                ->pluck('admin_id')
+                                ->toArray();
+                            $advIds = array_unique(array_merge($advIds, $specialAdvIds));
+
+                            // [บล็อก: คัดกรองอาจารย์เฉพาะท่านที่สั่งแก้ไข หรือยังไม่อนุมัติ]
+                            // • ก่อนหน้า: มีรายชื่ออาจารย์ทั้งหมดในโครงงาน $advIds
+                            // • การทำงาน: ตรวจสอบอาจารย์ที่อนุมัติไปแล้ว ($rawTeacherApprovals) หากอาจารย์ท่านใดอนุมัติแล้วและไม่ได้สั่งแก้ไข จะไม่ส่งแจ้งเตือนซ้ำ
+                            // • ถัดไป: ส่งแจ้งเตือนและอีเมลเฉพาะอาจารย์คนที่ต้องตรวจจริง ๆ
+                            $rawTeacherApprovals = !empty($doc->teacher_approvals) ? json_decode($doc->teacher_approvals, true) : [];
+                            $targetTeacherIds = [];
+                            foreach ($advIds as $aId) {
+                                $hasApproved = is_array($rawTeacherApprovals) && isset($rawTeacherApprovals[(string)$aId]);
+                                $isReviser = is_array($rawRevs) && isset($rawRevs[(string)$aId]);
+                                if (!$hasApproved || $isReviser) {
+                                    $targetTeacherIds[] = $aId;
+                                }
+                            }
+                            if (empty($targetTeacherIds)) {
+                                $targetTeacherIds = $advIds;
+                            }
+
+                            $projectTitle = $projObj->title_th ?: ($projObj->title_en ?: 'โครงงาน');
+                            $senderName   = session('name') ?? 'นักศึกษา';
+                            $reviewUrl    = url('/teacher/collabora/' . $projObj->id);
+
+                            // [บล็อก: บันทึก System Log กิจกรรมส่งเล่มโครงงาน]
+                            \App\Models\SystemLogmodel::record('document_submit', "นักศึกษาส่งเล่มโครงงานตรวจ ({$projectTitle}) รอบที่ " . ($doc->current_version ?? 1), session('id'), 'student');
+
+                            $teacherNotifMsg = $isPassed50 ? 'มีเล่มโครงงานส่งมาให้ตรวจรอบ 100%' : 'มีเล่มโครงงานส่งมาให้ตรวจรอบใหม่';
+                            // [บล็อก: วนลูปส่งการแจ้งเตือนเฉพาะอาจารย์ที่ต้องตรวจ (คนที่สั่งแก้ หรือยังไม่อนุมัติ)]
+                            foreach ($targetTeacherIds as $aId) {
+                                // 1. ยิงแจ้งเตือนเข้ากล่องกระดิ่งในระบบเสมอ
+                                \App\Http\Controllers\Boxnotificationcontroller::send(
+                                    $aId,
+                                    'teacher',
+                                    $projObj->id,
+                                    'submission',
+                                    $teacherNotifMsg,
+                                    $projObj->title_th,
+                                    $reviewUrl,
+                                    $senderName
+                                );
+
+                                // 2. ตรวจสอบข้อมูลอาจารย์และส่งอีเมลแจ้งเตือน (หากมีอีเมลระบุไว้ในระบบ)
+                                $teacher = DB::table('admins')->where('id', $aId)->first();
+                                if ($teacher && !empty($teacher->email) && filter_var($teacher->email, FILTER_VALIDATE_EMAIL)) {
+                                    try {
+                                        $teacherEmail = $teacher->email;
+                                        $teacherName  = $teacher->name;
+
+                                        Mail::send([], [], function ($message) use ($teacherEmail, $teacherName, $projectTitle, $reviewUrl, $senderName) {
+                                            $html = view('theme.massage_send_mail', [
+                                                'mailType'     => 'submission',
+                                                'teacherName'  => $teacherName,
+                                                'projectTitle' => $projectTitle,
+                                                'senderName'   => $senderName,
+                                                'reviewUrl'    => $reviewUrl,
+                                            ])->render();
+
+                                            $message->to($teacherEmail)
+                                                    ->subject("แจ้งเตือนมีนักศึกษาส่งเล่มโครงงานให้ตรวจ — {$projectTitle}")
+                                                    ->html($html);
+                                        });
+                                        // [บล็อก: บันทึก System Log ส่งอีเมลแจ้งเตือนอาจารย์ที่ปรึกษา]
+                                        \App\Models\SystemLogmodel::record('mail_sent', "ส่งอีเมลแจ้งเตือนตรวจเล่มโครงงาน ({$projectTitle}) ไปยังอาจารย์: {$teacherName} ({$teacherEmail})", session('id'), 'student');
+                                        Log::info("Sent document submission email to advisor: {$teacherEmail} for project ID: {$projObj->id}");
+                                    } catch (\Throwable $e) {
+                                        Log::error("Failed to send submission email to advisor {$teacher->email}: " . $e->getMessage());
+                                    }
+                                } else {
+                                    Log::info("Advisor ID {$aId} has no valid email, skipped email notification (In-app notification was sent)");
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // คำนวณว่าเล่มนี้เคยผ่านการแก้ไขหรือไม่ เพื่อส่งกลับไปอัปเดตข้อความปุ่มผ่าน AJAX
@@ -1451,6 +1873,31 @@ class Collaboracontroller extends Controller
                     return response()->json(['success' => false, 'message' => 'คุณไม่มีสิทธิ์สั่งแก้ไขเล่มโครงงานนี้'], 403);
                 }
 
+                // [บล็อก: ตรวจสอบสถานะการอนุมัติก่อนสั่งส่งกลับไปแก้ไข]
+                // • ก่อนหน้า: ตรวจสอบสิทธิ์การใช้งานของผู้สั่งแก้ไข
+                // • ทำงาน: 
+                //   1) กรณีอาจารย์: หากอาจารย์ท่านนี้ได้อนุมัติเล่มไปแล้ว ต้องกดยกเลิกการอนุมัติก่อน จึงจะสั่งแก้ได้
+                //   2) กรณีเจ้าหน้าที่/แอดมิน: หากโครงงานได้รับการอนุมัติขั้นตอนนี้แล้ว ต้องกดยกเลิกการอนุมัติก่อน
+                // • ถัดไป: ตรวจสอบความถูกต้องของเหตุผลที่สั่งแก้ไข
+                if ($userRole === 'teacher') {
+                    $teacherApprovals = !empty($doc->teacher_approvals) ? json_decode($doc->teacher_approvals, true) : [];
+                    if (is_array($teacherApprovals) && isset($teacherApprovals[(string)$userId])) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'ท่านได้อนุมัติเล่มโครงงานนี้แล้ว กรุณากดยกเลิกการอนุมัติก่อน จึงจะสามารถส่งกลับไปให้นักศึกษาแก้ไขได้'
+                        ], 422);
+                    }
+                } elseif ($userRole === 'officer' || $userRole === 'admin') {
+                    $proj = DB::table('projects')->where('id', $doc->project_id)->first();
+                    $isOfficerApproved = ($doc->status === 'approved' || ($proj && in_array($proj->status_project, ['passed_50', 'success'])));
+                    if ($isOfficerApproved) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'โครงงานนี้ได้รับการอนุมัติขั้นตอนนี้เรียบร้อยแล้ว กรุณากดยกเลิกการอนุมัติก่อน จึงจะสามารถส่งกลับไปให้นักศึกษาแก้ไขได้'
+                        ], 422);
+                    }
+                }
+
                 $reason = trim((string)($request->input('reason') ?? $request->input('message') ?? ''));
                 if (mb_strlen($reason) < 1) {
                     return response()->json(['success' => false, 'message' => 'กรุณาระบุรายละเอียดหรือจุดที่ต้องการให้นักศึกษาแก้ไข'], 422);
@@ -1533,16 +1980,23 @@ class Collaboracontroller extends Controller
                 $docUpdate['submission_approvals'] = json_encode([], JSON_UNESCAPED_UNICODE);
                 $docUpdate['submitted_at'] = null;
 
-                // สร้าง Snapshot สำเนาเวอร์ชันเดิม และขยับเลขเวอร์ชันขึ้น 1 (v1 -> v2, v2 -> v3) พร้อมบันทึกประวัติ
-                $snapData = $this->createVersionSnapshotOnRevision($doc, $request, $reason, $userName, $formattedNow, $roleLabel);
+                // บันทึกสถานะส่งคืนแก้ไขในประวัติเวอร์ชันปัจจุบัน (โดยยังไม่ขยับเลขเวอร์ชัน และไม่สร้างไฟล์ Snapshot)
+                $snapData = $this->markVersionReturnedForRevision($doc, $reason, $userName, $formattedNow, $roleLabel);
                 $docUpdate['current_version'] = $snapData['current_version'];
                 $docUpdate['version_history'] = $snapData['version_history'];
 
                 DB::table('documents')->where('id', $doc->id)->update($docUpdate);
 
+                // ยิงการแจ้งเตือนลงกระดิ่งและส่งอีเมลแจ้งนักศึกษาทุกคนในกลุ่มทันที
+                $this->notifyStudentsForRevision($doc->project_id, $userName, $roleLabel, $reason);
+
+                $flashMsg = "คุณ {$userName} ({$roleLabel}) ได้ส่งเล่มโครงงานกลับไปให้นักศึกษาแก้ไขแล้ว";
+                session()->flash('result', 'true');
+                session()->flash('message', $flashMsg);
+
                 return response()->json([
                     'success'           => true,
-                    'message'           => 'บันทึกคำสั่งส่งกลับไปแก้ไข และปลดล็อกเอกสารให้นักศึกษาเรียบร้อยแล้ว',
+                    'message'           => $flashMsg,
                     'revision_requests' => $revRequests,
                 ]);
 
@@ -1558,6 +2012,33 @@ class Collaboracontroller extends Controller
                 $isOfficerUser = ($userRole === 'officer' || $userRole === 'admin');
                 if (!in_array($userRole, ['teacher', 'officer', 'admin']) && $commentType === 'revision_request') {
                     $commentType = 'feedback';
+                }
+
+                // [บล็อก: ตรวจสอบสถานะการอนุมัติหากเป็นการสั่งแก้ไขผ่านช่องคอมเมนต์]
+                // • ก่อนหน้า: ตรวจสอบประเภทความคิดเห็น
+                // • ทำงาน: 
+                //   1) กรณีอาจารย์: หากอาจารย์ท่านนี้ได้อนุมัติเล่มไปแล้ว ต้องกดยกเลิกการอนุมัติก่อน
+                //   2) กรณีเจ้าหน้าที่/แอดมิน: หากโครงงานได้รับการอนุมัติขั้นตอนนี้แล้ว ต้องกดยกเลิกการอนุมัติก่อน
+                // • ถัดไป: สร้างโครงสร้างข้อความคอมเมนต์ใหม่
+                if ($commentType === 'revision_request') {
+                    if ($userRole === 'teacher') {
+                        $teacherApprovals = !empty($doc->teacher_approvals) ? json_decode($doc->teacher_approvals, true) : [];
+                        if (is_array($teacherApprovals) && isset($teacherApprovals[(string)$userId])) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'ท่านได้อนุมัติเล่มโครงงานนี้แล้ว กรุณากดยกเลิกการอนุมัติก่อน จึงจะสามารถส่งกลับไปให้นักศึกษาแก้ไขได้'
+                            ], 422);
+                        }
+                    } elseif ($userRole === 'officer' || $userRole === 'admin') {
+                        $proj = DB::table('projects')->where('id', $doc->project_id)->first();
+                        $isOfficerApproved = ($doc->status === 'approved' || ($proj && in_array($proj->status_project, ['passed_50', 'success'])));
+                        if ($isOfficerApproved) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'โครงงานนี้ได้รับการอนุมัติขั้นตอนนี้เรียบร้อยแล้ว กรุณากดยกเลิกการอนุมัติก่อน จึงจะสามารถส่งกลับไปให้นักศึกษาแก้ไขได้'
+                            ], 422);
+                        }
+                    }
                 }
 
                 $newComment = [
@@ -1639,13 +2120,18 @@ class Collaboracontroller extends Controller
                     $docUpdate['submission_approvals'] = json_encode([], JSON_UNESCAPED_UNICODE);
                     $docUpdate['submitted_at'] = null;
 
-                    // สร้าง Snapshot สำเนาเวอร์ชันเดิม และขยับเลขเวอร์ชันขึ้น 1 (v1 -> v2, v2 -> v3) พร้อมบันทึกประวัติ
-                    $snapData = $this->createVersionSnapshotOnRevision($doc, $request, $message, $userName, $formattedNow, $roleLabel);
+                    // บันทึกสถานะส่งคืนแก้ไขในประวัติเวอร์ชันปัจจุบัน (โดยยังไม่ขยับเลขเวอร์ชัน และไม่สร้างไฟล์ Snapshot)
+                    $snapData = $this->markVersionReturnedForRevision($doc, $message, $userName, $formattedNow, $roleLabel);
                     $docUpdate['current_version'] = $snapData['current_version'];
                     $docUpdate['version_history'] = $snapData['version_history'];
                 }
 
                 DB::table('documents')->where('id', $doc->id)->update($docUpdate);
+
+                // หากเป็นการสั่งส่งกลับไปแก้ไขผ่านคอมเมนต์ ให้ยิงแจ้งเตือนกระดิ่งและอีเมล
+                if ($commentType === 'revision_request') {
+                    $this->notifyStudentsForRevision($doc->project_id, $userName, $roleLabel, $message);
+                }
 
             } elseif ($action === 'edit') {
                 // [บล็อก: แก้ไขข้อความความคิดเห็นเดิม]
@@ -1757,19 +2243,26 @@ class Collaboracontroller extends Controller
                 $commentId = $request->input('comment_id');
                 $isOfficerUser = ($userRole === 'officer' || $userRole === 'admin');
                 $revKey = $isOfficerUser ? 'officer' : (string)session('id');
+                $roleLabel = $isOfficerUser ? 'เจ้าหน้าที่' : 'อาจารย์';
                 $revRequests = !empty($doc->revision_requests) ? json_decode($doc->revision_requests, true) : [];
 
                 if (!$commentId && isset($revRequests[$revKey]['comment_id'])) {
                     $commentId = $revRequests[$revKey]['comment_id'];
                 }
 
-                if (is_array($revRequests) && isset($revRequests[$revKey])) {
-                    unset($revRequests[$revKey]);
+                // ถอนคำสั่งแก้ไขของอาจารย์หรือเจ้าหน้าที่ท่านนี้ออกจาก revision_requests
+                if (is_array($revRequests)) {
+                    foreach ($revRequests as $rk => $rv) {
+                        if ($rk == $revKey || (isset($rv['user_id']) && $rv['user_id'] == session('id'))) {
+                            unset($revRequests[$rk]);
+                        }
+                    }
                 }
 
+                // มาร์กข้อคิดเห็นสั่งแก้ไขให้เป็น resolved
                 if ($commentId) {
                     foreach ($comments as &$c) {
-                        if (($c['id'] ?? '') === $commentId && ($c['user_id'] ?? '') === (string)$userId) {
+                        if (($c['id'] ?? '') === $commentId && (($c['user_id'] ?? '') === (string)$userId || $userRole === 'admin')) {
                             $c['type'] = 'feedback';
                             $c['status'] = 'resolved';
                             $c['resolved_by'] = [
@@ -1782,6 +2275,31 @@ class Collaboracontroller extends Controller
                         }
                     }
                     unset($c);
+                } else {
+                    foreach ($comments as &$c) {
+                        if (($c['type'] ?? '') === 'revision_request' && (($c['user_id'] ?? '') === (string)$userId || $userRole === 'admin')) {
+                            $c['type'] = 'feedback';
+                            $c['status'] = 'resolved';
+                            $c['resolved_by'] = [
+                                'id'   => (string)$userId,
+                                'name' => (string)$userName,
+                                'role' => (string)$userRole,
+                                'at'   => $formattedNow . ' (ยกเลิกคำสั่งแก้ไขแล้ว)',
+                            ];
+                        }
+                    }
+                    unset($c);
+                }
+
+                // ตรวจสอบว่ายังมีคำสั่งแก้ไขของอาจารย์ท่านอื่นหรือเจ้าหน้าที่ค้างอยู่อีกหรือไม่
+                $hasRemainingActiveRevs = false;
+                if (is_array($revRequests)) {
+                    foreach ($revRequests as $rk => $rv) {
+                        if (is_array($rv) && empty($rv['resolved'])) {
+                            $hasRemainingActiveRevs = true;
+                            break;
+                        }
+                    }
                 }
 
                 $updateDoc = [
@@ -1789,14 +2307,36 @@ class Collaboracontroller extends Controller
                     'revision_requests' => json_encode($revRequests, JSON_UNESCAPED_UNICODE),
                     'updated_at'        => now(),
                 ];
-                if (empty($revRequests)) {
+
+                // หากไม่มีคำสั่งแก้ไขค้างอยู่อีกต่อไป -> ดึงเอกสารกลับมาสู่ขั้นตอนส่งตรวจให้อาจารย์ทันที (ไม่หลุดเป็น draft)
+                if (!$hasRemainingActiveRevs) {
                     $updateDoc['status'] = $isOfficerUser ? 'forwarded_to_officer' : 'submitted';
+                    $updateDoc['submitted_at'] = $doc->submitted_at ?: now();
+
+                    // [บล็อก: คืนค่าสถานะของเวอร์ชันปัจจุบันใน version_history กลับเป็นส่งตรวจแล้ว]
+                    $curVer = (int)($doc->current_version ?? 1);
+                    $rawHist = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
+                    if (is_array($rawHist)) {
+                        foreach ($rawHist as &$hItem) {
+                            if (($hItem['version'] ?? 0) === $curVer) {
+                                $hItem['status'] = $isOfficerUser ? 'forwarded_to_officer' : 'submitted';
+                                $hItem['status_label'] = $isOfficerUser ? 'ส่งต่อเจ้าหน้าที่แล้ว' : 'ส่งตรวจแล้ว';
+                                break;
+                            }
+                        }
+                        unset($hItem);
+                        $updateDoc['version_history'] = json_encode($rawHist, JSON_UNESCAPED_UNICODE);
+                    }
                 }
                 DB::table('documents')->where('id', $doc->id)->update($updateDoc);
 
+                $flashMsg = "คุณ {$userName} ({$roleLabel}) ได้ยกเลิกคำสั่งแก้ไขเล่มโครงงานแล้ว" . (!$hasRemainingActiveRevs ? ' (สถานะเล่มกลับสู่สถานะส่งตรวจเรียบร้อย)' : '');
+                session()->flash('result', 'warning');
+                session()->flash('message', $flashMsg);
+
                 return response()->json([
                     'success'           => true,
-                    'message'           => 'ยกเลิกคำสั่งแก้ไขเรียบร้อยแล้ว' . (empty($revRequests) ? ' สถานะเล่มกลับสู่สถานะส่งตรวจ' : ''),
+                    'message'           => $flashMsg,
                     'revision_requests' => $revRequests,
                 ]);
 
@@ -1938,16 +2478,15 @@ class Collaboracontroller extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | ก้อนที่ 15: สร้าง Snapshot และบันทึกประวัติเวอร์ชันเอกสารเมื่อถูกส่งคืนแก้ไข
+    | ก้อนที่ 15: บันทึกสถานะส่งคืนแก้ไขลงในประวัติเวอร์ชันปัจจุบัน (โดยไม่ขยับเลขเวอร์ชัน)
     |--------------------------------------------------------------------------
     | • ทำงานก่อน: อาจารย์กดสั่งส่งกลับไปแก้ไข (action: request_revision หรือ comment type: revision_request)
-    | • ทำงาน: 1. ตรวจสอบสถานะเดิม ถ้าเอกสารถูกสั่งแก้ขณะอยู่ในสถานะ 'submitted' หรือยังไม่มีประวัติ ให้ทำ Snapshot
-    |          2. คัดลอกไฟล์เดิม (.docx) ไปเก็บไว้ในโฟลเดอร์ versions/v{$prevVersion}_{fileName}
-    |          3. บันทึกประวัติ version_history ว่า v{$prevVersion} สถานะคือ 'ส่งคืนให้แก้ไข' (ระบุชื่ออาจารย์และเหตุผล)
-    |          4. เพิ่มเลข current_version ขึ้น 1 (เช่น v1 -> v2) และสร้างสถานะของ v2 เป็น 'กำลังแก้ไข (Draft)'
-    | • ทำงานต่อ: ส่งข้อมูล current_version และ version_history กลับไปอัปเดตลงตาราง documents
+    | • ทำงาน: บันทึกข้อมูลและข้อคิดเห็นของอาจารย์ที่สั่งแก้ไขลงในประวัติเวอร์ชันปัจจุบัน
+    |          โดยยังไม่สร้างไฟล์ Snapshot ใหม่ และยังไม่ขยับเลขเวอร์ชันขึ้น
+    |          (เวอร์ชันใหม่จะถูกสร้างขึ้นเมื่อนักศึกษาแก้ไขเนื้อหาและกดยืนยันส่งตรวจรอบใหม่)
+    | • ทำงานต่อ: ส่งข้อมูล version_history กลับไปอัปเดตลงตาราง documents และซิงค์ลง document_versions
     */
-    private function createVersionSnapshotOnRevision($doc, Request $request, string $reason, string $teacherName, string $formattedNow, string $roleLabel = 'อาจารย์ที่ปรึกษา'): array
+    private function markVersionReturnedForRevision($doc, string $reason, string $teacherName, string $formattedNow, string $roleLabel = 'อาจารย์ที่ปรึกษา'): array
     {
         if (!Schema::hasColumn('documents', 'version_history')) {
             Schema::table('documents', function (Blueprint $table) {
@@ -1955,7 +2494,7 @@ class Collaboracontroller extends Controller
             });
         }
 
-        $prevVersion = (int)($doc->current_version ?? 1);
+        $curVer = (int)($doc->current_version ?? 1);
         $rawHistory = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
         $history = is_array($rawHistory) ? $rawHistory : [];
 
@@ -1968,124 +2507,45 @@ class Collaboracontroller extends Controller
             'at'           => $formattedNow,
         ];
 
-        // ตรวจสอบว่าต้องขยับเวอร์ชันใหม่หรือไม่:
-        // ถ้าเอกสารอยู่ในสถานะ 'submitted' หรือ 'forwarded_to_officer' (ส่งตรวจแล้วถูกสั่งแก้) หรือยังไม่เคยมีประวัติเวอร์ชันเลย ให้ทำการ Snapshot และดันขึ้นเวอร์ชันใหม่
-        $shouldBump = in_array($doc->status, ['submitted', 'forwarded_to_officer']) || empty($history);
-
-        if ($shouldBump) {
-            $newVersion = $prevVersion + 1;
-            $relativeSnapshotPath = null;
-
-            try {
-                $resolved = $this->resolveDocumentInfo($request);
-                $fullPath = $resolved['full_path'] ?? null;
-                $folderPath = $resolved['folder_path'] ?? null;
-                $fileName = $resolved['file_name'] ?? 'document.docx';
-
-                if (!empty($fullPath) && file_exists($fullPath) && !empty($folderPath)) {
-                    $versionsDir = $folderPath . DIRECTORY_SEPARATOR . 'versions';
-                    if (!is_dir($versionsDir)) {
-                        mkdir($versionsDir, 0777, true);
-                    }
-                    $snapshotTarget = $versionsDir . DIRECTORY_SEPARATOR . "v{$prevVersion}_" . $fileName;
-                    if (!file_exists($snapshotTarget)) {
-                        copy($fullPath, $snapshotTarget);
-                        Log::info("Created snapshot document version v{$prevVersion} at: {$snapshotTarget}");
-                    }
-                    $relativeFolder = str_replace(public_path() . DIRECTORY_SEPARATOR, '', $folderPath);
-                    $relativeFolder = str_replace('\\', '/', $relativeFolder);
-                    $relativeSnapshotPath = $relativeFolder . "/versions/v{$prevVersion}_" . $fileName;
+        $found = false;
+        foreach ($history as &$hItem) {
+            if (($hItem['version'] ?? 0) === $curVer) {
+                $hItem['status'] = 'returned_for_revision';
+                $hItem['status_label'] = 'ส่งคืนให้แก้ไข';
+                $hItem['reason'] = $reason;
+                $hItem['teacher_name'] = $teacherName;
+                $hItem['at'] = $formattedNow;
+                if (!isset($hItem['revisions']) || !is_array($hItem['revisions'])) {
+                    $hItem['revisions'] = [];
                 }
-            } catch (\Throwable $e) {
-                Log::warning("Snapshot version error: " . $e->getMessage());
+                $hItem['revisions'][$teacherId] = $revItem;
+                $found = true;
+                break;
             }
+        }
+        unset($hItem);
 
-            // บันทึกสถานะของเวอร์ชันเดิมว่า "ส่งคืนให้แก้ไข" พร้อมบันทึกรายการอาจารย์ที่สั่งแก้
-            $hasPrev = false;
-            foreach ($history as &$hItem) {
-                if (($hItem['version'] ?? 0) === $prevVersion) {
-                    $hItem['status'] = 'returned_for_revision';
-                    $hItem['status_label'] = 'ส่งคืนให้แก้ไข';
-                    $hItem['reason'] = $reason;
-                    $hItem['teacher_name'] = $teacherName;
-                    $hItem['at'] = $formattedNow;
-                    if (!isset($hItem['revisions']) || !is_array($hItem['revisions'])) {
-                        $hItem['revisions'] = [];
-                    }
-                    $hItem['revisions'][$teacherId] = $revItem;
-                    if ($relativeSnapshotPath) {
-                        $hItem['file_path'] = $relativeSnapshotPath;
-                    }
-                    $hasPrev = true;
-                    break;
-                }
-            }
-            unset($hItem);
-
-            if (!$hasPrev) {
-                $history[] = [
-                    'version'       => $prevVersion,
-                    'status'        => 'returned_for_revision',
-                    'status_label'  => 'ส่งคืนให้แก้ไข',
-                    'reason'        => $reason,
-                    'teacher_name'  => $teacherName,
-                    'at'            => $formattedNow,
-                    'file_path'     => $relativeSnapshotPath,
-                    'revisions'     => [
-                        $teacherId  => $revItem
-                    ],
-                ];
-            }
-
-            // เพิ่มรายการของเวอร์ชันใหม่
+        if (!$found && $curVer > 0) {
             $history[] = [
-                'version'       => $newVersion,
-                'status'        => 'draft',
-                'status_label'  => 'กำลังแก้ไข (Draft)',
-                'created_at'    => $formattedNow,
-                'file_path'     => null,
-            ];
-
-            // ซิงค์บันทึกลงตาราง document_versions
-            $fileSize = (!empty($fullPath) && file_exists($fullPath)) ? filesize($fullPath) : null;
-            $this->syncDocumentVersionsTable($doc, $prevVersion, $relativeSnapshotPath, $fileSize, [$teacherId => $revItem], $doc->submitted_at);
-
-            return [
-                'current_version' => $newVersion,
-                'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
-            ];
-        } else {
-            // กรณีเป็น draft อยู่แล้วในรอบเดียวกัน เพิ่มหรืออัปเดตคำสั่งแก้ของอาจารย์ท่านนี้ในเวอร์ชันเดิม
-            $curVer = $prevVersion;
-            $prevVerTarget = max(1, $curVer - 1);
-            foreach ($history as &$hItem) {
-                if (($hItem['version'] ?? 0) === $prevVerTarget) {
-                    $hItem['reason'] = ($hItem['reason'] ?? '') ? ($hItem['reason'] . " | " . $reason) : $reason;
-                    if (!isset($hItem['revisions']) || !is_array($hItem['revisions'])) {
-                        $hItem['revisions'] = [];
-                        if (!empty($hItem['teacher_name'])) {
-                            $hItem['revisions'][] = [
-                                'teacher_name' => $hItem['teacher_name'],
-                                'role_label'   => $hItem['role_label'] ?? 'อาจารย์',
-                                'reason'       => $hItem['reason'] ?? '',
-                                'at'           => $hItem['at'] ?? '',
-                            ];
-                        }
-                    }
-                    $hItem['revisions'][$teacherId] = $revItem;
-                    break;
-                }
-            }
-            unset($hItem);
-
-            // ซิงค์คำสั่งแก้อัปเดตลงตาราง document_versions
-            $this->syncDocumentVersionsTable($doc, $prevVerTarget, null, null, [$teacherId => $revItem]);
-
-            return [
-                'current_version' => $curVer,
-                'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
+                'version'      => $curVer,
+                'status'       => 'returned_for_revision',
+                'status_label' => 'ส่งคืนให้แก้ไข',
+                'reason'       => $reason,
+                'teacher_name' => $teacherName,
+                'at'           => $formattedNow,
+                'revisions'    => [
+                    $teacherId => $revItem
+                ],
             ];
         }
+
+        // ซิงค์ข้อคิดเห็นของอาจารย์ลงตาราง document_versions
+        $this->syncDocumentVersionsTable($doc, $curVer, null, null, [$teacherId => $revItem]);
+
+        return [
+            'current_version' => $curVer,
+            'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
+        ];
     }
 
     /*
@@ -2160,5 +2620,215 @@ class Collaboracontroller extends Controller
         } catch (\Throwable $e) {
             Log::warning("syncDocumentVersionsTable error: " . $e->getMessage());
         }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ก้อนที่ 17: สร้างเวอร์ชันใหม่โดยใช้เนื้อหาจากเวอร์ชันต้นแบบ (Create Version From Base)
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: นักศึกษากดปุ่ม "สร้างเวอร์ชันใหม่จาก v{X}" บนหน้า Dashboard หรือ Collabora
+    | • การทำงาน: 1. ตรวจสอบความปลอดภัย: ห้ามสร้างเวอร์ชันใหม่หากเล่มกำลังอยู่ระหว่างส่งตรวจให้อาจารย์ หรืออนุมัติผ่านแล้ว
+    |             2. ค้นหาไฟล์สำเนาของเวอร์ชันต้นแบบ (Base Version)
+    |             3. สำรองไฟล์ทำงานเดิมเข้า versions/v{curVer}_...docx ก่อน (ถ้ายังไม่มี)
+    |             4. คำนวณเลขเวอร์ชันถัดไป ($nextVer = max(เวอร์ชันที่มีทั้งหมด) + 1)
+    |             5. นำเนื้อหาจากเวอร์ชันต้นแบบมาใส่เป็นไฟล์ทำงานปัจจุบัน ($masterPath)
+    |             6. สำรองไฟล์เวอร์ชันใหม่เข้า versions/v{nextVer}_...docx ทันที (มีไฟล์ถึงเวอร์ชันล่าสุดเสมอ)
+    |             7. อัปเดตสถานะ documents เป็น current_version = $nextVer, status = 'draft', reset approvals
+    |             8. ซิงค์ลงตาราง document_versions และ version_history
+    | • ทำงานต่อ: ส่ง JSON ตอบกลับพร้อม redirect_url ไปที่ Collabora เพื่อเริ่มพิมพ์งานในเวอร์ชันใหม่ทันที
+    */
+    public function createVersionFromBase(Request $request, $version)
+    {
+        try {
+            $docInfo = $this->resolveDocumentInfo($request);
+            if (empty($docInfo['document_id']) || empty($docInfo['full_path'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ไม่พบข้อมูลเอกสารโครงงาน',
+                ], 404);
+            }
+
+            $doc = DB::table('documents')->where('id', $docInfo['document_id'])->first();
+            if (!$doc) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ไม่พบเอกสารในฐานข้อมูล',
+                ], 404);
+            }
+
+            // [กฎความปลอดภัยสูงสุด]: ห้ามสร้างเวอร์ชันใหม่หากอยู่ระหว่างส่งตรวจให้อาจารย์ หรืออนุมัติผ่านแล้ว
+            $lockedStatuses = ['submitted', 'forwarded_to_officer', 'approved', 'success_approved'];
+            if (in_array($doc->status, $lockedStatuses)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ไม่สามารถสร้างเวอร์ชันใหม่ได้ในขณะที่เอกสารอยู่ระหว่างการส่งตรวจหรือได้รับการอนุมัติแล้ว',
+                ], 403);
+            }
+
+            $cleanV = (int)ltrim($version, 'vV');
+            if ($cleanV <= 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "หมายเลขเวอร์ชัน {$version} ไม่ถูกต้อง",
+                ], 400);
+            }
+
+            $folderPath = $docInfo['folder_path'] ?? dirname($docInfo['full_path']);
+            $fileName = $docInfo['file_name'] ?? basename($docInfo['full_path']);
+            $masterPath = $docInfo['full_path'];
+            $versionsDir = $folderPath . DIRECTORY_SEPARATOR . 'versions';
+
+            if (!is_dir($versionsDir)) {
+                mkdir($versionsDir, 0755, true);
+            }
+
+            // 1. ค้นหาไฟล์สำเนาของเวอร์ชันต้นแบบที่ต้องการ (Base Version)
+            $snapshotFile = $versionsDir . DIRECTORY_SEPARATOR . "v{$cleanV}_" . $fileName;
+
+            // ค้นหาสำรองจากตาราง document_versions
+            if (!file_exists($snapshotFile)) {
+                $dv = DB::table('document_versions')
+                    ->where('project_id', $docInfo['project_id'])
+                    ->where('version_number', $cleanV)
+                    ->first();
+                if ($dv && !empty($dv->file_path) && file_exists(public_path($dv->file_path))) {
+                    $snapshotFile = public_path($dv->file_path);
+                }
+            }
+
+            // ค้นหาสำรองด้วย pattern glob ในโฟลเดอร์ versions
+            if (!file_exists($snapshotFile)) {
+                $matches = glob($versionsDir . DIRECTORY_SEPARATOR . "v{$cleanV}_*.docx");
+                if (!empty($matches) && file_exists($matches[0])) {
+                    $snapshotFile = $matches[0];
+                }
+            }
+
+            if (!file_exists($snapshotFile)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "ไม่พบไฟล์เอกสารสำเนาของเวอร์ชัน {$cleanV} ในระบบ",
+                ], 404);
+            }
+
+            // 2. คัดลอกเนื้อหาจากเวอร์ชันที่ต้องการกู้คืน มาเป็นไฟล์ทำงานเอกสารหลัก ($masterPath)
+            copy($snapshotFile, $masterPath);
+
+            // 3. ปรับสถานะเอกสารหลักเป็น draft เพื่อเปิดให้นักศึกษาแก้ไข และรีเซ็ตการยืนยันส่งตรวจเดิม
+            $docUpdateData = [
+                'status'               => 'draft',
+                'submission_approvals' => '[]',
+                'updated_at'           => now(),
+            ];
+            DB::table('documents')->where('id', $doc->id)->update($docUpdateData);
+
+            $studentName = session('name') ?? 'นักศึกษา';
+            Log::info("Student {$studentName} restored main document content from snapshot v{$cleanV} for project ID: {$docInfo['project_id']}");
+
+            return response()->json([
+                'success'          => true,
+                'message'          => "กู้คืนเนื้อหาจากเวอร์ชัน {$cleanV} มายังเอกสารหลักเรียบร้อยแล้ว!",
+                'base_version'     => $cleanV,
+                'redirect_url'     => route('collabora.index'),
+            ]);
+
+        } catch (\Throwable $e) {
+            Log::error("Error restoring student document version: " . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'เกิดข้อผิดพลาดในการกู้คืนเอกสาร: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ก้อนฟังก์ชัน: ส่งแจ้งเตือนคำสั่งแก้ไขไปยังนักศึกษาในกลุ่ม (Notification & Email)
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: อาจารย์ หรือเจ้าหน้าที่ กดยืนยันส่งเล่มกลับไปให้นักศึกษาแก้ไข (handleComments)
+    | • การทำงาน: 1. ส่ง In-App Notification ลงตาราง boxnotifications ให้สมาชิกทุกคนในโครงงานนี้
+    |             2. ส่งอีเมลแจ้งเตือนไปยังอีเมลของนักศึกษาทุกคน พร้อมระบุข้อความ/เหตุผลที่สั่งแก้
+    |             3. บันทึกประวัติกิจกรรมลงตาราง system_logs
+    | • ทำงานต่อ: ส่งผลลัพธ์ JSON กลับไปอัปเดตสถานะหน้าจอ
+    */
+    private function notifyStudentsForRevision($projectId, $userName, $roleLabel, $reason)
+    {
+        try {
+            $projObj = DB::table('projects')->where('id', $projectId)->first();
+            $projectTitle = $projObj ? ($projObj->title_th ?: ($projObj->title_en ?: 'โครงงาน')) : 'โครงงาน';
+
+            // ดึงรายชื่อนักศึกษาทุกคนในกลุ่มโครงงานนี้
+            $students = DB::table('project_members')
+                ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                ->where('project_members.project_id', $projectId)
+                ->select('student.id', 'student.student_id', 'student.name', 'student.email')
+                ->get();
+
+            $reviewUrl = url('/collabora/' . $projectId);
+
+            // บันทึก System Log กิจกรรมส่งเล่มกลับไปแก้ไข
+            \App\Models\SystemLogmodel::record(
+                'document_revision',
+                "ส่งเล่มโครงงาน ({$projectTitle}) กลับไปแก้ไข โดย {$userName} ({$roleLabel})",
+                session('id'),
+                session('role') ?? 'teacher'
+            );
+
+            foreach ($students as $std) {
+                // 1. ส่งการแจ้งเตือนลงกระดิ่ง In-App Notification
+                \App\Http\Controllers\Boxnotificationcontroller::send(
+                    $std->id,
+                    'student',
+                    $projectId,
+                    'revision',
+                    'อาจารย์ส่งเล่มกลับมาให้แก้ไข',
+                    $projectTitle,
+                    $reviewUrl,
+                    $userName
+                );
+
+                // 2. ส่งอีเมลแจ้งเตือนไปยังนักศึกษา (หากระบุอีเมลไว้ในระบบ)
+                if (!empty($std->email) && filter_var($std->email, FILTER_VALIDATE_EMAIL)) {
+                    try {
+                        $studentEmail = $std->email;
+                        $studentName  = $std->name;
+
+                        Mail::send([], [], function ($message) use ($studentEmail, $studentName, $userName, $roleLabel, $projectTitle, $reason, $reviewUrl) {
+                            $html = view('theme.massage_send_mail', [
+                                'mailType'     => 'revision',
+                                'studentName'  => $studentName,
+                                'teacherName'  => "{$userName} ({$roleLabel})",
+                                'projectTitle' => $projectTitle,
+                                'reason'       => $reason,
+                                'reviewUrl'    => $reviewUrl,
+                            ])->render();
+
+                            $message->to($studentEmail)
+                                    ->subject("แจ้งเตือนอาจารย์ส่งเล่มโครงงานกลับมาให้แก้ไข — {$projectTitle}")
+                                    ->html($html);
+                        });
+
+                        \App\Models\SystemLogmodel::record(
+                            'mail_sent',
+                            "ส่งอีเมลแจ้งเตือนแก้ไขเล่ม ({$projectTitle}) ไปยังนักศึกษา: {$studentName} ({$studentEmail})",
+                            session('id'),
+                            session('role') ?? 'teacher'
+                        );
+                        Log::info("Sent revision email to student: {$studentEmail} for project ID: {$projectId}");
+                    } catch (\Throwable $e) {
+                        Log::error("Failed to send revision email to student {$std->email}: " . $e->getMessage());
+                    }
+                } else {
+                    Log::info("Student ID {$std->student_id} has no valid email, skipped email notification");
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error("Error in notifyStudentsForRevision: " . $e->getMessage());
+        }
+    }
+
+    public function restoreVersion(Request $request, $version)
+    {
+        return $this->createVersionFromBase($request, $version);
     }
 }

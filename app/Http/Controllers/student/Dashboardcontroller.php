@@ -81,12 +81,13 @@ class Dashboardcontroller extends Controller
                 if (!empty($dbVersions) && count($dbVersions) > 0) {
                     foreach ($dbVersions as $dv) {
                         $reviews = !empty($dv->teacher_reviews) ? json_decode($dv->teacher_reviews, true) : [];
+                        $isReturned = !empty($reviews) || (($dv->status ?? '') === 'returned_for_revision');
                         $versionHistory[] = [
                             'version'       => (int)$dv->version_number,
-                            'status'        => 'returned_for_revision',
-                            'status_label'  => 'ส่งคืนให้แก้ไข',
+                            'status'        => $isReturned ? 'returned_for_revision' : ($dv->status ?? 'submitted'),
+                            'status_label'  => $isReturned ? 'ส่งคืนให้แก้ไข' : 'ส่งตรวจแล้ว',
                             'file_path'     => $dv->file_path,
-                            'file_size'     => $dv->file_size,
+                            'file_size'     => $dv->file_size ?? null,
                             'submitted_at'  => $dv->submitted_at,
                             'created_at'    => !empty($dv->created_at) ? date('d/m/Y H:i', strtotime($dv->created_at)) : null,
                             'revisions'     => is_array($reviews) ? $reviews : [],
@@ -99,32 +100,42 @@ class Dashboardcontroller extends Controller
 
                     if (is_array($rawHistory) && count($rawHistory) > 0) {
                         $versionHistory = $rawHistory;
-                    } else {
-                        $curVer = (int)($docRecord->current_version ?? 1);
-                        $docStatus = $docRecord->status ?? 'draft';
-                        $statusLabel = 'กำลังยกร่าง (Draft)';
-                        if ($docStatus === 'submitted') $statusLabel = 'ส่งตรวจแล้ว';
-                        elseif ($docStatus === 'approved') $statusLabel = 'อนุมัติแล้ว';
 
-                        $versionHistory[] = [
-                            'version'       => $curVer,
-                            'status'        => $docStatus,
-                            'status_label'  => $statusLabel,
-                            'created_at'    => !empty($docRecord->created_at) ? date('d/m/Y H:i', strtotime($docRecord->created_at)) : null,
-                            'file_path'     => null,
-                        ];
-                    }
-
-                    // เชื่อมโยงรายการคำสั่งแก้ของอาจารย์ทุกคน (Multi-Teacher Revisions) เข้ากับแต่ละเวอร์ชันที่ถูกส่งคืน
-                    foreach ($versionHistory as &$vhItem) {
-                        if (($vhItem['status'] ?? '') === 'returned_for_revision') {
-                            if (empty($vhItem['revisions']) && !empty($rawRevRequests) && is_array($rawRevRequests)) {
-                                $vhItem['revisions'] = $rawRevRequests;
+                        // เชื่อมโยงรายการคำสั่งแก้ของอาจารย์ทุกคน (Multi-Teacher Revisions) เข้ากับแต่ละเวอร์ชันที่ถูกส่งคืน
+                        foreach ($versionHistory as &$vhItem) {
+                            if (($vhItem['status'] ?? '') === 'returned_for_revision') {
+                                if (empty($vhItem['revisions']) && !empty($rawRevRequests) && is_array($rawRevRequests)) {
+                                    $vhItem['revisions'] = $rawRevRequests;
+                                }
                             }
                         }
+                        unset($vhItem);
                     }
-                    unset($vhItem);
                 }
+
+                /*
+                |--------------------------------------------------------------------------
+                | บล็อก: ตัดและคัดกรองเวอร์ชันที่ซ้ำกันออก (Deduplicate Version History)
+                |--------------------------------------------------------------------------
+                | • ทำงานก่อน: ได้รายการประวัติ Snapshot ที่บันทึกไว้จากการส่งตรวจรอบต่างๆ
+                | • การทำงาน: รวมข้อมูลเข้าด้วยกันและคงไว้เพียง 1 รายการต่อ 1 หมายเลขเวอร์ชัน (unique version)
+                | • ทำงานต่อ: เรียงลำดับจากเวอร์ชันล่าสุดไปเวอร์ชันแรก แล้วส่งไปยัง View
+                */
+                $uniqueVersions = [];
+                foreach ($versionHistory as $item) {
+                    $v = (int)($item['version'] ?? 0);
+                    if ($v <= 0) continue;
+                    if (!isset($uniqueVersions[$v])) {
+                        $uniqueVersions[$v] = $item;
+                    } else {
+                        // หากมีบันทึกซ้ำ ให้เก็บข้อเสนอแนะตรวจเล่มมารวมกัน
+                        if (!empty($item['revisions']) && is_array($item['revisions'])) {
+                            $existingRevs = $uniqueVersions[$v]['revisions'] ?? [];
+                            $uniqueVersions[$v]['revisions'] = array_merge($existingRevs, $item['revisions']);
+                        }
+                    }
+                }
+                $versionHistory = array_values($uniqueVersions);
 
                 usort($versionHistory, function ($a, $b) {
                     return ($b['version'] ?? 0) <=> ($a['version'] ?? 0);

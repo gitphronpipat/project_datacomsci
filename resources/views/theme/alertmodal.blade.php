@@ -4,13 +4,20 @@
      ดีไซน์: สบายตา โปร่งโล่ง ข้อความกระชับ อยู่ตรงกลางจอเด่นชัด
      ========================================================= -->
 <style>
-
-    .alert-i-con{
+    .alert-i-con {
         margin-bottom: 2rem !important;
     }
-    .alert-btn{
+    .alert-btn {
         gap: 1rem !important;
-
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+    }
+    .alert-btn .btn {
+        min-width: 130px;
+        white-space: nowrap;
+        height: auto !important;
+        font-weight: 500;
     }
 </style>
 <!-- 1. Modal ยืนยันออกจากระบบ -->

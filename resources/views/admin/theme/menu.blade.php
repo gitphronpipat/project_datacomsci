@@ -506,7 +506,64 @@
                     'key' => 'page_student',
                 ],
             ],
+            
         ],
+
+        [
+            'label' => 'จัดการ template word',
+            'icon' => '<i class="fas fa-file-word"></i>',
+            'url' => '',
+            'key' => 'manage_template_word',
+            'children' => [
+                [
+                    'icon' => '<i class="fas fa-info-circle"></i>',
+                    'label' => 'รายละเอียด template word',
+                    'url' => url('/pc-csmju/admin/infoword'),
+                    'key' => 'page_template_info',
+                ],
+                [
+                    'icon' => '<i class="fas fa-edit"></i>',
+                    'label' => 'template word',
+                    'url' => url('/pc-csmju/admin/document'),
+                    'key' => 'page_template_editor',
+                ],
+            ],
+        ],
+        [
+            'label' => 'จัดการโครงงานอาจารย์และเจ้าหน้าที่',
+            'icon' => '<i class="fas fa-tasks"></i>',
+            'url' => '',
+            'key' => 'manage_admin_projects',
+            'children' => [
+                [
+                    'icon' => '<i class="fas fa-info-circle"></i>',
+                    'label' => 'รายละเอียดโครงงาน',
+                    'url' => url('/pc-csmju/admin/projects'),
+                    'key' => 'page_admin_projects_info',
+                ],
+                [
+                    'icon' => '<i class="fas fa-file-word"></i>',
+                    'label' => 'ตรวจสอบเอกสารโครงงาน',
+                    'url' => url('/pc-csmju/admin/projects/document'),
+                    'key' => 'page_admin_collabora',
+                ],
+            ],
+        ],
+        [
+            'label' => 'โครงงานทั้งหมดที่เสร็จสิ้น',
+            'icon' => '<i class="fas fa-archive"></i>',
+            'url' => url('/pc-csmju/admin/archive'),
+            'key' => 'page_admin_archive',
+            'children' => [],
+        ],
+        [
+            'label' => 'บันทึกประวัติการใช้งาน',
+            'icon' => '<i class="fas fa-history"></i>',
+            'url' => url('/pc-csmju/admin/logs'),
+            'key' => 'page_log_info',
+            'children' => [],
+        ],
+        
     ];
 @endphp
 

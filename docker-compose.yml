@@ -1,52 +1,64 @@
 services: 
-  mysql-db:
-    image: mysql:8.0
-    container_name: mysql-database
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: mju66@4956   # รหัสผ่านของ root
-      MYSQL_DATABASE: datacomsci66         # สร้าง Database เริ่มต้นชื่อ laravel_db
-    ports:
-      - "3306:3306"                       # พอร์ตสำหรับเชื่อมต่อจากภายนอก (Laravel บนเครื่อง Host)
-    volumes:
-      - mysql_data:/var/lib/mysql         # เก็บข้อมูลไว้ใน Volume ป้องกันข้อมูลหายเวลารีสตาร์ท Container
-    networks:
-      - app-network
 
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin
-    container_name: phpmyadmin-ui
-    restart: unless-stopped
-    ports:
-      - "8081:80"                         # เข้าใช้งานผ่านเว็บเบราว์เซอร์ที่ http://localhost:8081
-    environment:
-      PMA_HOST: mysql-db                 # ชี้ไปยังชื่อ Service ของ MySQL ใน Docker Network เดียวกัน
-      PMA_PORT: 3306
-      PMA_USER: root                     # ล็อกอินด้วยผู้ใช้ root
-      PMA_PASSWORD: mju66@4956         # รหัสผ่าน root (ต้องตรงกับ MYSQL_ROOT_PASSWORD)
-    depends_on:
-      - mysql-db
-    networks:
-      - app-network
+  # ===== MySQL 8.0 (เปิดไว้ชั่วคราวเพื่อดึงข้อมูลเก่าไป PostgreSQL) =====
 
-  onlyoffice-docs:
-    image: onlyoffice/documentserver
-    container_name: onlyoffice
+
+  # ===== Collabora Online (CODE) =====
+  collabora-online:
+    image: collabora/code
+    container_name: collabora
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "9980:9980"
     environment:
-      JWT_ENABLED: "true"
-      JWT_SECRET: "yAKEcPq1jsMnZn8xOxxEWujxuSVX1L9A"
-    volumes:
-      - ./fonts:/usr/share/fonts/truetype/custom
+      - aliasgroup1=http://.*:.*,https://.*:.*
+      - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:welcome.enable=false --o:net.frame_ancestors=http://localhost:* http://127.0.0.1:* http://host.docker.internal:*"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - ./fonts:/opt/collaboraoffice/share/fonts/truetype/custom:ro
+      - ./fonts:/opt/cool/systemplate/usr/share/fonts/truetype/custom:ro
+      - ./fonts:/usr/share/fonts/truetype/custom:ro
+    networks:
+      - app-network
+
+  # ===== PostgreSQL 16 Database =====
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: pc_csmjudb
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pc_csmjudb
+      POSTGRES_USER: admin66
+      POSTGRES_PASSWORD: mju66@4956
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+
+  # ===== pgAdmin 4 (Web Management for PostgreSQL) =====
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin-ui
+    restart: unless-stopped
+    ports:
+      - "8082:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin66@csmju.com
+      PGADMIN_DEFAULT_PASSWORD: mju66@4956
+    depends_on:
+      - postgres-db
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
     networks:
       - app-network
 
 volumes:
-  mysql_data:                             # พื้นที่จัดเก็บไฟล์ฐานข้อมูลแบบถาวร
+  mysql_data:                             # เก็บข้อมูลเดิมของ MySQL ไว้ดึงไป PostgreSQL
+  postgres_data:                          # พื้นที่จัดเก็บไฟล์ฐานข้อมูล PostgreSQL แบบถาวร
+  pgadmin_data:                           # พื้นที่จัดเก็บการตั้งค่าของ pgAdmin 4 แบบถาวร
 
 networks:
   app-network:                            # วงเครือข่ายภายในให้ Container สื่อสารหากันได้

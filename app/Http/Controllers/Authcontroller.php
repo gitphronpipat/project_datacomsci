@@ -4,11 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Authmodel;
 use App\Models\admin\Studentmodel;
+use App\Models\SystemLogmodel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
 
 class Authcontroller extends Controller
 {
@@ -70,7 +76,7 @@ class Authcontroller extends Controller
                 if ($student && ($student->status === '1' || $student->status === 1)) {
                     $student->role = 'student';
                     $this->createAdminSession($student);
-                    Log::info('Student auto-logged in via users_remember cookie: ' . $student->username);
+                    Log::info('Student auto-logged in via users_remember cookie: ' . ($student->student_id ?? $student->id));
                     return $this->redirectByRole('student');
                 } else {
                     Cookie::queue(Cookie::forget('users_remember'));
@@ -102,6 +108,7 @@ class Authcontroller extends Controller
         $user = Authmodel::where('username', $username)->first();
 
         if (!$user) {
+            SystemLogmodel::record('login_failed', "พยายามเข้าสู่ระบบแอดมินไม่สำเร็จ ไม่พบบัญชี: {$username}", null, 'guest', $username, 'failed');
             return redirect()->back()
                 ->withInput($request->only('username', 'remember'))
                 ->with('result', 'loginfail')
@@ -109,6 +116,7 @@ class Authcontroller extends Controller
         }
 
         if ($user->status !== '1' && $user->status !== 1) {
+            SystemLogmodel::record('login_failed', "บัญชีแอดมินถูกระงับ พยายามเข้าสู่ระบบ: {$username}", $user->id, 'admin', $user->name ?? $user->username, 'failed');
             return redirect()->back()
                 ->withInput($request->only('username'))
                 ->with('result', 'loginblock')
@@ -116,6 +124,7 @@ class Authcontroller extends Controller
         }
 
         if (!$this->verifyPassword($user, $password)) {
+            SystemLogmodel::record('login_failed', "แอดมินกรอกรหัสผ่านไม่ถูกต้อง: {$username}", $user->id, 'admin', $user->name ?? $user->username, 'failed');
             return redirect()->back()
                 ->withInput($request->only('username', 'remember'))
                 ->with('result', 'loginfail')
@@ -133,6 +142,7 @@ class Authcontroller extends Controller
 
         // บันทึก Cookie และ Session ฝั่ง Admin แยกขาดจากฝั่ง User ทั่วไป (จำทั้ง username และ password)
         $this->handleLoginSuccess($user, $request, 'admin_remember', 'admin_remember_username', 'admin_remember_password');
+        SystemLogmodel::record('login', 'ผู้ดูแลระบบเข้าสู่ระบบสำเร็จ', $user->id, 'admin', $user->name ?? $user->username, 'success');
 
         return redirect('/pc-csmju')
             ->with('result', 'wellcome')
@@ -160,10 +170,9 @@ class Authcontroller extends Controller
             ->orWhere('email', $username)
             ->first();
 
-        // 2. หากไม่พบใน admins ให้ค้นหาในตาราง student (username, student_id, email)
+        // 2. หากไม่พบใน admins ให้ค้นหาในตาราง student (student_id, email)
         if (!$user) {
-            $user = Studentmodel::where('username', $username)
-                ->orWhere('student_id', $username)
+            $user = Studentmodel::where('student_id', $username)
                 ->orWhere('email', $username)
                 ->first();
             if ($user) {
@@ -172,6 +181,7 @@ class Authcontroller extends Controller
         }
 
         if (!$user) {
+            SystemLogmodel::record('login_failed', "พยายามเข้าสู่ระบบไม่สำเร็จ ไม่พบบัญชี: {$username}", null, 'guest', $username, 'failed');
             return redirect()->back()
                 ->withInput($request->only('username', 'remember'))
                 ->with('result', 'loginfail')
@@ -187,6 +197,7 @@ class Authcontroller extends Controller
         }
 
         if ($user->status !== '1' && $user->status !== 1) {
+            SystemLogmodel::record('login_failed', "บัญชีถูกระงับ พยายามเข้าสู่ระบบ: {$username}", $user->id, $user->role, $user->name ?? $user->username, 'failed');
             return redirect()->back()
                 ->withInput($request->only('username'))
                 ->with('result', 'loginblock')
@@ -194,6 +205,7 @@ class Authcontroller extends Controller
         }
 
         if (!$this->verifyPassword($user, $password)) {
+            SystemLogmodel::record('login_failed', "กรอกรหัสผ่านไม่ถูกต้อง: {$username}", $user->id, $user->role, $user->name ?? $user->username, 'failed');
             return redirect()->back()
                 ->withInput($request->only('username', 'remember'))
                 ->with('result', 'loginfail')
@@ -202,6 +214,7 @@ class Authcontroller extends Controller
 
         // จัดการล็อกอินและจำการเข้าสู่ระบบผ่าน users_remember, user_remember_username และ user_remember_password
         $this->handleLoginSuccess($user, $request, 'users_remember', 'user_remember_username', 'user_remember_password');
+        SystemLogmodel::record('login', 'เข้าสู่ระบบสำเร็จ (' . ($user->role === 'student' ? 'นักศึกษา' : 'บุคลากร') . ')', $user->id, $user->role, $user->name ?? $user->username, 'success');
 
         return $this->redirectByRole($user->role)
             ->with('result', 'wellcome')
@@ -213,7 +226,32 @@ class Authcontroller extends Controller
      */
     public function logout(Request $request)
     {
-        $wasAdmin = (session('role') === 'admin');
+        $isImpersonating = session()->has('impersonator_admin');
+
+        // [บล็อก: ตรวจสอบและบันทึก Log การออกจากระบบ]
+        // • ทำงานก่อน: มีการกดออกจากระบบ หรือเข้า URL /logout
+        // • การทำงาน: ถ้ากำลังสวมรอยอยู่ ให้บันทึกชื่อแอดมินตัวจริงที่สวมรอย ไม่บันทึกเป็นชื่อ user
+        // • ทำงานต่อ: ล้าง Session และ Cookie ทั้งหมด
+        if ($isImpersonating) {
+            $adminData  = session('impersonator_admin');
+            $adminId    = $adminData['id'] ?? null;
+            $adminName  = $adminData['name'] ?? ($adminData['username'] ?? 'ผู้ดูแลระบบ');
+            $targetName = session('name') ?? 'ผู้ใช้งาน';
+            $targetRole = session('role') ?? 'student';
+
+            SystemLogmodel::record(
+                'logout',
+                "แอดมิน {$adminName} ออกจากระบบขณะกำลังสวมรอยบัญชี: {$targetName} ({$targetRole})",
+                $adminId,
+                'admin',
+                $adminName,
+                'success'
+            );
+            $wasAdmin = true;
+        } else {
+            $wasAdmin = (session('role') === 'admin');
+            SystemLogmodel::record('logout', 'ออกจากระบบ');
+        }
 
         $request->session()->flush();
 
@@ -252,9 +290,11 @@ class Authcontroller extends Controller
     {
         $this->createAdminSession($user);
 
+        $loginIdentifier = $user->username ?? $user->student_id ?? $user->name;
+
         if ($request->has('remember')) {
             Cookie::queue($cookieName, $user->id, 60 * 24 * 30);
-            Cookie::queue($usernameCookieName, $user->username, 60 * 24 * 30);
+            Cookie::queue($usernameCookieName, $loginIdentifier, 60 * 24 * 30);
             Cookie::queue($passwordCookieName, $request->input('password'), 60 * 24 * 30);
         } else {
             Cookie::queue(Cookie::forget($cookieName));
@@ -268,7 +308,38 @@ class Authcontroller extends Controller
             Log::warning('Cannot update last_login_at: ' . $e->getMessage());
         }
 
-        Log::info('Login successful: ' . $user->username . ' (Role: ' . $user->role . ')');
+        // [บล็อก: ส่งอีเมลต้อนรับเมื่อนักศึกษาเข้าสู่ระบบ]
+        // • ก่อนหน้า: ตรวจสอบล็อกอินผ่าน บันทึก Cookie และอัปเดตเวลา last_login_at
+        // • การทำงาน: หากเป็นบทบาทนักศึกษา และเปิดการแจ้งเตือนไว้ (notify_login_mail == 1) และมีอีเมล ให้ส่งอีเมลแจ้งเตือน
+        // • ถัดไป: ดำเนินการต่อและบันทึก Log การเข้าสู่ระบบ
+        $isStudent = ($user->role ?? null) === 'student' || (!empty($user->student_id) && !isset($user->role));
+        $shouldNotifyLogin = isset($user->notify_login_mail) ? ((int)$user->notify_login_mail === 1) : true;
+        if ($isStudent && $shouldNotifyLogin && !empty($user->email) && filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $targetEmail = $user->email;
+                $targetName = $user->name;
+                $loginTimeStr = now()->locale('th')->translatedFormat('d F Y เวลา H:i น.');
+                $studentDashboardUrl = url('/student');
+
+                Mail::send([], [], function ($message) use ($targetEmail, $targetName, $loginTimeStr, $studentDashboardUrl) {
+                    $html = view('theme.massage_send_mail', [
+                        'mailType'    => 'student_login',
+                        'studentName' => $targetName,
+                        'loginTime'   => $loginTimeStr,
+                        'reviewUrl'   => $studentDashboardUrl,
+                    ])->render();
+
+                    $message->to($targetEmail, $targetName)
+                            ->subject("แจ้งเตือนการเข้าสู่ระบบ — CS-DocProject ({$targetName})")
+                            ->html($html);
+                });
+                Log::info("Sent student login welcome email to: {$targetEmail}");
+            } catch (\Throwable $e) {
+                Log::warning('Cannot send student login email: ' . $e->getMessage());
+            }
+        }
+
+        Log::info('Login successful: ' . $loginIdentifier . ' (Role: ' . ($user->role ?? 'user') . ')');
     }
 
     /**
@@ -276,17 +347,19 @@ class Authcontroller extends Controller
      */
     private function createAdminSession($user)
     {
+        $loginIdentifier = $user->username ?? $user->student_id ?? $user->name;
         session([
-            'logged_in'       => true,
-            'id'              => $user->id,
-            'user_id'         => $user->id,
-            'student_id'      => $user->student_id ?? null,
-            'username'        => $user->username,
-            'name'            => $user->name,
-            'role'            => $user->role ?? 'student',
-            'email'           => $user->email,
-            'phone'           => $user->phone ?? null,
-            'profile_picture' => $user->profile_picture,
+            'logged_in'         => true,
+            'id'                => $user->id,
+            'user_id'           => $user->id,
+            'student_id'        => $user->student_id ?? null,
+            'username'          => $loginIdentifier,
+            'name'              => $user->name,
+            'role'              => $user->role ?? 'student',
+            'email'             => $user->email,
+            'phone'             => $user->phone ?? null,
+            'profile_picture'   => $user->profile_picture,
+            'notify_login_mail' => isset($user->notify_login_mail) ? (int)$user->notify_login_mail : 1,
         ]);
     }
 
@@ -319,19 +392,26 @@ class Authcontroller extends Controller
         $userId = session('id');
         $role = session('role');
 
+        // ตัดช่องว่างหน้า-หลังอีเมลก่อนเข้าสู่กระบวนการ Validate เพื่อความแม่นยำ
+        $rawEmail = $request->input('email');
+        if ($rawEmail !== null) {
+            $trimmedEmail = trim($rawEmail);
+            $request->merge(['email' => $trimmedEmail !== '' ? $trimmedEmail : null]);
+        }
+
         $rules = [
-            'username' => 'required|string|max:50',
             'phone' => 'nullable|string|max:20',
             'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'password' => 'nullable|string|min:4|confirmed',
         ];
 
-        // ถ้าเป็น teacher, officer, admin อนุญาตให้เปลี่ยน email ได้ และตรวจ unique
+        // ถ้าเป็น teacher, officer, admin อนุญาตให้เปลี่ยน username และ email ได้ และตรวจ unique
         if ($role !== 'student') {
+            $rules['username'] = 'required|string|max:50';
             $rules['email'] = 'nullable|email|max:100|unique:admins,email,' . $userId;
         }
 
-        $request->validate($rules, [
+        $messages = [
             'username.required' => 'กรุณากรอกชื่อผู้ใช้งาน (Username)',
             'username.max' => 'ชื่อผู้ใช้งานต้องไม่เกิน 50 ตัวอักษร',
             'email.email' => 'รูปแบบอีเมลไม่ถูกต้อง',
@@ -340,7 +420,17 @@ class Authcontroller extends Controller
             'password.confirmed' => 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน',
             'profile_picture.image' => 'ไฟล์รูปโปรไฟล์ต้องเป็นรูปภาพเท่านั้น',
             'profile_picture.max' => 'ขนาดไฟล์รูปภาพต้องไม่เกิน 5MB',
-        ]);
+        ];
+
+        $validator = Validator::make($request->all(), $rules, $messages);
+        if ($validator->fails()) {
+            $firstErr = $validator->errors()->first();
+            $resultKey = str_contains($firstErr, 'ถูกใช้งานในระบบแล้ว') ? 'duplicate' : 'false';
+            return redirect()->back()
+                ->withInput()
+                ->with('result', $resultKey)
+                ->with('message', $firstErr);
+        }
 
         if ($role === 'student') {
             $user = Studentmodel::find($userId);
@@ -354,42 +444,79 @@ class Authcontroller extends Controller
                 ->with('message', 'ไม่พบบัญชีผู้ใช้งานในระบบ');
         }
 
-        // ตรวจสอบความซ้ำซ้อนของ username ข้ามทั้ง 2 ตาราง (admins และ student)
-        $newUsername = trim($request->input('username'));
+        // ตรวจสอบความซ้ำซ้อนของ username (เฉพาะอาจารย์/เจ้าหน้าที่/แอดมิน ที่แก้ไข username)
+        if ($role !== 'student') {
+            $newUsername = trim($request->input('username'));
 
-        $duplicateAdmin = Authmodel::where('username', $newUsername)
-            ->when($role !== 'student', function ($q) use ($userId) {
-                return $q->where('id', '!=', $userId);
-            })
-            ->exists();
+            $duplicateAdmin = Authmodel::where('username', $newUsername)
+                ->where('id', '!=', $userId)
+                ->exists();
 
-        $duplicateStudent = Studentmodel::where(function ($query) use ($newUsername) {
-                $query->where('username', $newUsername)
-                      ->orWhere('student_id', $newUsername);
-            })
-            ->when($role === 'student', function ($q) use ($userId) {
-                return $q->where('id', '!=', $userId);
-            })
-            ->exists();
+            $duplicateStudent = Studentmodel::where('student_id', $newUsername)->exists();
 
-        if ($duplicateAdmin || $duplicateStudent) {
-            return redirect()->back()
-                ->withInput()
-                ->with('result', 'duplicate')
-                ->with('message', 'ชื่อผู้ใช้งาน (Username) นี้มีผู้ใช้งานแล้วในระบบ กรุณาเลือกชื่ออื่น');
+            if ($duplicateAdmin || $duplicateStudent) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'duplicate')
+                    ->with('message', 'ชื่อผู้ใช้งาน (Username) นี้มีผู้ใช้งานแล้วในระบบ กรุณาเลือกชื่ออื่น');
+            }
+
+            // อัปเดต Username สำหรับบุคลากร
+            $user->username = $newUsername;
+            session(['username' => $newUsername]);
         }
-
-        // 1. อัปเดต Username
-        $user->username = $newUsername;
-        session(['username' => $newUsername]);
 
         // 2. อัปเดตเบอร์โทร
         $user->phone = trim($request->input('phone'));
         session(['phone' => $user->phone]);
 
+        // [บล็อก: อัปเดตการตั้งค่าอีเมลแจ้งเตือนเมื่อเข้าสู่ระบบสำหรับนักศึกษา]
+        // • ก่อนหน้า: อัปเดตข้อมูลเบอร์โทรศัพท์
+        // • การทำงาน: หากเป็นนักศึกษา ตรวจสอบคอลัมน์ notify_login_mail (Auto-migration หากยังไม่มี)
+        //   รับค่า notify_login_mail (1=เปิด, 0=ปิด) และบันทึกลงฐานข้อมูลและเซสชัน
+        // • ถัดไป: ตรวจสอบและอัปเดตอีเมล (สำหรับอาจารย์/เจ้าหน้าที่)
+        if ($role === 'student') {
+            $notifyVal = $request->has('notify_login_mail') ? 1 : 0;
+
+            // ตรวจสอบคอลัมน์ notify_login_mail ในตาราง student หากยังไม่มีในฐานข้อมูลจริง ให้ ALTER TABLE สร้างให้อัตโนมัติ
+            if (!Schema::hasColumn('student', 'notify_login_mail')) {
+                try {
+                    Schema::table('student', function (Blueprint $table) {
+                        $table->tinyInteger('notify_login_mail')->default(1)->after('email')->comment('ส่งอีเมลแจ้งเตือนเมื่อเข้าสู่ระบบ: 1=เปิด, 0=ปิด');
+                    });
+                } catch (\Throwable $e) {
+                    Log::warning("Could not add notify_login_mail column to student table: " . $e->getMessage());
+                }
+            }
+
+            if (Schema::hasColumn('student', 'notify_login_mail')) {
+                $user->notify_login_mail = $notifyVal;
+            }
+            session(['notify_login_mail' => $notifyVal]);
+        }
+
         // 3. อัปเดตอีเมล (อนุญาตเฉพาะอาจารย์, เจ้าหน้าที่, แอดมิน — ห้ามนักศึกษาแก้ไข)
-        if ($role !== 'student' && $request->filled('email')) {
-            $user->email = trim($request->input('email'));
+        // [บล็อกตรวจสอบความซ้ำซ้อนของอีเมลอย่างเข้มงวด — ถ้าซ้ำจะไม่สามารถเซฟได้เด็ดขาด]
+        if ($role !== 'student' && $request->has('email')) {
+            $inputEmail = trim($request->input('email'));
+            if ($inputEmail !== '') {
+                // 1) เช็กซ้ำในตาราง admins (ยกเว้นของตนเอง)
+                $dupAdminEmail = Authmodel::where('id', '!=', $userId)
+                    ->whereRaw('LOWER(TRIM(email)) = ?', [strtolower($inputEmail)])
+                    ->exists();
+
+                // 2) เช็กซ้ำข้ามตารางกับตาราง student (นักศึกษา)
+                $dupStudentEmail = Studentmodel::whereRaw('LOWER(TRIM(email)) = ?', [strtolower($inputEmail)])
+                    ->exists();
+
+                if ($dupAdminEmail || $dupStudentEmail) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->with('result', 'duplicate')
+                        ->with('message', 'อีเมล "' . $inputEmail . '" มีอยู่ในระบบแล้ว ไม่สามารถใช้อีเมลซ้ำได้');
+                }
+            }
+            $user->email = $inputEmail !== '' ? $inputEmail : null;
             session(['email' => $user->email]);
         }
 
@@ -468,5 +595,472 @@ class Authcontroller extends Controller
         return redirect()->back()
             ->with('result', 'editinfo')
             ->with('message', 'อัปเดตข้อมูลบัญชีผู้ใช้งานเรียบร้อยแล้ว');
+    }
+
+    /**
+     * [บล็อกสวมรอยเป็นผู้ใช้ (User Impersonation)]
+     * ก่อนหน้า: แอดมินคลิกปุ่มเข้าสู่ระบบในฐานะผู้ใช้จากตารางหน้ารายการ
+     * การทำงาน: ตรวจสอบสิทธิ์แอดมิน สำรอง Session แอดมินไว้ แล้วสลับ Session เป็นผู้ใช้เป้าหมาย
+     * ถัดไป: นำทางไปยัง Dashboard ตามบทบาทของผู้ใช้นั้น พร้อมแสดงแถบสลับกลับ
+     */
+    public function impersonate($type, $id)
+    {
+        $currentRole = session('role');
+        $isImpersonating = session()->has('impersonator_admin');
+
+        // สิทธิ์เฉพาะแอดมิน หรือคนที่กำลังอยู่ในโหมดสวมรอยอยู่เท่านั้น
+        if ($currentRole !== 'admin' && !$isImpersonating) {
+            abort(403, 'คุณไม่มีสิทธิ์เข้าถึงฟังก์ชันนี้');
+        }
+
+        // ค้นหาข้อมูลผู้ใช้เป้าหมาย
+        $targetUser = null;
+        if ($type === 'student') {
+            $targetUser = Studentmodel::find($id);
+            if ($targetUser) {
+                $targetUser->role = 'student';
+            }
+        } else {
+            $targetUser = Authmodel::find($id);
+        }
+
+        if (!$targetUser) {
+            return redirect()->back()
+                ->with('result', 'false')
+                ->with('message', 'ไม่พบบัญชีผู้ใช้งานที่ต้องการเข้าใช้งาน');
+        }
+
+        // ป้องกันไม่ให้แอดมินกดสวมรอยบัญชีเดิมของตนเองขณะที่ไม่ได้สวมรอยใครอยู่
+        if (!$isImpersonating && $targetUser->id == session('id') && ($targetUser->role ?? '') === 'admin') {
+            return redirect()->back()
+                ->with('result', 'false')
+                ->with('message', 'คุณกำลังใช้งานบัญชีนี้อยู่แล้ว');
+        }
+
+        // ดึงข้อมูลแอดมินที่กำลังกดสวมรอยไว้ก่อนสลับ Session
+        $adminId   = session('id');
+        $adminName = session('name') ?? (session('username') ?? 'ผู้ดูแลระบบ');
+
+        // บันทึก Session เดิมของแอดมินไว้ในกระเป๋าสำรอง (เก็บเฉพาะการสวมรอยครั้งแรก)
+        if (!$isImpersonating) {
+            session(['impersonator_admin' => [
+                'id'              => session('id'),
+                'user_id'         => session('user_id'),
+                'username'        => session('username'),
+                'name'            => session('name'),
+                'role'            => session('role'),
+                'email'           => session('email'),
+                'phone'           => session('phone'),
+                'profile_picture' => session('profile_picture'),
+                'from_url'        => url()->previous() ?: url('/pc-csmju'),
+            ]]);
+        }
+
+        // สลับ Session เป็นผู้ใช้เป้าหมาย
+        $this->createAdminSession($targetUser);
+
+        // [บล็อก: บันทึก System Log เหตุการณ์สวมรอยผู้ใช้]
+        \App\Models\SystemLogmodel::record(
+            'impersonate',
+            "แอดมิน {$adminName} สวมรอยเข้าใช้งานบัญชี: {$targetUser->name} (" . ($targetUser->role ?? 'student') . ")",
+            $adminId,
+            'admin',
+            $adminName,
+            'success'
+        );
+
+        Log::info('Admin impersonated user ID: ' . $targetUser->id . ' (Role: ' . ($targetUser->role ?? 'student') . ')');
+
+        return $this->redirectByRole($targetUser->role ?? 'student')
+            ->with('result', 'true')
+            ->with('message', 'เข้าสู่ระบบในฐานะ "' . $targetUser->name . '" สำเร็จ');
+    }
+
+    /**
+     * [บล็อกออกจากโหมดสวมรอย (Exit Impersonation)]
+     * ก่อนหน้า: ผู้ใช้กดปุ่ม 'สลับกลับเป็นแอดมิน' บนแถบแจ้งเตือนด้านบน
+     * การทำงาน: คืนค่า Session เดิมของแอดมิน และล้าง Session ชั่วคราวทิ้ง
+     * ถัดไป: พากลับไปยังหน้าเดิมของแอดมิน
+     */
+    public function stopImpersonate()
+    {
+        if (!session()->has('impersonator_admin')) {
+            return redirect('/pc-csmju');
+        }
+
+        $adminData = session('impersonator_admin');
+        $redirectUrl = $adminData['from_url'] ?? url('/pc-csmju');
+
+        // คืนค่า Session แอดมินเดิม
+        session([
+            'logged_in'       => true,
+            'id'              => $adminData['id'],
+            'user_id'         => $adminData['user_id'],
+            'student_id'      => null,
+            'username'        => $adminData['username'],
+            'name'            => $adminData['name'],
+            'role'            => $adminData['role'],
+            'email'           => $adminData['email'],
+            'phone'           => $adminData['phone'],
+            'profile_picture' => $adminData['profile_picture'],
+        ]);
+
+        // ลบตัวแปรสำรอง
+        session()->forget('impersonator_admin');
+
+        // [บล็อก: บันทึก System Log เหตุการณ์สลับกลับสู่บัญชีแอดมิน]
+        $adminId   = $adminData['id'] ?? null;
+        $adminName = $adminData['name'] ?? ($adminData['username'] ?? 'ผู้ดูแลระบบ');
+        \App\Models\SystemLogmodel::record(
+            'impersonate',
+            "แอดมิน {$adminName} สิ้นสุดการสวมรอยและสลับกลับสู่บัญชีผู้ดูแลระบบ",
+            $adminId,
+            'admin',
+            $adminName,
+            'success'
+        );
+
+        Log::info('Admin exited impersonation and returned to ID: ' . $adminData['id']);
+
+        return redirect($redirectUrl)
+            ->with('result', 'true')
+            ->with('message', 'สลับกลับสู่บัญชีผู้ดูแลระบบ (Admin) เรียบร้อยแล้ว');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: ตรวจสอบและดึงอีเมลจากฐานข้อมูลสำหรับระบบลืมรหัสผ่าน
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: เมื่อผู้ใช้กรอกรหัสนักศึกษาใน Modal 1 แล้วกดปุ่ม "ยืนยันส่งคำขอ"
+    | • การทำงาน: ค้นหาในตาราง student (ด้วย student_id หรือ email) เพื่อดึงอีเมลจริง
+    |             หากไม่พบจะค้นหาในตาราง admins เผื่อเป็นบัญชีอาจารย์/เจ้าหน้าที่
+    | • ส่งผลต่อ: ส่ง JSON ข้อมูลอีเมลจริงและชื่อกลับไปแสดงผลบน Modal 2
+    */
+    public function checkForgotPassword(Request $request)
+    {
+        $identifier = trim((string)$request->input('identifier', ''));
+
+        if (empty($identifier)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'กรุณากรอกรหัสนักศึกษา หรือ อีเมล'
+            ], 422);
+        }
+
+        // 1. ค้นหาในตาราง student ก่อนตามคำสั่ง
+        $student = DB::table('student')
+            ->where('student_id', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
+
+        if ($student) {
+            if (empty($student->email)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "พบบัญชีนักศึกษา ({$student->name}) แต่ยังไม่ได้ระบุอีเมลในระบบ กรุณาติดต่อผู้ดูแลระบบ"
+                ], 422);
+            }
+
+            // [บล็อก: สร้างโทเค็นรีเซ็ตรหัสผ่านและดำเนินการส่งอีเมลจริง]
+            // • ก่อนหน้า: ตรวจพบอีเมลของนักศึกษาในตาราง student เรียบร้อยแล้ว
+            // • การทำงาน: สุ่ม Token 64 ตัวอักษร บันทึกลง password_reset_tokens พร้อมเวลาปัจจุบัน และส่งอีเมลพร้อมปุ่มตั้งรหัสผ่านใหม่
+            // • ถัดไป: ส่งผลลัพธ์ JSON กลับไปให้หน้าบ้านเปิด Modal 2 พร้อมแสดงอีเมลจริง
+            $mailSent = false;
+            try {
+                // สร้างตาราง password_reset_tokens อัตโนมัติหากยังไม่มีในฐานข้อมูล
+                if (!Schema::hasTable('password_reset_tokens')) {
+                    Schema::create('password_reset_tokens', function (Blueprint $table) {
+                        $table->string('email')->primary();
+                        $table->string('token');
+                        $table->timestamp('created_at')->nullable();
+                    });
+                }
+
+                $token = Str::random(64);
+                DB::table('password_reset_tokens')->updateOrInsert(
+                    ['email' => $student->email],
+                    ['token' => $token, 'created_at' => now()]
+                );
+
+                $recipientEmail = $student->email;
+                $studentName    = $student->name;
+                $studentId      = $student->student_id;
+                $resetUrl       = url('/reset-password/' . $token . '?email=' . urlencode($recipientEmail));
+
+                Mail::send([], [], function ($message) use ($recipientEmail, $studentName, $studentId, $resetUrl) {
+                    $html = "
+                    <div style='font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;'>
+                        <div style='text-align: center; margin-bottom: 20px;'>
+                            <h2 style='color: #0A2540; margin: 0;'>CS-DocProject</h2>
+                            <p style='color: #64748b; font-size: 13px; margin: 4px 0 0 0;'>ระบบฐานข้อมูลโครงงาน สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้</p>
+                        </div>
+                        <div style='padding: 20px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;'>
+                            <h3 style='color: #1e293b; margin: 0 0 10px 0; font-size: 15px;'>เรียนคุณ {$studentName} (รหัสนักศึกษา: {$studentId})</h3>
+                            <p style='color: #475569; font-size: 13.5px; line-height: 1.6; margin: 0 0 16px 0;'>
+                                ระบบได้รับคำขอสำหรับการตั้งรหัสผ่านใหม่ในระบบ CS-DocProject เรียบร้อยแล้ว หากคุณเป็นผู้ส่งคำขอ กรุณากดปุ่มด้านล่างเพื่อดำเนินการตั้งรหัสผ่านใหม่ของคุณ:
+                            </p>
+                            <div style='text-align: center; margin: 24px 0;'>
+                                <a href='{$resetUrl}' style='background: #2563EB; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 50px; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);'>
+                                    ตั้งรหัสผ่านใหม่
+                                </a>
+                            </div>
+                            <p style='color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 16px 0; text-align: center;'>
+                                หากปุ่มไม่ทำงาน สามารถคัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์:<br>
+                                <a href='{$resetUrl}' style='color: #2563EB;'>{$resetUrl}</a>
+                            </p>
+                            <p style='color: #dc2626; font-size: 11.5px; margin: 0; text-align: center; font-weight: 500;'>
+                                *ลิงก์สำหรับตั้งรหัสผ่านใหม่นี้มีอายุการใช้งาน 7 วัน และสามารถใช้งานได้เพียงครั้งเดียวเท่านั้น
+                            </p>
+                        </div>
+                        <div style='text-align: center; color: #94a3b8; font-size: 11px; margin-top: 20px;'>
+                            อีเมลนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ
+                        </div>
+                    </div>";
+
+                    $message->to($recipientEmail)
+                            ->subject('คำขอตั้งรหัสผ่านใหม่ — ระบบ CS-DocProject MJU')
+                            ->html($html);
+                });
+                $mailSent = true;
+                Log::info("Forgot password reset link sent successfully to student: {$recipientEmail} (ID: {$studentId})");
+            } catch (\Throwable $e) {
+                Log::error("Failed to send forgot password email to {$student->email}: " . $e->getMessage());
+            }
+
+            return response()->json([
+                'success'    => true,
+                'role'       => 'student',
+                'name'       => $student->name,
+                'student_id' => $student->student_id,
+                'email'      => $student->email,
+                'mail_sent'  => $mailSent,
+            ]);
+        }
+
+        // 2. ค้นหาในตาราง admins เผื่อเป็นอาจารย์หรือเจ้าหน้าที่
+        $admin = DB::table('admins')
+            ->where('username', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
+
+        if ($admin) {
+            if (empty($admin->email)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "พบบัญชี ({$admin->name}) แต่ยังไม่ได้ระบุอีเมลในระบบ กรุณาติดต่อผู้ดูแลระบบ"
+                ], 422);
+            }
+
+            $mailSent = false;
+            try {
+                if (!Schema::hasTable('password_reset_tokens')) {
+                    Schema::create('password_reset_tokens', function (Blueprint $table) {
+                        $table->string('email')->primary();
+                        $table->string('token');
+                        $table->timestamp('created_at')->nullable();
+                    });
+                }
+
+                $token = Str::random(64);
+                DB::table('password_reset_tokens')->updateOrInsert(
+                    ['email' => $admin->email],
+                    ['token' => $token, 'created_at' => now()]
+                );
+
+                $recipientEmail = $admin->email;
+                $adminName      = $admin->name;
+                $resetUrl       = url('/reset-password/' . $token . '?email=' . urlencode($recipientEmail));
+
+                Mail::send([], [], function ($message) use ($recipientEmail, $adminName, $resetUrl) {
+                    $html = "
+                    <div style='font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;'>
+                        <div style='text-align: center; margin-bottom: 20px;'>
+                            <h2 style='color: #0A2540; margin: 0;'>CS-DocProject</h2>
+                            <p style='color: #64748b; font-size: 13px; margin: 4px 0 0 0;'>ระบบฐานข้อมูลโครงงาน สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้</p>
+                        </div>
+                        <div style='padding: 20px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;'>
+                            <h3 style='color: #1e293b; margin: 0 0 10px 0; font-size: 15px;'>เรียนคุณ {$adminName}</h3>
+                            <p style='color: #475569; font-size: 13.5px; line-height: 1.6; margin: 0 0 16px 0;'>
+                                ระบบได้รับคำขอสำหรับการตั้งรหัสผ่านใหม่ในระบบ CS-DocProject เรียบร้อยแล้ว กรุณากดปุ่มด้านล่างเพื่อดำเนินการตั้งรหัสผ่านใหม่ของคุณ:
+                            </p>
+                            <div style='text-align: center; margin: 24px 0;'>
+                                <a href='{$resetUrl}' style='background: #2563EB; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 50px; font-weight: bold; font-size: 14px; display: inline-block;'>
+                                    ตั้งรหัสผ่านใหม่
+                                </a>
+                            </div>
+                            <p style='color: #dc2626; font-size: 11.5px; margin: 0; text-align: center;'>
+                                *ลิงก์สำหรับตั้งรหัสผ่านใหม่นี้มีอายุการใช้งาน 7 วัน และสามารถใช้งานได้เพียงครั้งเดียวเท่านั้น
+                            </p>
+                        </div>
+                        <div style='text-align: center; color: #94a3b8; font-size: 11px; margin-top: 20px;'>
+                            อีเมลนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ
+                        </div>
+                    </div>";
+
+                    $message->to($recipientEmail)
+                            ->subject('คำขอตั้งรหัสผ่านใหม่ — ระบบ CS-DocProject MJU')
+                            ->html($html);
+                });
+                $mailSent = true;
+            } catch (\Throwable $e) {
+                Log::error("Failed to send admin reset password email to {$admin->email}: " . $e->getMessage());
+            }
+
+            return response()->json([
+                'success'    => true,
+                'role'       => $admin->role ?? 'officer',
+                'name'       => $admin->name,
+                'student_id' => null,
+                'email'      => $admin->email,
+                'mail_sent'  => $mailSent,
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'ไม่พบข้อมูลบัญชีผู้ใช้งานนี้ในระบบ กรุณาตรวจสอบรหัสนักศึกษาหรืออีเมลอีกครั้ง'
+        ], 404);
+    }
+
+    /**
+     * [บล็อก: แสดงหน้าจอตั้งรหัสผ่านใหม่สำหรับนักศึกษา/บุคลากร]
+     * • ก่อนหน้า: ผู้ใช้งานกดลิงก์จากอีเมลที่มีรูปแบบ /reset-password/{token}?email=...
+     * • การทำงาน: ตรวจสอบความถูกต้องของ Token ในตาราง password_reset_tokens และเช็กเวลาว่าเกิน 7 วันหรือไม่
+     * • ถัดไป: หากผ่าน จะแสดง View reset_password หากไม่ผ่านจะ Redirect ไปหน้า Login พร้อมแจ้งเตือน
+     */
+    public function showResetPasswordForm($token, Request $request)
+    {
+        $email = $request->query('email');
+
+        if (!$token || !$email) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'ลิงก์สำหรับตั้งรหัสผ่านใหม่ไม่ถูกต้อง');
+        }
+
+        if (!Schema::hasTable('password_reset_tokens')) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'ลิงก์สำหรับตั้งรหัสผ่านใหม่หมดอายุหรือไม่ถูกต้อง');
+        }
+
+        $record = DB::table('password_reset_tokens')
+            ->where('email', $email)
+            ->where('token', $token)
+            ->first();
+
+        if (!$record) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้ถูกใช้งานไปแล้ว หรือไม่ถูกต้องในระบบ');
+        }
+
+        // ตรวจสอบอายุ Token (กำหนดไว้ที่ 7 วัน)
+        $createdAt = \Carbon\Carbon::parse($record->created_at);
+        if (now()->diffInDays($createdAt) > 7) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้หมดอายุแล้ว (เกิน 7 วัน) กรุณาทำรายการใหม่อีกครั้ง');
+        }
+
+        // ค้นหาข้อมูลผู้ใช้เพื่อส่งไปแสดงบนหน้าจอ
+        $user = DB::table('student')->where('email', $email)->first();
+        $isStudent = true;
+        if (!$user) {
+            $user = DB::table('admins')->where('email', $email)->first();
+            $isStudent = false;
+        }
+
+        $name = $user ? $user->name : 'ผู้ใช้งาน';
+        $studentId = ($isStudent && $user) ? ($user->student_id ?? null) : null;
+
+        return view('reset_password', compact('token', 'email', 'name', 'studentId'));
+    }
+
+    /**
+     * [บล็อก: ประมวลผลการบันทึกรหัสผ่านใหม่ลงฐานข้อมูล]
+     * • ก่อนหน้า: ผู้ใช้งานกรอกรหัสผ่านใหม่และยืนยันรหัสผ่านใหม่จากหน้า reset_password
+     * • การทำงาน: ตรวจสอบ Token, ความปลอดภัยของรหัสผ่าน (ขั้นต่ำ 6 ตัว), ทำการ Hash และบันทึกลงตาราง student/admins
+     * • ถัดไป: ลบ Token ออกจาก password_reset_tokens ทันที (ป้องกันการใช้ซ้ำ) และ Redirect กลับหน้า /login พร้อมแจ้งความสำเร็จ
+     */
+    public function handleResetPassword(Request $request)
+    {
+        $request->validate([
+            'token'                 => 'required|string',
+            'email'                 => 'required|email',
+            'password'              => 'required|string|min:6|confirmed',
+            'password_confirmation' => 'required|string',
+        ], [
+            'token.required'                 => 'ข้อมูลโทเค็นไม่ถูกต้อง',
+            'email.required'                 => 'กรุณาระบุอีเมล',
+            'email.email'                    => 'รูปแบบอีเมลไม่ถูกต้อง',
+            'password.required'              => 'กรุณากรอกรหัสผ่านใหม่',
+            'password.min'                   => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
+            'password.confirmed'             => 'การยืนยันรหัสผ่านไม่ตรงกับรหัสผ่านใหม่',
+            'password_confirmation.required' => 'กรุณายืนยันรหัสผ่านใหม่อีกครั้ง',
+        ]);
+
+        $token       = $request->input('token');
+        $email       = $request->input('email');
+        $newPassword = $request->input('password');
+
+        if (!Schema::hasTable('password_reset_tokens')) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'เซสชันการตั้งรหัสผ่านหมดอายุ');
+        }
+
+        $record = DB::table('password_reset_tokens')
+            ->where('email', $email)
+            ->where('token', $token)
+            ->first();
+
+        if (!$record) {
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้ถูกใช้งานไปแล้ว หรือไม่ถูกต้อง');
+        }
+
+        // ตรวจสอบอายุ Token (กำหนดไว้ที่ 7 วัน)
+        $createdAt = \Carbon\Carbon::parse($record->created_at);
+        if (now()->diffInDays($createdAt) > 7) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return redirect('/login')
+                ->with('result', 'false')
+                ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้หมดอายุแล้ว (เกิน 7 วัน) กรุณาทำรายการใหม่อีกครั้ง');
+        }
+
+        // ตรวจสอบและอัปเดตรหัสผ่านในตาราง student ก่อน
+        $student = DB::table('student')->where('email', $email)->first();
+        if ($student) {
+            DB::table('student')->where('id', $student->id)->update([
+                'password'   => Hash::make($newPassword),
+                'real_pass'  => $newPassword,
+                'updated_at' => now(),
+            ]);
+        } else {
+            // หากไม่ใช่ student ตรวจสอบในตาราง admins
+            $admin = DB::table('admins')->where('email', $email)->first();
+            if ($admin) {
+                DB::table('admins')->where('id', $admin->id)->update([
+                    'password'   => Hash::make($newPassword),
+                    'real_pass'  => $newPassword,
+                    'updated_at' => now(),
+                ]);
+            } else {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'false')
+                    ->with('message', 'ไม่พบบัญชีผู้ใช้งานที่ผูกกับอีเมลนี้ในระบบ');
+            }
+        }
+
+        // ลบ Token ออกหลังจากใช้งานสำเร็จ เพื่อให้ลิงก์ใช้ได้เพียงครั้งเดียวเท่านั้น
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+        return redirect('/login')
+            ->with('result', 'true')
+            ->with('message', 'ตั้งรหัสผ่านใหม่สำเร็จเรียบร้อยแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่');
     }
 }

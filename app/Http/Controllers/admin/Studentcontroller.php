@@ -4,6 +4,7 @@ namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\admin\Studentmodel;
+use App\Models\Authmodel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -21,7 +22,7 @@ class Studentcontroller extends Controller
         // 1. ดึงข้อมูลบัญชีนักศึกษา (สำหรับ Step 2: บัญชีผู้ใช้นักศึกษา)
         if (Schema::hasTable('student')) {
             // ดึงเฉพาะฟิลด์ที่ต้องใช้แสดงในตาราง ไม่ต้องดึง password ออกมา (ประหยัด RAM และปลอดภัย)
-            $students = Studentmodel::select('id', 'student_id', 'name', 'nickname', 'username', 'email', 'phone', 'status', 'status_student', 'remark', 'profile_picture', 'last_login_at')
+            $students = Studentmodel::select('id', 'student_id', 'name', 'nickname', 'email', 'phone', 'status', 'status_student', 'remark', 'profile_picture', 'last_login_at')
                 ->orderBy('id', 'desc')
                 ->get();
 
@@ -182,10 +183,7 @@ class Studentcontroller extends Controller
      */
     public function store(Request $request)
     {
-        // หากผู้ใช้ไม่ได้กรอก Username หรือ Password ให้ดึงจากรหัสนักศึกษาให้อัตโนมัติ
-        if (empty($request->username) && !empty($request->student_id)) {
-            $request->merge(['username' => $request->student_id]);
-        }
+        // หากผู้ใช้ไม่ได้กรอก Password ให้ดึงจากรหัสนักศึกษาให้อัตโนมัติ
         if (empty($request->password) && !empty($request->student_id)) {
             $request->merge(['password' => $request->student_id]);
         }
@@ -194,9 +192,6 @@ class Studentcontroller extends Controller
             'student_id.required'           => 'กรุณากรอกรหัสนักศึกษา',
             'student_id.max'                => 'รหัสนักศึกษาต้องมีความยาวไม่เกิน 15 ตัวอักษร',
             'student_id.unique'             => 'รหัสนักศึกษา "' . $request->student_id . '" มีอยู่ในระบบแล้ว',
-            'username.required'             => 'กรุณากรอกชื่อผู้ใช้งาน (Username)',
-            'username.max'                  => 'ชื่อผู้ใช้งาน (Username) ต้องมีความยาวไม่เกิน 50 ตัวอักษร',
-            'username.unique'               => 'ชื่อผู้ใช้งาน (Username) "' . $request->username . '" มีอยู่ในระบบแล้ว',
             'password.required'             => 'กรุณากรอกรหัสผ่าน',
             'password.min'                  => 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
             'name.required'                 => 'กรุณากรอกชื่อ-นามสกุล',
@@ -215,7 +210,6 @@ class Studentcontroller extends Controller
 
         $rules = [
             'student_id'      => 'required|string|max:15|unique:student,student_id',
-            'username'        => 'required|string|max:50|unique:student,username',
             'password'        => 'nullable|string|min:6',
             'name'            => 'required|string|max:255',
             'nickname'        => 'nullable|string|max:30',
@@ -244,7 +238,6 @@ class Studentcontroller extends Controller
             $resultKey = 'warning';
 
             if (($errors->has('student_id') && str_contains($errors->first('student_id'), 'มีอยู่ในระบบแล้ว')) ||
-                ($errors->has('username') && str_contains($errors->first('username'), 'มีอยู่ในระบบแล้ว')) ||
                 ($errors->has('email') && str_contains($errors->first('email'), 'มีอยู่ในระบบแล้ว'))) {
                 $resultKey = 'duplicate';
             }
@@ -253,6 +246,18 @@ class Studentcontroller extends Controller
                 ->withInput()
                 ->with('result', $resultKey)
                 ->with('message', $errors->first());
+        }
+
+        // ตรวจสอบอีเมลซ้ำกับตาราง admins (อาจารย์/เจ้าหน้าที่/แอดมิน)
+        if (!empty($request->email)) {
+            $cleanedEmail = strtolower(trim($request->email));
+            $dupAdmin = Authmodel::whereRaw('LOWER(TRIM(email)) = ?', [$cleanedEmail])->exists();
+            if ($dupAdmin) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'duplicate')
+                    ->with('message', 'อีเมล "' . $request->email . '" มีอยู่ในระบบแล้ว กรุณาใช้อีเมลอื่น (ห้ามใช้อีเมลซ้ำ)');
+            }
         }
 
         $profilePath = null;
@@ -275,11 +280,9 @@ class Studentcontroller extends Controller
         }
 
         $finalPassword = !empty($request->password) ? $request->password : $request->student_id;
-        $finalUsername = !empty($request->username) ? $request->username : $request->student_id;
 
         $studentData = [
             'student_id'      => $request->student_id,
-            'username'        => $finalUsername,
             'password'        => Hash::make($finalPassword),
             'real_pass'       => $finalPassword,
             'status'          => 1,
@@ -644,6 +647,19 @@ class Studentcontroller extends Controller
             }
         }
 
+        // ตรวจสอบกรณีระบุอีเมล ว่าซ้ำกับคนอื่นหรือไม่ (ทั้งใน student และ admins)
+        $inputEmail = trim($request->email ?? '');
+        if ($inputEmail !== '') {
+            $cleanedEmail = strtolower($inputEmail);
+            $dupStudent = Studentmodel::where('id', '!=', $student->id)
+                ->whereRaw('LOWER(TRIM(email)) = ?', [$cleanedEmail])
+                ->exists();
+            $dupAdmin = Authmodel::whereRaw('LOWER(TRIM(email)) = ?', [$cleanedEmail])->exists();
+            if ($dupStudent || $dupAdmin) {
+                return response()->json(['success' => false, 'message' => 'อีเมล "' . $inputEmail . '" มีอยู่ในระบบแล้ว ไม่สามารถใช้อีเมลซ้ำได้'], 422);
+            }
+        }
+
         DB::beginTransaction();
         try {
             $studentData = [
@@ -657,9 +673,6 @@ class Studentcontroller extends Controller
 
             if ($newId && $newId !== $student->student_id) {
                 $studentData['student_id'] = $newId;
-                if ($student->username === $student->student_id) {
-                    $studentData['username'] = $newId;
-                }
                 // อัปเดตรหัสในตาราง project_members ด้วย
                 if (Schema::hasTable('project_members')) {
                     DB::table('project_members')->where('student_id', $student->student_id)->update(['student_id' => $newId]);
@@ -846,7 +859,6 @@ class Studentcontroller extends Controller
                     $statusStudent = (!empty($s['status_student']) && $s['status_student'] !== 'no_project') ? $s['status_student'] : 'doing';
 
                     $exists = Studentmodel::where('student_id', $studentId)
-                        ->orWhere('username', $studentId)
                         ->first();
 
                     if ($exists) {
@@ -877,7 +889,6 @@ class Studentcontroller extends Controller
 
                     $insertStudent = [
                         'student_id' => $studentId,
-                        'username'   => $studentId,
                         'password'   => Hash::make($studentId),
                         'real_pass'  => $studentId,
                         'status'     => 1,

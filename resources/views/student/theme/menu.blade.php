@@ -497,13 +497,6 @@
         [
             'label' => 'จัดการเอกสาร',
             'icon' => '<i class="fas fa-file-word"></i>',
-            'url' => url('/onlyoffice'),
-            'key' => 'page_onlyoffice',
-            'children' => [],
-        ],
-        [
-            'label' => 'จัดการเอกสาร Collabora',
-            'icon' => '<i class="fas fa-file-word"></i>',
             'url' => url('/collabora'),
             'key' => 'page_collabora',
             'children' => [],

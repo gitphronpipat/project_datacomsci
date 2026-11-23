@@ -276,38 +276,38 @@
             color: #fff;
         }
 
-        /* ปุ่มแก้ไขสีส้ม/เหลือง (พื้นขาว ขอบส้ม ไอคอนส้ม แบบเดียวกับปุ่มลบสีแดง) */
-            .btn-warning {
-                background-color: #ffffff !important;        /* พื้นหลังสีขาว */
-                width: 32px !important;                      /* กำหนดขนาดปุ่มเท่ากับปุ่มแดง */
-                height: 32px !important;
-                padding: 0 !important;
-                border-radius: 6px !important;               /* ขอบมน 6px */
-                border: 1.5px solid #f59e0b !important;      /* เส้นขอบสีส้ม */
-                display: inline-flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
-                transition: all 0.2s ease !important;
-            }
+        /* ปุ่มแก้ไขสีส้ม/เหลืองเฉพาะในตาราง (พื้นขาว ขอบส้ม ไอคอนส้ม แบบเดียวกับปุ่มลบสีแดง) */
+        .table .btn-warning {
+            background-color: #ffffff !important;        /* พื้นหลังสีขาว */
+            width: 32px !important;                      /* กำหนดขนาดปุ่มเท่ากับปุ่มแดง */
+            height: 32px !important;
+            padding: 0 !important;
+            border-radius: 6px !important;               /* ขอบมน 6px */
+            border: 1.5px solid #f59e0b !important;      /* เส้นขอบสีส้ม */
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+            transition: all 0.2s ease !important;
+        }
 
-            /* สีของไอคอนดินสอด้านในเป็นสีส้ม */
-            .btn-warning i {
-                color: #f59e0b !important;
-                font-size: 13.5px !important;
-                margin: 0 !important;
-                transition: color 0.2s ease !important;
-            }
+        /* สีของไอคอนดินสอด้านในเป็นสีส้มเฉพาะในตาราง */
+        .table .btn-warning i {
+            color: #f59e0b !important;
+            font-size: 13.5px !important;
+            margin: 0 !important;
+            transition: color 0.2s ease !important;
+        }
 
-            /* เมื่อเอาเมาส์ชี้ (Hover) จะเปลี่ยนเป็นพื้นส้ม ไอคอนขาว */
-            .btn-warning:hover {
-                background-color: #f59e0b !important;
-                border-color: #f59e0b !important;
-            }
+        /* เมื่อเอาเมาส์ชี้ (Hover) จะเปลี่ยนเป็นพื้นส้ม ไอคอนขาว */
+        .table .btn-warning:hover {
+            background-color: #f59e0b !important;
+            border-color: #f59e0b !important;
+        }
 
-            .btn-warning:hover i {
-                color: #ffffff !important;
-            }
+        .table .btn-warning:hover i {
+            color: #ffffff !important;
+        }
 
 
         /* .btn-danger {
@@ -824,6 +824,74 @@
             font-weight: 500;
             padding: 0.25rem 0.55rem;
             border-radius: 6px;
+        }
+
+        /* =========================================================
+           ปุ่มตัวกรองสไตล์ Pill / Capsule ส่วนกลาง (Filter Pill Buttons)
+           =========================================================
+           • ทำงานก่อน: วางในคอนเทนเนอร์ .filter-btn-group หรือ div flex ทั่วไป
+           • การทำงาน: 
+               1. สถานะปกติ: ทรงมน Pill ขอบสีเทานวล พื้นหลังขาว ตัวหนังสือสี Slate นุ่มตา
+               2. สถานะ Hover: ยกตัวขึ้นเล็กน้อย เปลี่ยนสีขอบและตัวหนังสือเข้มขึ้น
+               3. สถานะ .active: พื้นหลังสีเข้ม (#0f172a) ตัวหนังสือสีขาวคมชัด
+           • ทำงานต่อ: ใช้สลับกรองการ์ด ข้อมูลตาราง หรือแท็บสถานะในทุกหน้าของระบบ
+        */
+        .filter-btn {
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 5px 14px;
+            border-radius: 9999px; /* ทรงมน Pill สมบูรณ์ */
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            user-select: none;
+            line-height: 1.5;
+            text-decoration: none;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+        }
+
+        .filter-btn:hover {
+            background: #f8fafc;
+            color: #0f172a;
+            border-color: #cbd5e1;
+            transform: translateY(-1px);
+        }
+
+        .filter-btn:focus-visible {
+            outline: 2px solid #0f172a;
+            outline-offset: 2px;
+        }
+
+        .filter-btn:active {
+            transform: translateY(0);
+        }
+
+        /* สถานะเมื่อปุ่มถูกเลือก (Active Pill) */
+        .filter-btn.active {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.18);
+        }
+
+        .filter-btn.active .badge {
+            background: rgba(255, 255, 255, 0.2) !important;
+            color: #ffffff !important;
+        }
+
+        /* ภาชนะบรรจุแถบปุ่มตัวกรอง (Filter Button Group / Bar) */
+        .filter-btn-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
         }
     </style>
 

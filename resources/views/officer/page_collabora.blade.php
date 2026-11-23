@@ -635,13 +635,26 @@
                     </div>
 
                     <div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
                             <span class="fw-bold text-dark doc-title-text" style="font-size: 14px;" title="{{ $project->title_th ?: $project->title_en }}">
                                 {{ \Illuminate\Support\Str::limit($project->title_th ?: $project->title_en, 40) }}
                             </span>
                             <span class="badge bg-light text-secondary border badge-mode" style="font-size: 10.5px;">
-                                <i class="fas fa-eye me-1 text-primary"></i> โหมดดูอย่างเดียว
+                                <i class="fas fa-edit me-1 text-primary"></i> โหมดตรวจและแก้ไข
                             </span>
+                            @if($project->type === 'coop')
+                                <span class="badge rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-2xs" style="background-color: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; font-size: 11px;" title="โครงงานสหกิจศึกษา">
+                                    <i class="fas fa-building"></i> สหกิจศึกษา
+                                </span>
+                            @elseif($project->status_project === 'passed_50')
+                                <span class="badge rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-2xs" style="background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11px;" title="โครงงานอยู่ในขั้นตอนรอบตรวจสอบ 100%">
+                                    <i class="fas fa-layer-group"></i> รอบตรวจสอบ 100%
+                                </span>
+                            @elseif($project->status_project === 'wait')
+                                <span class="badge rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-2xs" style="background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; font-size: 11px;" title="โครงงานอยู่ในขั้นตอนรอบตรวจสอบ 50%">
+                                    <i class="fas fa-layer-group"></i> รอบตรวจสอบ 50%
+                                </span>
+                            @endif
                         </div>
                         <div class="text-muted doc-meta-info" style="font-size: 11px;">
                             ปี {{ $project->project_year }} • สมาชิก {{ $members->count() }} คน
@@ -663,13 +676,40 @@
                         </a>
                     @else
                         {{-- ป้ายแสดงสถานะการส่งตรวจ --}}
-                        @if($project->status_project === 'success')
+                        @if($project->status_project === 'publish')
+                            <span class="badge text-white px-3 py-1.5 rounded-pill shadow-2xs d-inline-flex align-items-center gap-1.5" style="font-size: 12px; background: linear-gradient(135deg, #059669, #10b981);">
+                                <i class="fas fa-globe"></i> เผยแพร่สู่สาธารณะแล้ว
+                            </span>
+                            <button type="button" 
+                                    class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1 shadow-2xs d-inline-flex align-items-center gap-1"
+                                    style="font-size: 11px; height: 32px;"
+                                    onclick="confirmUnpublishProject({{ $project->id }})"
+                                    title="ยกเลิกการเผยแพร่โครงงานสู่สาธารณะ เพื่อย้อนกลับมาเป็นสถานะผ่านสมบูรณ์">
+                                <i class="fas fa-undo"></i>
+                                <span>ยกเลิกเผยแพร่</span>
+                            </button>
+                        @elseif($project->status_project === 'success')
                             <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;">
                                 <i class="fas fa-award me-1"></i> ผ่านโครงงานสมบูรณ์แล้ว
                             </span>
+                            <button type="button" 
+                                    class="btn btn-sm text-white rounded-pill px-3 shadow-sm d-inline-flex align-items-center gap-1.5" 
+                                    style="height: 32px; font-size: 12.5px; background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none;"
+                                    onclick="confirmPublishProject({{ $project->id }}, '{{ addslashes($project->title_th ?: $project->title_en) }}')"
+                                    title="เผยแพร่โครงงานสู่สาธารณะ/คลังโครงงาน">
+                                <i class="fas fa-globe"></i>
+                                <span>เผยแพร่</span>
+                            </button>
                         @elseif($isForwardedToOfficer)
                             <span class="badge bg-info-subtle text-info border border-info px-3 py-1.5 rounded-pill" style="font-size: 12px;">
                                 <i class="fas fa-paper-plane me-1"></i> อาจารย์ส่งต่อให้ตรวจ ({{ !empty($isCoop) ? 'สหกิจ' : ($project->status_project === 'wait' ? 'รอบ 50%' : 'รอบ 100%') }})
+                            </span>
+                        @elseif($project->status_project === 'passed_50' && $docStatus === 'draft')
+                            <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;">
+                                <i class="fas fa-check-circle me-1"></i> สอบ 50% ผ่านแล้ว
+                            </span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษากำลังจัดทำเล่มรอบ 100% ยังไม่ได้ส่งตรวจ">
+                                <i class="fas fa-pencil-alt me-1"></i> รอนักศึกษาส่งตรวจ 100%
                             </span>
                         @else
                             <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="อาจารย์ที่ปรึกษายังไม่ได้กดส่งต่อเล่มมายังเจ้าหน้าที่">
@@ -798,20 +838,28 @@
                                 <span class="text-muted" style="font-size: 10.5px;">ส่งให้นักศึกษาแก้ไข</span>
                             </label>
 
+                            @php
+                                $isStageApprovedByOfficer = (!empty($canRevoke) || (isset($project) && $project->status_project === 'success') || ($docStatus ?? '') === 'approved');
+                            @endphp
                             <!-- ตัวเลือกประเภท: 1) ส่งให้กลับไปแก้ 2) ความคิดเห็น/ติชม -->
-                            <div class="mb-1.5 p-1.5 rounded-3 bg-light border d-flex gap-2.5 align-items-center" style="font-size: 11px;">
+                            <div class="mb-1.5 p-1.5 rounded-3 bg-light border d-flex gap-2.5 align-items-center flex-wrap" style="font-size: 11px;">
                                 <div class="form-check m-0">
-                                    <input class="form-check-input" type="radio" name="commentType" id="typeRevisionRequest" value="revision_request" checked style="cursor: pointer;">
-                                    <label class="form-check-label small fw-semibold text-danger user-select-none" for="typeRevisionRequest" style="cursor: pointer; font-size: 11px;">
+                                    <input class="form-check-input" type="radio" name="commentType" id="typeRevisionRequest" value="revision_request" {{ $isStageApprovedByOfficer ? 'disabled' : 'checked' }} style="cursor: {{ $isStageApprovedByOfficer ? 'not-allowed' : 'pointer' }};" title="{{ $isStageApprovedByOfficer ? 'ท่านได้อนุมัติขั้นตอนนี้แล้ว ต้องกดยกเลิกการอนุมัติก่อน จึงจะสั่งส่งกลับไปแก้ได้' : '' }}">
+                                    <label class="form-check-label small fw-semibold {{ $isStageApprovedByOfficer ? 'text-muted opacity-50' : 'text-danger' }} user-select-none" for="typeRevisionRequest" style="cursor: {{ $isStageApprovedByOfficer ? 'not-allowed' : 'pointer' }}; font-size: 11px;">
                                         <i class="fas fa-exclamation-circle me-0.5"></i>ส่งให้กลับไปแก้
                                     </label>
                                 </div>
                                 <div class="form-check m-0">
-                                    <input class="form-check-input" type="radio" name="commentType" id="typeFeedback" value="feedback" style="cursor: pointer;">
+                                    <input class="form-check-input" type="radio" name="commentType" id="typeFeedback" value="feedback" {{ $isStageApprovedByOfficer ? 'checked' : '' }} style="cursor: pointer;">
                                     <label class="form-check-label small fw-semibold text-secondary user-select-none" for="typeFeedback" style="cursor: pointer; font-size: 11px;">
                                         <i class="fas fa-comment-dots me-0.5"></i>ความคิดเห็น / ติชม
                                     </label>
                                 </div>
+                                @if($isStageApprovedByOfficer)
+                                    <div class="w-100 text-danger" style="font-size: 10px;">
+                                        <i class="fas fa-lock me-1"></i>อนุมัติขั้นตอนนี้แล้ว (ต้องกดยกเลิกการอนุมัติก่อน จึงจะสั่งส่งกลับไปแก้ได้)
+                                    </div>
+                                @endif
                             </div>
 
                             <div class="mb-1.5">
@@ -1376,7 +1424,138 @@
             }
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ระบบเผยแพร่โครงงานสู่สาธารณะ (Publish Project) สำหรับ เจ้าหน้าที่
+    |--------------------------------------------------------------------------
+    | • ทำงานก่อน: เจ้าหน้าที่คลิกปุ่ม "เผยแพร่" บน Header Bar
+    | • ทำงาน: แสดง SweetAlert2 ยืนยัน และส่ง AJAX POST ไปยัง route officer.document.publish
+    | • ทำงานต่อ: แจ้งเตือนสำเร็จและรีโหลดหน้าจอเพื่อเปลี่ยนสถานะเป็น publish
+    */
+    function confirmPublishProject(projectId, projectTitle) {
+        Swal.fire({
+            title: 'ยืนยันการเผยแพร่โครงงาน?',
+            html: `<div class="text-secondary small mt-2" style="font-size: 13.5px; line-height: 1.6;">
+                    คุณต้องการเผยแพร่โครงงาน <b>"${projectTitle}"</b> สู่สาธารณะ/คลังโครงงาน ใช่หรือไม่?<br>
+                    <span class="text-primary mt-1 d-inline-block"><i class="fas fa-info-circle me-1"></i> เมื่อเผยแพร่แล้ว สถานะโครงงานจะเปลี่ยนเป็น <b>publish</b></span>
+                   </div>`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fas fa-globe me-1"></i> ยืนยันเผยแพร่',
+            cancelButtonText: 'ยกเลิก',
+            confirmButtonColor: '#2563eb',
+            cancelButtonColor: '#94a3b8',
+            reverseButtons: true,
+            showLoaderOnConfirm: true,
+            preConfirm: () => {
+                return fetch('{{ route("officer.document.publish") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ project_id: projectId })
+                })
+                .then(async res => {
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.message || 'เครือข่ายขัดข้อง (' + res.status + ')');
+                    return data;
+                })
+                .catch(err => {
+                    Swal.showValidationMessage('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้: ' + err.message);
+                });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then((result) => {
+            if (result.isConfirmed && result.value) {
+                const data = result.value;
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'เผยแพร่สำเร็จ!',
+                        text: data.message,
+                        timer: 1200,
+                        showConfirmButton: false,
+                        timerProgressBar: true
+                    }).then(() => location.reload());
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'เกิดข้อผิดพลาด',
+                        text: data.message || 'เกิดข้อผิดพลาด'
+                    });
+                }
+            }
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ระบบยกเลิกการเผยแพร่โครงงาน (Unpublish Project) สำหรับ เจ้าหน้าที่
+    |--------------------------------------------------------------------------
+    */
+    function confirmUnpublishProject(projectId) {
+        Swal.fire({
+            title: 'ยกเลิกการเผยแพร่โครงงาน?',
+            html: `<div class="text-secondary small mt-2" style="font-size: 13.5px; line-height: 1.6;">
+                    คุณต้องการยกเลิกการเผยแพร่โครงงานนี้ใช่หรือไม่?<br>
+                    สถานะโครงงานจะถูกย้อนกลับมาเป็น <b>ผ่านสมบูรณ์ (success)</b>
+                   </div>`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fas fa-undo me-1"></i> ยืนยันยกเลิกเผยแพร่',
+            cancelButtonText: 'ปิด',
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#94a3b8',
+            reverseButtons: true,
+            showLoaderOnConfirm: true,
+            preConfirm: () => {
+                return fetch('{{ route("officer.document.unpublish") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ project_id: projectId })
+                })
+                .then(async res => {
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.message || 'เครือข่ายขัดข้อง (' + res.status + ')');
+                    return data;
+                })
+                .catch(err => {
+                    Swal.showValidationMessage('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้: ' + err.message);
+                });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then((result) => {
+            if (result.isConfirmed && result.value) {
+                const data = result.value;
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'ยกเลิกเผยแพร่สำเร็จ!',
+                        text: data.message,
+                        timer: 1200,
+                        showConfirmButton: false,
+                        timerProgressBar: true
+                    }).then(() => location.reload());
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'เกิดข้อผิดพลาด',
+                        text: data.message || 'เกิดข้อผิดพลาด'
+                    });
+                }
+            }
+        });
+    }
 </script>
+{{-- โหลด SweetAlert2 สำหรับเจ้าหน้าที่ --}}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 {{-- โหลดโมดูลระบบข้อเสนอแนะและการตรวจเล่มส่วนกลาง (BackToEdit & Comment Module) --}}
 <script src="{{ asset('js/backtoedit_and_commentdoc.js') }}?v={{ time() }}"></script>

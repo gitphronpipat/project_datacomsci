@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS student (
     name VARCHAR(255) NOT NULL,
     nickname VARCHAR(100) DEFAULT NULL COMMENT 'ชื่อเล่น',
     email VARCHAR(100) DEFAULT NULL,
+    notify_login_mail TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'ส่งอีเมลแจ้งเตือนเมื่อเข้าสู่ระบบ: 1=เปิด, 0=ปิด',
     phone VARCHAR(20) DEFAULT NULL,
     remark TEXT DEFAULT NULL COMMENT '  ',
     profile_picture VARCHAR(500) DEFAULT NULL,

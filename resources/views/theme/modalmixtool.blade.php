@@ -472,18 +472,26 @@
 
                     <!-- ส่วนที่ 2: ฟิลด์ข้อมูลบัญชี -->
                     <div class="row g-3">
-                        <!-- ชื่อผู้ใช้งาน (Username) - สามารถแก้ไขได้ -->
+                        <!-- ชื่อผู้ใช้งาน (Username) -->
                         <div class="col-12">
-                            <label for="profileUsernameInput" class="form-label fw-medium small mb-1 text-secondary">
-                                <i class="fas fa-user me-1 text-primary"></i>ชื่อผู้ใช้งาน (Username) <span class="text-danger">*</span>
-                            </label>
-                            <input type="text" class="form-control" id="profileUsernameInput" name="username" value="{{ session('username') }}" required maxlength="50" placeholder="ชื่อผู้ใช้งานสำหรับเข้าสู่ระบบ">
-                            <span class="text-muted" style="font-size: 11px;">
-                                <i class="fas fa-info-circle me-1"></i>สามารถตั้งชื่อผู้ใช้ใหม่ได้ (ห้ามซ้ำกับผู้อื่น)
-                                @if(session('role') === 'student' && session('student_id'))
-                                    &bull; คุณยังสามารถใช้รหัสนักศึกษา (<strong>{{ session('student_id') }}</strong>) ล็อกอินได้เสมอ
-                                @endif
-                            </span>
+                            @if(session('role') === 'student')
+                                <label for="profileUsernameInput" class="form-label fw-medium small mb-1 text-secondary">
+                                    <i class="fas fa-id-card me-1 text-primary"></i>รหัสนักศึกษา (Student ID)
+                                </label>
+                                <input type="text" class="form-control bg-light text-muted" id="profileUsernameInput" 
+                                       value="{{ session('student_id') ?? session('username') }}" readonly style="cursor: not-allowed;">
+                                <span class="text-muted" style="font-size: 11px;">
+                                    <i class="fas fa-lock me-1"></i>รหัสนักศึกษาใช้สำหรับเข้าสู่ระบบ (ไม่สามารถแก้ไขได้)
+                                </span>
+                            @else
+                                <label for="profileUsernameInput" class="form-label fw-medium small mb-1 text-secondary">
+                                    <i class="fas fa-user me-1 text-primary"></i>ชื่อผู้ใช้งาน (Username) <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="profileUsernameInput" name="username" value="{{ session('username') }}" required maxlength="50" placeholder="ชื่อผู้ใช้งานสำหรับเข้าสู่ระบบ">
+                                <span class="text-muted" style="font-size: 11px;">
+                                    <i class="fas fa-info-circle me-1"></i>สามารถตั้งชื่อผู้ใช้ใหม่ได้ (ห้ามซ้ำกับผู้อื่น)
+                                </span>
+                            @endif
                         </div>
 
                         <!-- เบอร์โทรศัพท์ (Phone) -->
@@ -508,13 +516,45 @@
                                     <span>นักศึกษาไม่สามารถแก้ไขอีเมลได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อเจ้าหน้าที่</span>
                                 </div>
                             @else
-                                <input type="email" class="form-control" id="profileEmailInput" name="email" 
-                                       value="{{ session('email') }}" placeholder="เช่น example@mju.ac.th" required>
-                                <span class="text-muted" style="font-size: 11px;">
-                                    <i class="fas fa-check-circle text-success me-1"></i>อาจารย์และเจ้าหน้าที่สามารถแก้ไขอีเมลติดต่อได้
-                                </span>
+                                <input type="email" class="form-control @if(session('result') === 'duplicate' && str_contains(session('message') ?? '', 'อีเมล')) is-invalid @endif" 
+                                       id="profileEmailInput" name="email" 
+                                       value="{{ old('email', session('email')) }}" placeholder="เช่น example@mju.ac.th">
+                                @if(session('result') === 'duplicate' && str_contains(session('message') ?? '', 'อีเมล'))
+                                    <div class="invalid-feedback d-block fw-semibold mt-1" style="font-size: 11.5px;">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>{{ session('message') }}
+                                    </div>
+                                @else
+                                    <span class="text-muted" style="font-size: 11px;">
+                                        <i class="fas fa-check-circle text-success me-1"></i>อาจารย์ เจ้าหน้าที่ และผู้ดูแลระบบ สามารถแก้ไขอีเมลติดต่อได้ (ห้ามใช้อีเมลซ้ำกับผู้อื่น)
+                                    </span>
+                                @endif
                             @endif
                         </div>
+
+                        {{-- [บล็อกการตั้งค่าแจ้งเตือน: ปุ่มเปิด-ปิด อีเมลแจ้งเตือนเมื่อเข้าสู่ระบบสำหรับนักศึกษา] --}}
+                        {{-- • ออกแบบรองรับการแสดงผลทุกหน้าจอ (Responsive: มือถือ ไอแพด คอมพิวเตอร์) --}}
+                        @if(session('role') === 'student')
+                            <div class="col-12">
+                                <div class="p-2.5 p-sm-3 rounded-3 border bg-light d-flex align-items-center justify-content-between gap-3" style="border-color: #e2e8f0 !important;">
+                                    <div class="d-flex align-items-center gap-2.5">
+                                        <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; font-size: 16px; flex-shrink: 0;">
+                                            <i class="fas fa-shield-alt"></i>
+                                        </div>
+                                        <div>
+                                            <label class="form-check-label fw-semibold text-dark small d-block mb-0" for="switchNotifyLoginMail" style="cursor: pointer; font-size: 13px;">
+                                                แจ้งเตือนทางอีเมลเมื่อเข้าสู่ระบบ
+                                            </label>
+                                            <span class="text-muted d-block" style="font-size: 11px; line-height: 1.35;">
+                                                ส่งอีเมลแจ้งเตือนทุกครั้งที่มีการเข้าสู่ระบบเพื่อความปลอดภัย
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="form-check form-switch m-0 fs-5">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="switchNotifyLoginMail" name="notify_login_mail" value="1" {{ session('notify_login_mail', 1) == 1 ? 'checked' : '' }} style="cursor: pointer;">
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
 
                         <!-- ส่วนที่ 3: แถบพับเปลี่ยนรหัสผ่าน (Password Accordion) -->
                         <div class="col-12">
@@ -566,3 +606,15 @@
         </div>
     </div>
 </div>
+
+@if((session('result') === 'duplicate' || session('result') === 'false') && (str_contains(session('message') ?? '', 'อีเมล') || str_contains(session('message') ?? '', 'ชื่อผู้ใช้งาน') || str_contains(session('message') ?? '', 'รหัสผ่าน')))
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const editModalEl = document.getElementById('modalEditProfile');
+    if (editModalEl && typeof bootstrap !== 'undefined') {
+        const modalInstance = new bootstrap.Modal(editModalEl);
+        modalInstance.show();
+    }
+});
+</script>
+@endif
