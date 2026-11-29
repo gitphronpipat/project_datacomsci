@@ -11,6 +11,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: ไว้วางใจ Reverse Proxy (Cloudflare / Nginx / Load Balancer)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: เมื่อผู้ใช้เรียกเว็บผ่าน HTTPS (เช่น Cloudflare Tunnel)
+        | • การทำงาน: อนุญาตให้อ่าน Header X-Forwarded-Proto เพื่อให้ตรวจจับ HTTPS ได้ถูกต้อง
+        | • ทำงานต่อ: ส่งข้อมูล Request ที่เป็น HTTPS สมบูรณ์ไปยัง Route และ Controller
+        */
+        $middleware->trustProxies(at: '*');
+
         $middleware->validateCsrfTokens(except: [
             'wopi/*',
         ]);

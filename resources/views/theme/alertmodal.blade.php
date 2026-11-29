@@ -38,10 +38,10 @@
                     คุณต้องการออกจากระบบใช่หรือไม่
                 </p>
                 <div class="d-flex justify-content-center alert-btn">
-                    <button type="button" class="btn btn-light border rounded-pill px-4 py-2" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal">
                         ยกเลิก
                     </button>
-                    <a href="{{ url('auth/logout') }}" class="btn btn-danger rounded-pill px-4 py-2 shadow-sm">
+                    <a href="{{ url('auth/logout') }}" class="btn btn-danger rounded-3 px-4 py-2 shadow-sm">
                         <i class="fas fa-sign-out-alt me-1"></i> ออก
                     </a>
                 </div>
@@ -58,7 +58,7 @@
                 <div class="alert-i-con">
                     <div class="d-inline-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-circle shadow-sm"
                          style="width: 76px; height: 76px; font-size: 30px;">
-                        <i class="fas fa-trash-alt"></i>
+                         <i class="fas fa-trash-alt"></i>
                     </div>
                 </div>
                 <h4 class="fw-bold text-dark mb-3 fs-5" id="modalDelLabel">
@@ -68,10 +68,10 @@
                     ต้องการลบข้อมูล <strong class="text-danger" id="del_name"></strong> ใช่หรือไม่
                 </p>
                 <div class="d-flex justify-content-center alert-btn">
-                    <button type="button" class="btn btn-light border rounded-pill px-4 py-2" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal">
                         ยกเลิก
                     </button>
-                    <a id="btnConfirmDelete" href="#" class="btn btn-danger rounded-pill px-4 py-2 shadow-sm">
+                    <a id="btnConfirmDelete" href="#" class="btn btn-danger rounded-3 px-4 py-2 shadow-sm">
                         <i class="fas fa-trash-alt me-1"></i> ลบ
                     </a>
                 </div>
@@ -99,10 +99,10 @@
                     คุณต้องการดำเนินการใช่หรือไม่
                 </p>
                 <div class="d-flex justify-content-center alert-btn">
-                    <button type="button" class="btn btn-light border rounded-pill px-4 py-2" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal">
                         ยกเลิก
                     </button>
-                    <a id="btnConfirmActionSubmit" href="#" class="btn btn-primary rounded-pill px-4 py-2 shadow-sm">
+                    <a id="btnConfirmActionSubmit" href="#" class="btn btn-primary rounded-3 px-4 py-2 shadow-sm">
                         ยืนยัน
                     </a>
                 </div>
@@ -130,10 +130,10 @@
                     <!-- ข้อความและคำเตือนจำนวนข้อผิดพลาดจะถูกเติมผ่าน JavaScript -->
                 </div>
                 <div class="d-flex justify-content-center alert-btn">
-                    <button type="button" class="btn btn-light border rounded-pill px-4 py-2" data-bs-dismiss="modal" id="btnCancelSaveData">
+                    <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal" id="btnCancelSaveData">
                         ยกเลิก
                     </button>
-                    <button type="button" id="btnExecuteSaveData" class="btn btn-success rounded-pill px-4 py-2 shadow-sm">
+                    <button type="button" id="btnExecuteSaveData" class="btn btn-success rounded-3 px-4 py-2 shadow-sm">
                         <i class="fas fa-save me-1"></i> ยืนยันการบันทึก
                     </button>
                 </div>
@@ -163,7 +163,7 @@
                 .attr('href', url)
                 .html(btnText)
                 .removeClass()
-                .addClass('btn rounded-pill px-4 py-2 shadow-sm ' + btnClass);
+                .addClass('btn rounded-3 px-4 py-2 shadow-sm ' + btnClass);
 
             $('#confirmActionIcon').removeClass().addClass(iconClass);
             $('#confirmActionIconBox').removeClass().addClass('d-inline-flex align-items-center justify-content-center rounded-circle shadow-sm ' + iconBoxClass);
@@ -188,7 +188,7 @@
             const $btn = $('#btnConfirmActionSubmit');
             $btn.html(btnText)
                 .removeClass()
-                .addClass('btn rounded-pill px-4 py-2 shadow-sm ' + btnClass)
+                .addClass('btn rounded-3 px-4 py-2 shadow-sm ' + btnClass)
                 .removeAttr('href')
                 .off('click');
 

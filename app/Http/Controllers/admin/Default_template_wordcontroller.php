@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\admin\TemplateVersionModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -11,13 +12,11 @@ class Default_template_wordcontroller extends Controller
 {
     protected $masterTemplatePath;
     protected $versionsDir;
-    protected $historyJsonPath;
 
     public function __construct()
     {
         $this->masterTemplatePath = public_path('document/template/testtemplate.docx');
         $this->versionsDir        = public_path('document/template/versions');
-        $this->historyJsonPath    = public_path('document/template/versions/template_history.json');
     }
 
     /**
@@ -41,16 +40,18 @@ class Default_template_wordcontroller extends Controller
                 ->with('message', 'ไม่พบไฟล์แม่แบบ testtemplate.docx ในระบบ');
         }
 
-        // 1. โหลดประวัติเวอร์ชันทั้งหมดจาก template_history.json
-        $history = [];
-        if (file_exists($this->historyJsonPath)) {
-            $history = json_decode(file_get_contents($this->historyJsonPath), true) ?: [];
-        }
-        foreach ($history as &$item) {
-            $raw = (string)($item['version'] ?? '1');
-            $item['version'] = str_replace('.0', '', $raw);
-        }
-        unset($item);
+        // 1. โหลดประวัติเวอร์ชันทั้งหมดจากฐานข้อมูล PostgreSQL (ตาราง template_versions)
+        $history = TemplateVersionModel::orderByRaw('CAST(version AS INTEGER) DESC')->get()->map(function ($item) {
+            return [
+                'version'    => (string)$item->version,
+                'file_name'  => $item->file_name,
+                'edited_by'  => $item->edited_by ?? 'ผู้ดูแลระบบ',
+                'note'       => $item->note ?? '-',
+                'created_at' => $item->created_at ? $item->created_at->format('Y-m-d H:i:s') : '-',
+                'file_size'  => (int)$item->file_size,
+                'is_active'  => (bool)$item->is_active,
+            ];
+        })->toArray();
 
         // หาเวอร์ชันหลักปัจจุบันที่กำลังใช้งาน (Active Version)
         $activeItem = collect($history)->firstWhere('is_active', true) ?? ($history[0] ?? null);
@@ -116,7 +117,7 @@ class Default_template_wordcontroller extends Controller
 
         $data = [
             'title'           => $pageTitle,
-            'content'         => 'admin/page_default_template_word',
+            'content'         => 'admin/page_collabora_template',
             'active_menu'     => 'page_template_editor',
             'actionUrl'       => $actionUrl,
             'docKey'          => $docKey,
@@ -161,14 +162,9 @@ class Default_template_wordcontroller extends Controller
         $note = trim($request->input('note', '')) ?: 'ปรับปรุงเนื้อหาแม่แบบเอกสาร';
         $adminName = session('name') ?? 'ผู้ดูแลระบบ';
 
-        // โหลดประวัติเดิม
-        $history = [];
-        if (file_exists($this->historyJsonPath)) {
-            $json = file_get_contents($this->historyJsonPath);
-            $history = json_decode($json, true) ?: [];
-        }
-
-        $nextVersionNumber = count($history) + 1;
+        // คำนวณเลขเวอร์ชันถัดไปจากฐานข้อมูล PostgreSQL
+        $maxVer = TemplateVersionModel::selectRaw('MAX(CAST(version AS INTEGER)) as max_v')->value('max_v');
+        $nextVersionNumber = ($maxVer ? (int)$maxVer : 0) + 1;
         $timestamp = date('Ymd_His');
         $backupFileName = "template_v{$nextVersionNumber}_{$timestamp}.docx";
         $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupFileName;
@@ -176,25 +172,18 @@ class Default_template_wordcontroller extends Controller
         // สำรองไฟล์
         copy($this->masterTemplatePath, $backupPath);
 
-        // รีเซ็ตสถานะ is_active ของตัวอื่น แล้วตั้งให้ตัวใหม่เป็น active
-        foreach ($history as &$h) {
-            $h['is_active'] = false;
-        }
-        unset($h);
+        // รีเซ็ตสถานะ is_active ของตัวอื่น แล้วตั้งให้ตัวใหม่เป็น active ใน DB
+        TemplateVersionModel::query()->update(['is_active' => false]);
 
-        // บันทึกลง JSON (บันทึกเป็นเลขจำนวนเต็ม เช่น "4")
-        $newRecord = [
+        TemplateVersionModel::create([
             'version'    => (string)$nextVersionNumber,
             'file_name'  => $backupFileName,
             'edited_by'  => $adminName,
             'note'       => $note,
-            'created_at' => date('Y-m-d H:i:s'),
-            'file_size'  => filesize($this->masterTemplatePath),
+            'created_at' => now(),
+            'file_size'  => file_exists($backupPath) ? filesize($backupPath) : filesize($this->masterTemplatePath),
             'is_active'  => true,
-        ];
-
-        array_unshift($history, $newRecord);
-        File::put($this->historyJsonPath, json_encode($history, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        ]);
 
         Log::info("Admin created new template version v{$nextVersionNumber} by {$adminName}: {$note}");
 

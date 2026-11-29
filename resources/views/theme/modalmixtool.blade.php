@@ -146,6 +146,7 @@
                                     <option value="wait">กำลังดำเนินการ (wait)</option>
                                     <option value="passed_50" id="optPassed50">ผ่านสอบ 50% (passed 50%)</option>
                                     <option value="success">ผ่านสอบ 100% / สำเร็จ (success)</option>
+                                    <option value="publish">เผยแพร่ (publish)</option>
                                     <option value="cancel">ยกเลิกโครงงาน (cancel)</option>
                                 </select>
                             </div>
@@ -200,7 +201,7 @@
                                     <option value="">เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม</option>
                                 </select>
                             </div>
-                            <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap flex-shrink-0" onclick="addSelectedProjectMember()">
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-3 shadow-sm text-nowrap flex-shrink-0" onclick="addSelectedProjectMember()">
                                 <i class="fas fa-plus me-1"></i>เพิ่มเข้ากลุ่ม
                             </button>
                         </div>
@@ -460,7 +461,7 @@
                         <!-- ปุ่มล้างรูปภาพโปรไฟล์ (จะแสดงเมื่อมีรูปภาพอยู่เท่านั้น) -->
                         <div class="mt-2" id="editProfileClearPicWrapper" style="{{ $hasRealAvatar ? '' : 'display: none;' }}">
                             <button type="button" id="btnEditProfileClearPic" 
-                                    class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 shadow-2xs" 
+                                    class="btn btn-sm btn-outline-danger rounded-3 px-3 py-1 shadow-2xs" 
                                     style="font-size: 12px; font-weight: 500;">
                                 <i class="fas fa-trash-alt me-1"></i> ล้างรูปภาพ
                             </button>
@@ -573,7 +574,8 @@
                                         <div class="col-12 col-sm-6">
                                             <label for="profileNewPass" class="form-label small fw-medium text-secondary mb-1">รหัสผ่านใหม่</label>
                                             <div class="input-group">
-                                                <input type="password" class="form-control" id="profileNewPass" name="password" placeholder="อย่างน้อย 4 ตัว">
+                                                <input type="password" class="form-control" id="profileNewPass" name="password" 
+                                                       placeholder="8 ตัวขึ้นไป (ตัวเลข + อักขระพิเศษ)" minlength="8" autocomplete="new-password">
                                                 <button type="button" class="btn btn-outline-secondary btn-toggle-pass" data-target="#profileNewPass" tabindex="-1">
                                                     <i class="fas fa-eye"></i>
                                                 </button>
@@ -582,10 +584,29 @@
                                         <div class="col-12 col-sm-6">
                                             <label for="profileConfirmPass" class="form-label small fw-medium text-secondary mb-1">ยืนยันรหัสผ่านใหม่</label>
                                             <div class="input-group">
-                                                <input type="password" class="form-control" id="profileConfirmPass" name="password_confirmation" placeholder="ยืนยันรหัสผ่าน">
+                                                <input type="password" class="form-control" id="profileConfirmPass" name="password_confirmation" 
+                                                       placeholder="ยืนยันรหัสผ่านอีกครั้ง" minlength="8" autocomplete="new-password">
                                                 <button type="button" class="btn btn-outline-secondary btn-toggle-pass" data-target="#profileConfirmPass" tabindex="-1">
                                                     <i class="fas fa-eye"></i>
                                                 </button>
+                                            </div>
+                                        </div>
+
+                                        {{-- แถบตรวจสอบเงื่อนไขความปลอดภัยของรหัสผ่านแบบ Real-time (ดีไซน์มินิมอล ชิปเรียบหรู ไม่ซ้อนกล่อง) --}}
+                                        <div class="col-12 mt-2 pt-1">
+                                            <div class="d-flex flex-wrap gap-2 align-items-center" id="profilePassCriteria">
+                                                <span class="pw-crit-chip" id="critLength">
+                                                    <i class="far fa-circle me-1"></i>8 ตัวขึ้นไป
+                                                </span>
+                                                <span class="pw-crit-chip" id="critNumber">
+                                                    <i class="far fa-circle me-1"></i>มีตัวเลข
+                                                </span>
+                                                <span class="pw-crit-chip" id="critSpecial">
+                                                    <i class="far fa-circle me-1"></i>มีอักขระพิเศษ
+                                                </span>
+                                                <span class="pw-crit-chip" id="critMatch">
+                                                    <i class="far fa-circle me-1"></i>รหัสผ่านตรงกัน
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
@@ -607,14 +628,120 @@
     </div>
 </div>
 
-@if((session('result') === 'duplicate' || session('result') === 'false') && (str_contains(session('message') ?? '', 'อีเมล') || str_contains(session('message') ?? '', 'ชื่อผู้ใช้งาน') || str_contains(session('message') ?? '', 'รหัสผ่าน')))
+<style>
+/* ========================================================
+ * บล็อกการทำงาน: สไตล์ชิปเงื่อนไขความปลอดภัยรหัสผ่าน (Password Criteria Chips)
+ * ลำดับการทำงาน:
+ * 1. แสดงเป็นชิปเม็ดมนแบบ Modern Tag (Pill) สบายตา กลืนไปกับฟอร์ม ไม่ซ้อนกรอบกล่อง
+ * 2. เมื่อผ่านเงื่อนไข (.valid) จะเปลี่ยนสีพื้นเป็นเขียวมิ้นต์ (#ecfdf5) และขอบ/ตัวหนังสือเป็นเขียวเข้ม (#059669)
+ * ======================================================== */
+.pw-crit-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+    font-size: 11.5px;
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    transition: all 0.2s ease;
+    line-height: 1.4;
+}
+.pw-crit-chip i {
+    font-size: 10px;
+    transition: transform 0.2s ease;
+}
+.pw-crit-chip.valid {
+    background-color: #ecfdf5 !important;
+    border-color: #a7f3d0 !important;
+    color: #059669 !important;
+    box-shadow: 0 1px 3px rgba(16, 185, 129, 0.12);
+}
+.pw-crit-chip.valid i {
+    color: #059669 !important;
+}
+</style>
+
 <script>
+/* ========================================================
+ * บล็อกการทำงาน: สคริปต์จัดการ Modal แก้ไขโปรไฟล์และระบบรหัสผ่าน
+ * ลำดับการทำงาน:
+ * 1. ฟังก์ชันคลิกปุ่มสลับการมองเห็นรหัสผ่าน (Show/Hide Password Toggle)
+ * 2. ตรวจสอบเงื่อนไขความปลอดภัยรหัสผ่านแบบ Real-time (ความยาว 8 ตัว, ตัวเลข, อักขระพิเศษ, ตรงกัน)
+ * 3. เปิด Modal และกางแถบเปลี่ยนรหัสผ่านให้อัตโนมัติหากมีข้อผิดพลาดส่งกลับมาจากระบบ
+ * ======================================================== */
 document.addEventListener("DOMContentLoaded", function () {
+    // 1. ปุ่มเปิด/ปิดการมองเห็นรหัสผ่าน
+    document.querySelectorAll('.btn-toggle-pass').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const targetSelector = this.getAttribute('data-target');
+            const targetInput = document.querySelector(targetSelector);
+            if (!targetInput) return;
+            const icon = this.querySelector('i');
+            if (targetInput.type === 'password') {
+                targetInput.type = 'text';
+                if (icon) { icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); }
+            } else {
+                targetInput.type = 'password';
+                if (icon) { icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); }
+            }
+        });
+    });
+
+    // 2. Real-time Password Checklist
+    const newPassInput = document.getElementById('profileNewPass');
+    const confirmPassInput = document.getElementById('profileConfirmPass');
+    const badgeLength = document.getElementById('critLength');
+    const badgeNumber = document.getElementById('critNumber');
+    const badgeSpecial = document.getElementById('critSpecial');
+    const badgeMatch = document.getElementById('critMatch');
+
+    function updateBadgeStatus(badge, isValid) {
+        if (!badge) return;
+        const icon = badge.querySelector('i');
+        if (isValid) {
+            badge.className = 'pw-crit-chip valid';
+            if (icon) { icon.className = 'fas fa-check-circle me-1'; }
+        } else {
+            badge.className = 'pw-crit-chip';
+            if (icon) { icon.className = 'far fa-circle me-1'; }
+        }
+    }
+
+    function evaluatePasswordSecurity() {
+        if (!newPassInput) return;
+        const val = newPassInput.value;
+        const confirmVal = confirmPassInput ? confirmPassInput.value : '';
+
+        const hasLength = val.length >= 8;
+        const hasNumber = /[0-9]/.test(val);
+        const hasSpecial = /[\W_]/.test(val);
+        const hasMatch = val.length > 0 && val === confirmVal;
+
+        updateBadgeStatus(badgeLength, hasLength);
+        updateBadgeStatus(badgeNumber, hasNumber);
+        updateBadgeStatus(badgeSpecial, hasSpecial);
+        updateBadgeStatus(badgeMatch, hasMatch);
+    }
+
+    if (newPassInput) newPassInput.addEventListener('input', evaluatePasswordSecurity);
+    if (confirmPassInput) confirmPassInput.addEventListener('input', evaluatePasswordSecurity);
+
+    @if((session('result') === 'duplicate' || session('result') === 'false') && (str_contains(session('message') ?? '', 'อีเมล') || str_contains(session('message') ?? '', 'ชื่อผู้ใช้งาน') || str_contains(session('message') ?? '', 'รหัสผ่าน')))
     const editModalEl = document.getElementById('modalEditProfile');
     if (editModalEl && typeof bootstrap !== 'undefined') {
         const modalInstance = new bootstrap.Modal(editModalEl);
         modalInstance.show();
+
+        @if(str_contains(session('message') ?? '', 'รหัสผ่าน'))
+        const collapseEl = document.getElementById('profilePasswordCollapse');
+        if (collapseEl) {
+            const bsCollapse = new bootstrap.Collapse(collapseEl, { show: true });
+        }
+        @endif
     }
+    @endif
 });
 </script>
-@endif

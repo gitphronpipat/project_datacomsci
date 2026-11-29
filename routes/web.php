@@ -2,12 +2,11 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\admin\Teacherandofficercontroller;
-use App\Http\Controllers\admin\Studentcontroller;
+use App\Http\Controllers\admin\Studentandprojectcontroller;
 use App\Http\Controllers\admin\Info_default_template_wordcontroller;
 use App\Http\Controllers\admin\Default_template_wordcontroller;
 use App\Http\Controllers\admin\Info_projectcontroller;
 use App\Http\Controllers\admin\Collaboracontroller as AdminCollaboracontroller;
-use App\Http\Controllers\admin\Project_archivecontroller as AdminProjectarchivecontroller;
 use App\Http\Controllers\admin\Logcontroller;
 use App\Http\Controllers\officer\Dashboardcontroller as OfficerDashboardController;
 use App\Http\Controllers\officer\Collaboracontroller as OfficerCollaboracontroller;
@@ -80,6 +79,7 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
                     'username'        => $user->username,
                     'name'            => $user->name,
                     'role'            => $user->role,
+                    'officer_duty'    => $user->officer_duty ?? 'none',
                     'email'           => $user->email,
                     'phone'           => $user->phone ?? null,
                     'profile_picture' => $user->profile_picture,
@@ -209,18 +209,23 @@ class OfficerAuthMiddleware
             return redirect('/login');
         }
 
-        // ล็อคความปลอดภัยขั้นสูงสุด: อนุญาตเฉพาะ 2 บัญชีเจ้าหน้าที่ที่ได้รับมอบหมายเท่านั้น (supaphan และ patcharee)
-        $allowedUsernames = ['supaphan', 'patcharee'];
-        $currentUsername = (string)(session('username') ?? '');
-        $currentName = (string)(session('name') ?? '');
-        $isWhitelisted = in_array($currentUsername, $allowedUsernames)
-            || str_contains($currentName, 'สุภาพรรณ')
-            || str_contains($currentName, 'พัชรี');
+        // ตรวจสอบสิทธิ์หน้าที่รับผิดชอบของเจ้าหน้าที่ (โครงงาน, สหกิจ หรือไม่มีสิทธิ์)
+        $duty = session('officer_duty');
+        if ($duty === null && session('id')) {
+            $duty = \Illuminate\Support\Facades\DB::table('admins')->where('id', session('id'))->value('officer_duty') ?? 'none';
+            session(['officer_duty' => $duty]);
+        }
 
-        if (!$isWhitelisted) {
+        if ($duty === 'none' || empty($duty)) {
+            if (session()->has('impersonator_admin')) {
+                return redirect()->route('admin.stop_impersonate')
+                    ->with('result', 'warning')
+                    ->with('message', 'บัญชีเจ้าหน้าที่นี้ไม่มีสิทธิ์เข้าถึงระบบจัดการเอกสาร (ตำแหน่ง: ไม่มีสิทธิ์)');
+            }
+            session()->flush();
             return redirect('/login')
-                ->with('result', 'false')
-                ->with('message', 'บัญชีของท่านไม่มีสิทธิ์ในการเข้าถึงระบบจัดการเอกสารเจ้าหน้าที่');
+                ->with('result', 'loginblock')
+                ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงระบบจัดการเอกสาร เนื่องจากบัญชีของท่านถูกกำหนดเป็น "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)"');
         }
 
         return $next($request);
@@ -312,21 +317,21 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::get('/pc-csmju/admin/status/{id}/{status}', [Teacherandofficercontroller::class, 'changeStatus']);
 
     // =========================================================
-    // จัดการข้อมูลนักศึกษา (Student Management)
+    // จัดการข้อมูลนักศึกษาและกลุ่มโครงงาน (Student and Project Management)
     // =========================================================
-    Route::get('/pc-csmju/admin/student', [Studentcontroller::class, 'index']);
-    Route::get('/pc-csmju/admin/student/create', [Studentcontroller::class, 'create']);
-    Route::post('/pc-csmju/admin/student/create', [Studentcontroller::class, 'store']);
-    Route::get('/pc-csmju/admin/student/status/{id}/{status}', [Studentcontroller::class, 'changeStatus']);
-    Route::get('/pc-csmju/admin/student/del/{id}', [Studentcontroller::class, 'destroy']);
-    Route::post('/pc-csmju/admin/student/import/preview', [Studentcontroller::class, 'previewCsv']);
-    Route::post('/pc-csmju/admin/student/import/store', [Studentcontroller::class, 'storeImportData']);
+    Route::get('/pc-csmju/admin/student', [Studentandprojectcontroller::class, 'index']);
+    Route::get('/pc-csmju/admin/student/create', [Studentandprojectcontroller::class, 'create']);
+    Route::post('/pc-csmju/admin/student/create', [Studentandprojectcontroller::class, 'store']);
+    Route::get('/pc-csmju/admin/student/status/{id}/{status}', [Studentandprojectcontroller::class, 'changeStatus']);
+    Route::get('/pc-csmju/admin/student/del/{id}', [Studentandprojectcontroller::class, 'destroy']);
+    Route::post('/pc-csmju/admin/student/import/preview', [Studentandprojectcontroller::class, 'previewCsv']);
+    Route::post('/pc-csmju/admin/student/import/store', [Studentandprojectcontroller::class, 'storeImportData']);
 
     // จัดการแก้ไขและลบโครงงาน / นักศึกษา (Standard RESTful Resource Routes)
-    Route::post('/pc-csmju/admin/student/update/{id}', [Studentcontroller::class, 'update']);
-    Route::post('/pc-csmju/admin/student/project/update/{id}', [Studentcontroller::class, 'updateProject']);
-    Route::get('/pc-csmju/admin/student/project/del/{id}', [Studentcontroller::class, 'destroyProject']);
-    Route::get('/pc-csmju/admin/student/project/member-remove/{projectId}/{studentId}', [Studentcontroller::class, 'removeProjectMember']);
+    Route::post('/pc-csmju/admin/student/update/{id}', [Studentandprojectcontroller::class, 'update']);
+    Route::post('/pc-csmju/admin/student/project/update/{id}', [Studentandprojectcontroller::class, 'updateProject']);
+    Route::get('/pc-csmju/admin/student/project/del/{id}', [Studentandprojectcontroller::class, 'destroyProject']);
+    Route::get('/pc-csmju/admin/student/project/member-remove/{projectId}/{studentId}', [Studentandprojectcontroller::class, 'removeProjectMember']);
 
     // =========================================================
     // จัดการแม่แบบเอกสาร Word (Master Template Word Management)
@@ -348,7 +353,9 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::get('/pc-csmju/admin/projects', [Info_projectcontroller::class, 'index'])->name('admin.projects.index');
     Route::get('/pc-csmju/admin/projects/document/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.document');
     Route::get('/pc-csmju/admin/projects/collabora/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.collabora');
-    Route::get('/pc-csmju/admin/archive', [AdminProjectarchivecontroller::class, 'index'])->name('admin.projects.archive');
+    Route::get('/pc-csmju/admin/archive', function () {
+        return redirect('/pc-csmju/admin/student');
+    })->name('admin.projects.archive');
     Route::post('/pc-csmju/admin/projects/approve-as-teacher', [AdminCollaboracontroller::class, 'approveAsTeacher'])->name('admin.projects.approve.teacher');
     Route::post('/pc-csmju/admin/projects/forward-officer', [AdminCollaboracontroller::class, 'forwardToOfficer'])->name('admin.projects.forward.officer');
     Route::post('/pc-csmju/admin/projects/approve-stage', [AdminCollaboracontroller::class, 'approveStage'])->name('admin.projects.approve.stage');

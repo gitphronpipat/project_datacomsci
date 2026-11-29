@@ -265,12 +265,12 @@
 
             <div class="card border-0 shadow-sm p-3 p-md-4 rounded-4 mx-auto mb-4 text-start" style="max-width: 620px; background: #f8fafc; border: 1px solid #e2e8f0 !important;">
                 
-                {{-- กรองตามอาจารย์สำหรับ Admin --}}
+                {{-- กรองตามอาจารย์สำหรับ Admin แบบ Custom Smooth Select --}}
                 <div class="mb-3">
                     <label class="form-label small fw-semibold text-secondary mb-1">
                         <i class="fas fa-chalkboard-teacher text-primary me-1"></i> กรองตามอาจารย์ที่ปรึกษา:
                     </label>
-                    <select class="form-select form-select-sm" onchange="window.location.href='{{ route('admin.projects.document') }}?teacher_id=' + this.value">
+                    <select class="custom-select-smooth" onchange="window.location.href='{{ route('admin.projects.document') }}?teacher_id=' + this.value">
                         <option value="">-- แสดงโครงงานของอาจารย์ทุกคน (ทั้งหมด) --</option>
                         @foreach($teachers as $t)
                             <option value="{{ $t->id }}" {{ ($selectedTeacher == $t->id) ? 'selected' : '' }}>
@@ -285,9 +285,9 @@
                     <span class="text-muted small" style="font-size: 11px;">คลิกเพื่อเลือก</span>
                 </label>
 
-                {{-- กล่อง Dropdown เลือกโครงงาน --}}
+                {{-- กล่อง Dropdown เลือกโครงงาน แบบ Custom Smooth Select --}}
                 <div class="mb-3">
-                    <select id="selectLandingProject" class="form-select" title="-- เลือกโครงงานที่ต้องการตรวจ --">
+                    <select id="selectLandingProject" class="custom-select-smooth" title="-- เลือกโครงงานที่ต้องการตรวจ --">
                         <option value="">-- กรุณาเลือกโครงงานที่ต้องการตรวจ --</option>
                         @foreach($officerProjects as $op)
                             @php
@@ -497,10 +497,10 @@
                             @endif
                         @endif
 
-                        {{-- 1. ปุ่มเปิด Modal อนุมัติตามขั้นตอน (แบบไดนามิก 2 ขั้นตอน: ขั้นอาจารย์ -> ขั้นเจ้าหน้าที่) --}}
+                        {{-- 1. ปุ่มเปิด Modal อนุมัติตามขั้นตอน (ทรงปุ่มมาตรฐานระบบตามรูปที่ 2) --}}
                         @if(!empty($isPassed50Drafting) || ($project->status_project === 'passed_50' && $docStatus === 'draft'))
                             <button type="button" 
-                                    class="btn btn-sm btn-outline-secondary text-muted border-secondary-subtle rounded-pill px-3 shadow-none opacity-60 d-inline-flex align-items-center gap-1.5" 
+                                    class="btn btn-sm btn-outline-secondary text-muted border-secondary-subtle rounded-3 px-3 shadow-none opacity-60 d-inline-flex align-items-center gap-1.5" 
                                     style="height: 32px; font-size: 12.5px; cursor: not-allowed; background: #ffffff;" 
                                     disabled 
                                     title="สอบ 50% ผ่านแล้ว ระบบรีเซ็ตให้นักศึกษาจัดทำเล่มรอบ 100% กรุณารอนักศึกษาส่งตรวจให้อาจารย์ก่อน">
@@ -509,7 +509,7 @@
                             </button>
                         @elseif($docStatus === 'draft')
                             <button type="button" 
-                                    class="btn btn-sm btn-outline-secondary text-muted border-secondary-subtle rounded-pill px-3 shadow-none opacity-60 d-inline-flex align-items-center gap-1.5" 
+                                    class="btn btn-sm btn-outline-secondary text-muted border-secondary-subtle rounded-3 px-3 shadow-none opacity-60 d-inline-flex align-items-center gap-1.5" 
                                     style="height: 32px; font-size: 12.5px; cursor: not-allowed; background: #ffffff;" 
                                     disabled 
                                     title="นักศึกษายังอยู่ในขั้นตอนยกร่าง ยังไม่ได้กดยืนยันส่งเล่มตรวจ">
@@ -519,7 +519,7 @@
                         @else
                             <button type="button" 
                                     id="btnShowTeacherApprovals"
-                                    class="btn btn-sm {{ ($isForwardedToOfficer || $isAllTeachersApproved) ? 'btn-outline-primary text-primary border-primary' : 'btn-outline-secondary text-dark border-secondary' }} rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                    class="btn btn-sm {{ ($isForwardedToOfficer || $isAllTeachersApproved) ? 'btn-outline-primary text-primary border-primary' : 'btn-outline-secondary text-dark border-secondary' }} rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                     style="height: 32px; font-size: 12.5px; background: #ffffff;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalTeacherApprovals"
@@ -529,11 +529,11 @@
                             </button>
                         @endif
 
-                        {{-- 3. ปุ่มเปิด Modal อนุมัติทางลัด (Admin Shortcut Approval: สอบ 50% หรือ สอบ 100% เสร็จเลย) --}}
+                        {{-- 3. ปุ่มเปิด Modal อนุมัติทางลัด (ทรงปุ่มมาตรฐานระบบตามรูปที่ 2) --}}
                         @if($project->status_project !== 'success')
                             <button type="button" 
                                     id="btnShowShortcutApproval"
-                                    class="btn btn-sm btn-outline-success text-success border-success rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                    class="btn btn-sm btn-outline-success text-success border-success rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                     style="height: 32px; font-size: 12.5px; background: #ffffff;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalShortcutApproval"
@@ -543,11 +543,11 @@
                             </button>
                         @endif
 
-                        {{-- 5. ปุ่มขอยกเลิกการอนุมัติ (กรณีกดผ่าน 50% หรือ 100% ไปแล้ว) --}}
+                        {{-- 5. ปุ่มขอยกเลิกการอนุมัติ (ทรงปุ่มมาตรฐานระบบตามรูปที่ 2) --}}
                         @if(!empty($canRevoke))
                             <button type="button" 
                                     id="btnRevokeOfficerApproval"
-                                    class="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
+                                    class="btn btn-sm btn-outline-danger rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
                                     style="height: 32px; font-size: 12.5px; background: #ffffff;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalConfirmRevokeApproval"
@@ -772,7 +772,7 @@
                                             </span>
                                             @if(!empty($isPassed50Drafting) || $docStatus === 'draft')
                                                 <button type="button" 
-                                                        class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5 d-inline-flex align-items-center gap-1 opacity-50" 
+                                                        class="btn btn-sm btn-outline-secondary rounded-3 px-2.5 py-0.5 d-inline-flex align-items-center gap-1 opacity-50" 
                                                         style="font-size: 11px; height: 26px; cursor: not-allowed;" 
                                                         disabled
                                                         title="นักศึกษายังอยู่ในขั้นตอนจัดทำเล่ม ยังไม่ได้กดยืนยันส่งตรวจ">
@@ -781,7 +781,7 @@
                                                 </button>
                                             @else
                                                 <button type="button" 
-                                                        class="btn btn-sm btn-primary rounded-pill px-2.5 py-0.5 d-inline-flex align-items-center gap-1 shadow-2xs fw-medium" 
+                                                        class="btn btn-sm btn-primary rounded-3 px-2.5 py-0.5 d-inline-flex align-items-center gap-1 shadow-2xs fw-medium" 
                                                         style="font-size: 11px; height: 26px;"
                                                         onclick="executeTeacherAction('approve', '{{ $adv['id'] }}', '{{ $adv['name'] }}', '{{ $adv['role_label'] }}')"
                                                         title="คลิกเพื่ออนุมัติแทน">
@@ -789,7 +789,7 @@
                                                     <span>อนุมัติแทน</span>
                                                 </button>
                                                 <button type="button" 
-                                                        class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-0.5 d-inline-flex align-items-center gap-1 shadow-2xs fw-medium" 
+                                                        class="btn btn-sm btn-outline-danger rounded-3 px-2.5 py-0.5 d-inline-flex align-items-center gap-1 shadow-2xs fw-medium" 
                                                         style="font-size: 11px; height: 26px;"
                                                         onclick="executeTeacherAction('request_revision', '{{ $adv['id'] }}', '{{ $adv['name'] }}', '{{ $adv['role_label'] }}')"
                                                         title="ส่งกลับไปแก้ไขในนามอาจารย์ท่านนี้">
@@ -867,7 +867,7 @@
                                                 <span class="text-muted" style="font-size: 10.5px;">({{ $adv['role_label'] }})</span>
                                             </div>
                                             <button type="button" 
-                                                    class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 d-inline-flex align-items-center gap-1 shadow-2xs" 
+                                                    class="btn btn-sm btn-outline-danger rounded-3 px-2 py-0 d-inline-flex align-items-center gap-1 shadow-2xs" 
                                                     style="font-size: 10.5px; height: 24px;"
                                                     onclick="executeTeacherAction('revoke', '{{ $adv['id'] }}', '{{ $adv['name'] }}', '{{ $adv['role_label'] }}')"
                                                     title="คลิกเพื่อยกเลิกการอนุมัติของอาจารย์ท่านนี้">
@@ -949,7 +949,7 @@
                             <i class="fas fa-undo-alt me-1"></i> เล่มอยู่ในสถานะส่งกลับไปแก้ไข
                         </span>
                     @else
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
                             ปิดหน้าต่าง
                         </button>
                     @endif
@@ -958,7 +958,7 @@
                     @if($hasActiveRevision && $docStatus === 'draft')
                         <button type="button" 
                                 id="btnToggleTeacherRevision"
-                                class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 12.5px; background: #ffffff;"
                                 onclick="executeTeacherRevision('cancel')"
                                 title="คลิกเพื่อยกเลิกคำสั่งส่งกลับไปแก้ไข">
@@ -968,7 +968,7 @@
                     @elseif(empty($canRevoke) && ($project->status_project ?? '') !== 'success' && ($docStatus ?? '') !== 'approved')
                         <button type="button" 
                                 id="btnToggleTeacherRevision"
-                                class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 12.5px; background: #ffffff;"
                                 onclick="executeTeacherRevision('request')"
                                 title="ส่งเล่มโครงงานกลับไปให้นักศึกษาแก้ไข">
@@ -976,7 +976,7 @@
                             <span>ส่งกลับไปแก้ไข</span>
                         </button>
                     @else
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
                             ปิดหน้าต่าง
                         </button>
                     @endif
@@ -988,7 +988,7 @@
                     @if($isAllTeachersApproved)
                         <button type="button" 
                                 id="btnForwardToOfficer"
-                                class="btn btn-sm btn-success rounded-pill px-4 shadow-sm d-inline-flex align-items-center gap-1.5" 
+                                class="btn btn-sm btn-success rounded-3 px-4 shadow-sm d-inline-flex align-items-center gap-1.5" 
                                 style="font-size: 13px;"
                                 onclick="executeForwardOfficer()"
                                 title="ส่งต่อเล่มโครงงานไปยังเจ้าหน้าที่">
@@ -998,7 +998,7 @@
                     @else
                         <button type="button" 
                                 id="btnForwardToOfficer"
-                                class="btn btn-sm btn-secondary rounded-pill px-4 shadow-none d-inline-flex align-items-center gap-1.5 opacity-50" 
+                                class="btn btn-sm btn-secondary rounded-3 px-4 shadow-none d-inline-flex align-items-center gap-1.5 opacity-50" 
                                 style="font-size: 13px; cursor: not-allowed;" 
                                 disabled
                                 title="จะกดส่งต่อได้เมื่อกดอนุมัติแทนอาจารย์ครบทุกคนแล้วเท่านั้น (ปัจจุบัน {{ $teacherApprovedCount }}/{{ $totalRequiredTeachers }})">
@@ -1011,7 +1011,7 @@
                     @if($project->status_project !== 'success')
                         <button type="button" 
                                 id="btnConfirmApproveStage"
-                                class="btn btn-sm btn-success rounded-pill px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                class="btn btn-sm btn-success rounded-3 px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 13px;"
                                 onclick="executeApproveStage()"
                                 title="คลิกเพื่อยืนยันอนุมัติขั้นตอน">
@@ -1019,7 +1019,7 @@
                             <span>ยืนยัน{{ $approveBtnLabel ?? 'อนุมัติผ่านโครงงาน' }}</span>
                         </button>
                     @else
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
                             ปิดหน้าต่าง
                         </button>
                     @endif
@@ -1150,7 +1150,7 @@
                         </div>
                         <div class="ms-auto">
                             <button type="button" 
-                                    class="btn btn-sm btn-success rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1.5" 
+                                    class="btn btn-sm btn-success rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5" 
                                     onclick="executeApproveFromShortcutModal('success')"
                                     style="font-size: 12.5px;">
                                 <i class="fas fa-check-double"></i>
@@ -1163,7 +1163,7 @@
 
             {{-- ส่วนท้าย Modal --}}
             <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-end">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-4" data-bs-dismiss="modal">
                     ปิดหน้าต่าง
                 </button>
             </div>
@@ -1222,12 +1222,12 @@
             </div>
 
             <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-4" data-bs-dismiss="modal">
                     ไม่ยกเลิก
                 </button>
                 <button type="button" 
                         id="btnConfirmRevokeStage" 
-                        class="btn btn-sm btn-danger rounded-pill px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
+                        class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
                         onclick="executeRevokeStage()">
                     <i class="fas fa-undo-alt"></i>
                     <span>ยืนยันยกเลิกการอนุมัติ</span>

@@ -283,8 +283,77 @@
     }
 
     /**
+     * ติดตั้ง CSS กล่องค้นหาแบบรวมชิ้นเดียว (Unified Search Box Style) อัตโนมัติในส่วนหัวของเอกสาร
+     */
+    function ensureUnifiedSearchStyles() {
+        if (document.getElementById('searchbox-unified-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'searchbox-unified-styles';
+        style.textContent = `
+            .unified-search-box {
+                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            }
+            .unified-search-box:focus-within {
+                border-color: #3b82f6 !important;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    /**
+     * ปรับโครงสร้างกล่องค้นหาและตัวเลือกไฮไลต์ให้รวมเป็นก้อนเดียวกันอัตโนมัติ (Auto-Unify Capsule)
+     * @param {jQuery} $input - ช่องพิมพ์คำค้นหา
+     * @param {jQuery} $clearBtn - ปุ่มกากบาทล้างคำ
+     * @param {jQuery} $highlight - ช่องเช็กบ็อกซ์ไฮไลต์
+     */
+    function autoUnifySearchBox($input, $clearBtn, $highlight) {
+        if (!$input || $input.length === 0) return;
+        ensureUnifiedSearchStyles();
+
+        // หากอยู่ในกล่อง .unified-search-box อยู่แล้ว ไม่ต้องทำซ้ำ
+        if ($input.closest('.unified-search-box').length > 0) return;
+
+        const $inputContainer = $input.parent();
+        const $highlightLabel = $highlight ? $highlight.closest('label') : null;
+
+        if ($highlightLabel && $highlightLabel.length > 0 && $inputContainer.length > 0) {
+            const $unified = $('<div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm" style="height: 38px; border-color: #cbd5e1 !important; width: 235px; max-width: 100%;"></div>');
+
+            $inputContainer.addClass('flex-grow-1 h-100 d-flex align-items-center position-relative').css('width', '');
+            $input.removeClass('rounded-3 shadow-none bg-white').addClass('border-0 shadow-none bg-transparent ps-4 pe-3 h-100').css({
+                'height': '',
+                'border-color': '',
+                'font-size': '12.5px',
+                'padding-left': '28px'
+            });
+            $inputContainer.find('i.fa-search').css('left', '10px');
+
+            const $divider = $('<div style="width: 1px; height: 18px; background-color: #cbd5e1; flex-shrink: 0;"></div>');
+
+            $highlightLabel.removeClass('border px-3 rounded-3 shadow-sm').addClass('d-flex align-items-center user-select-none mb-0 bg-light bg-opacity-50 text-nowrap h-100').css({
+                'cursor': 'pointer',
+                'padding-left': '8px',
+                'padding-right': '8px',
+                'gap': '6px',
+                'border-color': '',
+                'border-top-right-radius': '0.5rem',
+                'border-bottom-right-radius': '0.5rem'
+            });
+            $highlightLabel.find('span').css('font-size', '11.5px');
+            $highlightLabel.find('input[type="checkbox"]').css({
+                'width': '1.05em',
+                'height': '1.05em'
+            });
+
+            $inputContainer.before($unified);
+            $unified.append($inputContainer).append($divider).append($highlightLabel);
+        }
+    }
+
+    /**
      * ผูกกล่องค้นหากับ Input, ปุ่มล้าง และ Checkbox ไฮไลต์อัตโนมัติ (Zero-Boilerplate Binder)
-     * @param {Object} config - { input, clearBtn, highlight, onSearch }
+     * @param {Object} config - { input, clearBtn, highlight, onSearch, autoUnify }
      * @returns {Object} { trigger: function } สำหรับสั่งให้ค้นหาซ้ำแบบ Manual
      */
     function bindSearch(config) {
@@ -292,6 +361,11 @@
         const $input = $(config.input);
         const $clearBtn = config.clearBtn ? $(config.clearBtn) : null;
         const $highlight = config.highlight ? $(config.highlight) : null;
+
+        // รวมกรอบช่องค้นหากับไฮไลต์เป็นชิ้นเดียว (Unified Capsule) อัตโนมัติทุกหน้าที่เรียกใช้
+        if (config.autoUnify !== false) {
+            autoUnifySearchBox($input, $clearBtn, $highlight);
+        }
 
         function run() {
             const query = $input.val() || '';

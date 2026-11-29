@@ -1,18 +1,51 @@
 services: 
 
-  # ===== MySQL 8.0 (เปิดไว้ชั่วคราวเพื่อดึงข้อมูลเก่าไป PostgreSQL) =====
+  # ==============================================================================
+  # 1. CS-DocProject Laravel Web Application (Apache + PHP 8.2)
+  # ==============================================================================
+  # • โหมด Production บน Server: เปิดพอร์ต "4010:80" เข้าใช้งานผ่าน https://projects.csmju.com
+  # • โหมด Local (เครื่องเรา): คอมเมนต์ปิดไว้เพื่อใช้ php artisan serve พัฒนาในเครื่องได้อิสระ
+  # ==============================================================================
+  # web:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: csmju_web
+  #   restart: unless-stopped
+  #   ports:
+  #     - "4010:80"
+  #   environment:
+  #     - APACHE_RUN_USER=www-data
+  #     - APACHE_RUN_GROUP=www-data
+  #   volumes:
+  #     - ./storage/app:/var/www/html/storage/app
+  #     - ./storage/logs:/var/www/html/storage/logs
+  #   depends_on:
+  #     - postgres-db
+  #     - collabora-online
+  #   networks:
+  #     - app-network
 
-
-  # ===== Collabora Online (CODE) =====
+  # ==============================================================================
+  # 2. Collabora Online (CODE - Document Editor)
+  # ==============================================================================
   collabora-online:
     image: collabora/code
     container_name: collabora
     restart: unless-stopped
     ports:
+      # --- [โหมด Local บนเครื่องตัวเอง: พอร์ต 9980 สำหรับรันในเครื่องและ Cloudflare Tunnel] ---
       - "9980:9980"
+      # --- [โหมด Production บนเซิร์ฟเวอร์: พอร์ต 4011 (เปิดใช้งานเมื่อขึ้น Server)] ---
+      # - "4011:9980"
+    # [บล็อกการตั้งค่า Collabora Online: รองรับทั้ง Production HTTPS และ Cloudflare Tunnel]
+    # • ssl.enable=false: รับการเชื่อมต่อ HTTP จาก Reverse Proxy ด้านหน้า
+    # • ssl.termination=true: บังคับให้ Collabora สร้างท่อ WebSocket แบบ wss:// (จำเป็นสำหรับเบราว์เซอร์/มือถือ/iPad)
+    # • net.frame_ancestors: อนุญาตให้ iframe ฝังในโดเมนจริง projects.csmju.com และทุกโดเมนที่กำหนด
     environment:
       - aliasgroup1=http://.*:.*,https://.*:.*
-      - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:welcome.enable=false --o:net.frame_ancestors=http://localhost:* http://127.0.0.1:* http://host.docker.internal:*"
+      # - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:welcome.enable=false --o:net.frame_ancestors=http://* https://*"
+      - "extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:welcome.enable=false --o:net.frame_ancestors=http://* https://*"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -22,7 +55,9 @@ services:
     networks:
       - app-network
 
-  # ===== PostgreSQL 16 Database =====
+  # ==============================================================================
+  # 3. PostgreSQL 16 Database
+  # ==============================================================================
   postgres-db:
     image: postgres:16-alpine
     container_name: pc_csmjudb
@@ -38,7 +73,9 @@ services:
     networks:
       - app-network
 
-  # ===== pgAdmin 4 (Web Management for PostgreSQL) =====
+  # ==============================================================================
+  # 4. pgAdmin 4 (Web Management for PostgreSQL)
+  # ==============================================================================
   pgadmin:
     image: dpage/pgadmin4
     container_name: pgadmin-ui

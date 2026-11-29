@@ -106,11 +106,11 @@
             <div class="page-heading mb-3 py-2">
                 <div class="row align-items-center">
                     <div class="col-12 col-md-6 mb-2 mb-md-0">
-                        <h3 class="m-0"><i class="fas fa-user-graduate me-2"></i>จัดการข้อมูลนักศึกษา</h3>
+                        <h3 class="m-0"><i class="fas fa-user-graduate me-2"></i>โครงงานและนักศึกษา</h3>
                     </div>
                     <div class="col-12 col-md-6 text-md-end text-start">
                         <a href="{{ url('pc-csmju/admin/student/create') }}" class="btn btn-primary shadow-sm">
-                            <i class="fas fa-plus"></i> เพิ่มข้อมูลนักศึกษา
+                            <i class="fas fa-plus"></i> เพิ่มข้อมูลโครงงานและนักศึกษา
                         </a>
                     </div>
                 </div>
@@ -354,7 +354,7 @@
                                         <i class="fas fa-layer-group"></i>
                                     </span>
                                     <select id="selectFilterProjectGroupType" class="custom-select-smooth" title="เลือกประเภทวิชา">
-                                        <option value="">ทุกประเภทวิชา</option>
+                                        <option value="">ทุกประเภทโครงงาน</option>
                                         <option value="project">โครงงาน (498)</option>
                                         <option value="coop">สหกิจศึกษา (497)</option>
                                     </select>
@@ -370,6 +370,7 @@
                                         <option value="wait">กำลังดำเนินการ</option>
                                         <option value="passed_50">ผ่านสอบ 50%</option>
                                         <option value="success">สำเร็จแล้ว (100%)</option>
+                                        <option value="publish">เผยแพร่</option>
                                         <option value="cancel">ยกเลิกโครงงาน</option>
                                     </select>
                                 </div>
@@ -382,12 +383,12 @@
                                             <th scope="col" class="text-center" width="4%">ลำดับ</th>
                                             <th scope="col" class="text-center" width="6%">ปีที่ทำ</th>
                                             <th scope="col" class="text-center" width="10%">ประเภท / สถานะ</th>
-                                            <th scope="col" class="text-center" width="16%">สมาชิกในกลุ่ม</th>
-                                            <th scope="col" class="text-center" style="min-width: 220px; max-width: 320px;">ชื่อโครงงาน</th>
+                                            <th scope="col" class="text-center" width="15%">สมาชิกในกลุ่ม</th>
+                                            <th scope="col" class="text-center" style="min-width: 200px; max-width: 300px;">ชื่อโครงงาน</th>
                                             <th scope="col" class="text-center" width="12%">ที่ปรึกษาโครงงาน</th>
                                             <th scope="col" class="text-center" width="12%">กรรมการโครงงาน</th>
-                                            <th scope="col" class="text-center" width="10%">ที่ปรึกษาพิเศษ</th>
-                                            <th scope="col" class="text-center text-nowrap" width="10%">จัดการ</th>
+                                            <th scope="col" class="text-center" width="9%">ที่ปรึกษาพิเศษ</th>
+                                            <th scope="col" class="text-center text-nowrap" width="12%">จัดการ</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -421,6 +422,8 @@
                                                             ];
                                                         }
                                                     }
+
+                                                    $pHasDocument = is_object($p) ? ($p->has_document ?? false) : ($p['has_document'] ?? false);
                                                 @endphp
                                                 <tr data-year="{{ trim($pYear) }}" data-type="{{ $pType }}" data-status="{{ $pStatus }}">
                                                     {{-- 1. ลำดับ --}}
@@ -442,7 +445,11 @@
                                                                 </span>
                                                             @endif
 
-                                                            @if ($pStatus === 'success')
+                                                            @if ($pStatus === 'publish')
+                                                                <span class="d-inline-flex align-items-center text-dark" style="font-size: 0.78rem;" title="เผยแพร่">
+                                                                    <span style="width: 6.5px; height: 6.5px; border-radius: 50%; background-color: #6366f1; display: inline-block; margin-right: 5px;"></span>เผยแพร่
+                                                                </span>
+                                                            @elseif ($pStatus === 'success')
                                                                 <span class="d-inline-flex align-items-center text-dark" style="font-size: 0.78rem;" title="สำเร็จ (100%)">
                                                                     <span style="width: 6.5px; height: 6.5px; border-radius: 50%; background-color: #10b981; display: inline-block; margin-right: 5px;"></span>สำเร็จ (100%)
                                                                 </span>
@@ -544,9 +551,17 @@
                                                         @endif
                                                     </td>
 
-                                                    {{-- 9. จัดการโครงงาน (แก้ไข / ลบ) --}}
+                                                    {{-- 9. จัดการโครงงาน (เปิดเอกสาร / แก้ไข / ลบ) --}}
                                                     <td class="text-center text-nowrap">
                                                         <div class="btn-group" role="group">
+                                                            {{-- ปุ่มเปิดดูและจัดการเล่มเอกสาร Word (เปิดไปหน้าตรวจเอกสารโครงงานในแท็บเดิมทันที) --}}
+                                                            @if (!empty($pHasDocument))
+                                                                <a href="{{ route('admin.projects.document', ['id' => $pId]) }}" 
+                                                                    class="btn btn-info btn-sm" 
+                                                                    title="เปิดไปที่หน้าตรวจเอกสารโครงงาน">
+                                                                    <i class="fas fa-file-word"></i>
+                                                                </a>
+                                                            @endif
                                                             <button type="button" class="btn btn-warning btn-sm btn-edit-project"
                                                                 title="แก้ไขข้อมูลกลุ่มโครงงาน"
                                                                 data-id="{{ $pId }}"
@@ -727,8 +742,7 @@
                                                     <td class="text-center text-nowrap">
                                                         <div class="btn-group" role="group">
                                                             <a href="{{ route('admin.impersonate', ['type' => 'student', 'id' => $id]) }}"
-                                                                class="btn btn-info btn-sm text-white" 
-                                                                style="background-color: #0284c7; border-color: #0284c7;"
+                                                                class="btn btn-tranfrom btn-sm" 
                                                                 title="เข้าใช้งานในฐานะ {{ $name }} ({{ $student_id }})">
                                                                 <i class="fas fa-sign-in-alt"></i>
                                                             </a>

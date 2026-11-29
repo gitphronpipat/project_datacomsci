@@ -457,10 +457,10 @@
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center">
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal" style="font-size: 12.5px;">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal" style="font-size: 12.5px;">
                         ยกเลิก
                     </button>
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 shadow-sm d-inline-flex align-items-center gap-1.5" id="btnConfirmForgot" onclick="submitForgotPasswordStep1()" style="font-size: 12.5px;">
+                    <button type="button" class="btn btn-sm btn-primary rounded-3 px-4 shadow-sm d-inline-flex align-items-center gap-1.5" id="btnConfirmForgot" onclick="submitForgotPasswordStep1()" style="font-size: 12.5px;">
                         <span>ยืนยันส่งคำขอ</span>
                         <i class="bi bi-arrow-right"></i>
                     </button>
@@ -503,7 +503,7 @@
                     </p>
                 </div>
                 <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-center">
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-5 shadow-sm" data-bs-dismiss="modal" style="font-size: 13px;">
+                    <button type="button" class="btn btn-sm btn-primary rounded-3 px-5 shadow-sm" data-bs-dismiss="modal" style="font-size: 13px;">
                         ตกลง
                     </button>
                 </div>

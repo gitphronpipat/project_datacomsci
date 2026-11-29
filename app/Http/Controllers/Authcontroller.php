@@ -67,6 +67,15 @@ class Authcontroller extends Controller
             $user = Authmodel::find($userId);
 
             if ($user && ($user->status === '1' || $user->status === 1) && in_array($user->role, ['teacher', 'officer'])) {
+                // หากเป็นเจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์) ห้ามเข้าสู่ระบบและล้าง Cookie ทิ้ง
+                if ($user->role === 'officer' && (($user->officer_duty ?? 'none') === 'none' || empty($user->officer_duty))) {
+                    Cookie::queue(Cookie::forget('users_remember'));
+                    Cookie::queue(Cookie::forget('user_remember_username'));
+                    Cookie::queue(Cookie::forget('user_remember_password'));
+                    return redirect('/login')
+                        ->with('result', 'loginblock')
+                        ->with('message', 'คุณไม่มีสิทธิ์เข้าสู่ระบบ เนื่องจากบัญชีของท่านถูกกำหนดเป็น "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)"');
+                }
                 $this->createAdminSession($user);
                 Log::info('User auto-logged in via users_remember cookie: ' . $user->username . ' (Role: ' . $user->role . ')');
                 return $this->redirectByRole($user->role);
@@ -210,6 +219,16 @@ class Authcontroller extends Controller
                 ->withInput($request->only('username', 'remember'))
                 ->with('result', 'loginfail')
                 ->with('message', 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+        }
+
+        // [บล็อก: ตรวจสอบสิทธิ์เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)]
+        // หากผู้ใช้มีบทบาทเป็นเจ้าหน้าที่แต่ถูกกำหนดหน้าที่เป็น "none" จะไม่สามารถเข้าสู่ระบบได้
+        if ($user->role === 'officer' && (($user->officer_duty ?? 'none') === 'none' || empty($user->officer_duty))) {
+            SystemLogmodel::record('login_failed', "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์) พยายามเข้าสู่ระบบ: {$username}", $user->id, 'officer', $user->name ?? $user->username, 'failed');
+            return redirect()->back()
+                ->withInput($request->only('username'))
+                ->with('result', 'loginblock')
+                ->with('message', 'คุณไม่มีสิทธิ์เข้าสู่ระบบ เนื่องจากบัญชีของท่านถูกกำหนดเป็น "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)"');
         }
 
         // จัดการล็อกอินและจำการเข้าสู่ระบบผ่าน users_remember, user_remember_username และ user_remember_password
@@ -356,6 +375,7 @@ class Authcontroller extends Controller
             'username'          => $loginIdentifier,
             'name'              => $user->name,
             'role'              => $user->role ?? 'student',
+            'officer_duty'      => $user->officer_duty ?? 'none',
             'email'             => $user->email,
             'phone'             => $user->phone ?? null,
             'profile_picture'   => $user->profile_picture,
@@ -371,6 +391,18 @@ class Authcontroller extends Controller
         if ($role === 'teacher') {
             return redirect('/teacher');
         } elseif ($role === 'officer') {
+            $duty = session('officer_duty') ?? 'none';
+            if ($duty === 'none') {
+                if (session()->has('impersonator_admin')) {
+                    return redirect()->route('admin.stop_impersonate')
+                        ->with('result', 'warning')
+                        ->with('message', 'บัญชีเจ้าหน้าที่นี้ถูกตั้งค่าเป็น "ไม่มีสิทธิ์" ในระบบจัดการเอกสาร');
+                }
+                session()->flush();
+                return redirect('/login')
+                    ->with('result', 'loginblock')
+                    ->with('message', 'คุณไม่มีสิทธิ์เข้าถึงระบบจัดการเอกสาร เนื่องจากบัญชีของท่านถูกกำหนดเป็น "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)"');
+            }
             return redirect('/officer');
         } elseif ($role === 'student') {
             return redirect('/student');
@@ -399,10 +431,23 @@ class Authcontroller extends Controller
             $request->merge(['email' => $trimmedEmail !== '' ? $trimmedEmail : null]);
         }
 
+        /* ========================================================
+         * บล็อกการทำงาน: กำหนดกฎการตรวจสอบข้อมูลโปรไฟล์ (Validation Rules)
+         * ลำดับการทำงาน:
+         * 1. ตรวจสอบเบอร์โทร, รูปโปรไฟล์ และรหัสผ่าน
+         * 2. รหัสผ่านใหม่: หากกรอก ต้องมีความยาวอย่างน้อย 8 ตัวอักษร, มีตัวเลข (0-9), มีอักขระพิเศษ ([\W_]) และยืนยันตรงกัน
+         * ======================================================== */
         $rules = [
             'phone' => 'nullable|string|max:20',
             'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
-            'password' => 'nullable|string|min:4|confirmed',
+            'password' => [
+                'nullable',
+                'string',
+                'min:8',
+                'regex:/[0-9]/',
+                'regex:/[\W_]/',
+                'confirmed'
+            ],
         ];
 
         // ถ้าเป็น teacher, officer, admin อนุญาตให้เปลี่ยน username และ email ได้ และตรวจ unique
@@ -416,7 +461,8 @@ class Authcontroller extends Controller
             'username.max' => 'ชื่อผู้ใช้งานต้องไม่เกิน 50 ตัวอักษร',
             'email.email' => 'รูปแบบอีเมลไม่ถูกต้อง',
             'email.unique' => 'อีเมลนี้ถูกใช้งานในระบบแล้ว กรุณาใช้อีเมลอื่น',
-            'password.min' => 'รหัสผ่านต้องมีความยาวอย่างน้อย 4 ตัวอักษร',
+            'password.min' => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
+            'password.regex' => 'รหัสผ่านใหม่ต้องมีตัวเลข (0-9) และอักขระพิเศษอย่างน้อยอย่างละ 1 ตัว (เช่น @, #, $, !, _)',
             'password.confirmed' => 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน',
             'profile_picture.image' => 'ไฟล์รูปโปรไฟล์ต้องเป็นรูปภาพเท่านั้น',
             'profile_picture.max' => 'ขนาดไฟล์รูปภาพต้องไม่เกิน 5MB',
@@ -635,6 +681,13 @@ class Authcontroller extends Controller
             return redirect()->back()
                 ->with('result', 'false')
                 ->with('message', 'คุณกำลังใช้งานบัญชีนี้อยู่แล้ว');
+        }
+
+        // ป้องกันไม่ให้สวมรอยบัญชีเจ้าหน้าที่ทั่วไปที่ไม่มีสิทธิ์
+        if (($targetUser->role ?? '') === 'officer' && (($targetUser->officer_duty ?? 'none') === 'none' || empty($targetUser->officer_duty))) {
+            return redirect()->back()
+                ->with('result', 'warning')
+                ->with('message', 'ไม่สามารถสวมรอยเข้าใช้งานบัญชีนี้ได้ เนื่องจากถูกกำหนดเป็น "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)"');
         }
 
         // ดึงข้อมูลแอดมินที่กำลังกดสวมรอยไว้ก่อนสลับ Session
@@ -986,17 +1039,31 @@ class Authcontroller extends Controller
      */
     public function handleResetPassword(Request $request)
     {
+        /* ========================================================
+         * บล็อกการทำงาน: ตรวจสอบความถูกต้องของรหัสผ่านใหม่ (Reset Password Validation)
+         * ลำดับการทำงาน:
+         * 1. ตรวจสอบ Token และ Email ว่ามีอยู่จริง
+         * 2. ตรวจสอบรหัสผ่านใหม่: ความยาวขั้นต่ำ 8 ตัว, ต้องมีตัวเลข (0-9) และอักขระพิเศษ ([\W_]) พร้อมยืนยันตรงกัน
+         * ======================================================== */
         $request->validate([
             'token'                 => 'required|string',
             'email'                 => 'required|email',
-            'password'              => 'required|string|min:6|confirmed',
+            'password'              => [
+                'required',
+                'string',
+                'min:8',
+                'regex:/[0-9]/',
+                'regex:/[\W_]/',
+                'confirmed'
+            ],
             'password_confirmation' => 'required|string',
         ], [
             'token.required'                 => 'ข้อมูลโทเค็นไม่ถูกต้อง',
             'email.required'                 => 'กรุณาระบุอีเมล',
             'email.email'                    => 'รูปแบบอีเมลไม่ถูกต้อง',
             'password.required'              => 'กรุณากรอกรหัสผ่านใหม่',
-            'password.min'                   => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
+            'password.min'                   => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
+            'password.regex'                 => 'รหัสผ่านใหม่ต้องมีตัวเลข (0-9) และอักขระพิเศษอย่างน้อยอย่างละ 1 ตัว (เช่น @, #, $, !, _)',
             'password.confirmed'             => 'การยืนยันรหัสผ่านไม่ตรงกับรหัสผ่านใหม่',
             'password_confirmation.required' => 'กรุณายืนยันรหัสผ่านใหม่อีกครั้ง',
         ]);

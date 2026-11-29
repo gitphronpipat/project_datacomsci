@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\admin\TemplateVersionModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -14,14 +15,12 @@ class Info_default_template_wordcontroller extends Controller
      * ไดเรกทอรีเก็บประวัติเวอร์ชันแม่แบบเอกสาร
      */
     protected $versionsDir;
-    protected $historyJsonPath;
     protected $masterTemplatePath;
 
     public function __construct()
     {
         $this->masterTemplatePath = public_path('document/template/testtemplate.docx');
         $this->versionsDir        = public_path('document/template/versions');
-        $this->historyJsonPath    = public_path('document/template/versions/template_history.json');
     }
 
     /**
@@ -66,7 +65,7 @@ class Info_default_template_wordcontroller extends Controller
 
         $data = [
             'title'             => 'รายละเอียดแม่แบบเอกสาร Word (Master Template)',
-            'content'           => 'admin/page_info_default_template_word',
+            'content'           => 'admin/page_info_default_template',
             'active_menu'       => 'page_template_info',
             'hasMaster'         => $hasMaster,
             'fileName'          => 'testtemplate.docx',
@@ -86,22 +85,24 @@ class Info_default_template_wordcontroller extends Controller
     {
         /*
         |--------------------------------------------------------------------------
-        | บล็อก: แปลงไฟล์ .docx เป็น PDF สดๆ ผ่าน Collabora Engine
+        | บล็อก: แปลงไฟล์แม่แบบ .docx เป็น PDF สดๆ ผ่าน Collabora Engine
         |--------------------------------------------------------------------------
         | • ทำงานก่อน: iframe ในฝั่งขวาของหน้าจอโหลด URL /pc-csmju/admin/infoword/preview-pdf
-        | • การทำงาน: อ่าน testtemplate.docx ส่งไปแปลงผ่าน Collabora /cool/convert-to/pdf ใน RAM
+        | • การทำงาน: ส่งไฟล์ testtemplate.docx ข้ามเครือข่ายภายใน (http://127.0.0.1:9980) ไปยัง
+        |             Collabora /cool/convert-to/pdf โดยตรง เพื่อความเร็วสูงสุดและไม่ติดปัญหา SSL
         | • ทำงานต่อ: ส่งข้อมูลไบนารี PDF กลับไปเรนเดอร์ใน iframe เป็นหน้ากระดาษ A4 สดๆ
         */
         if (!file_exists($this->masterTemplatePath)) {
             abort(404, 'ไม่พบไฟล์แม่แบบเอกสาร');
         }
 
-        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
+        $collaboraInternalUrl = env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980');
 
         try {
-            $response = Http::timeout(25)
+            $response = Http::withoutVerifying()
+                ->timeout(25)
                 ->attach('data', file_get_contents($this->masterTemplatePath), 'testtemplate.docx')
-                ->post("{$collaboraUrl}/cool/convert-to/pdf");
+                ->post("{$collaboraInternalUrl}/cool/convert-to/pdf");
 
             if ($response->successful()) {
                 return response($response->body(), 200, [
@@ -151,16 +152,13 @@ class Info_default_template_wordcontroller extends Controller
         | • ทำงานต่อ: ส่ง response ดาวน์โหลดไฟล์เวอร์ชันนั้นๆ
         */
         $cleanV = ltrim($version, 'vV');
-        $history = $this->loadVersionHistory();
-        $target = collect($history)->first(function ($item) use ($cleanV) {
-            return ltrim($item['version'], 'vV') === $cleanV;
-        });
+        $target = TemplateVersionModel::where('version', $cleanV)->first();
 
-        if (!$target || empty($target['file_name'])) {
+        if (!$target || empty($target->file_name)) {
             return redirect()->back()->with('result', 'false')->with('message', 'ไม่พบข้อมูลเวอร์ชันที่ต้องการ');
         }
 
-        $filePath = $this->versionsDir . DIRECTORY_SEPARATOR . $target['file_name'];
+        $filePath = $this->versionsDir . DIRECTORY_SEPARATOR . $target->file_name;
         if (!file_exists($filePath)) {
             return redirect()->back()->with('result', 'false')->with('message', 'ไม่พบไฟล์สำรองของเวอร์ชันนี้ในระบบ');
         }
@@ -179,22 +177,19 @@ class Info_default_template_wordcontroller extends Controller
         |--------------------------------------------------------------------------
         | • ทำงานก่อน: แอดมินกดปุ่ม "เลือกใช้งานเวอร์ชันนี้" และยืนยันใน Modal
         | • การทำงาน: คัดลอกไฟล์สำรองของเวอร์ชันที่เลือกลงทับ testtemplate.docx 
-        |             และปรับค่า is_active = true ให้เวอร์ชันนั้นใน JSON
+        |             และปรับค่า is_active = true ให้เวอร์ชันนั้นในฐานข้อมูล template_versions
         | • ทำงานต่อ: redirect กลับหน้ารายละเอียดพร้อมแสดงสถานะกำลังใช้งาน
         */
         $cleanV = ltrim($version, 'vV');
-        $history = $this->loadVersionHistory();
-        $target = collect($history)->first(function ($item) use ($cleanV) {
-            return ltrim($item['version'], 'vV') === $cleanV;
-        });
+        $target = TemplateVersionModel::where('version', $cleanV)->first();
 
-        if (!$target || empty($target['file_name'])) {
+        if (!$target || empty($target->file_name)) {
             return redirect('/pc-csmju/admin/infoword')
                 ->with('result', 'false')
                 ->with('message', "ไม่พบข้อมูลเวอร์ชัน v{$cleanV}");
         }
 
-        $sourceFile = $this->versionsDir . DIRECTORY_SEPARATOR . $target['file_name'];
+        $sourceFile = $this->versionsDir . DIRECTORY_SEPARATOR . $target->file_name;
         if (!file_exists($sourceFile)) {
             return redirect('/pc-csmju/admin/infoword')
                 ->with('result', 'false')
@@ -204,13 +199,9 @@ class Info_default_template_wordcontroller extends Controller
         // คัดลอกไฟล์เวอร์ชันที่เลือกลงทับแม่แบบหลัก
         copy($sourceFile, $this->masterTemplatePath);
 
-        // อัปเดตสถานะ is_active ในประวัติ
-        foreach ($history as &$h) {
-            $h['is_active'] = (ltrim($h['version'], 'vV') === $cleanV);
-        }
-        unset($h);
-
-        File::put($this->historyJsonPath, json_encode($history, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        // อัปเดตสถานะ is_active ในฐานข้อมูล
+        TemplateVersionModel::query()->update(['is_active' => false]);
+        $target->update(['is_active' => true]);
 
         Log::info("Admin selected template version v{$cleanV} as active master by " . (session('name') ?? 'Admin'));
 
@@ -220,7 +211,7 @@ class Info_default_template_wordcontroller extends Controller
     }
 
     /**
-     * เมธอดเสริม: โหลดข้อมูลประวัติเวอร์ชันและจัดรูปแบบเป็น v1, v2, v3
+     * เมธอดเสริม: โหลดข้อมูลประวัติเวอร์ชันจากฐานข้อมูล PostgreSQL (ตาราง template_versions)
      */
     protected function loadVersionHistory()
     {
@@ -228,30 +219,18 @@ class Info_default_template_wordcontroller extends Controller
             mkdir($this->versionsDir, 0755, true);
         }
 
-        if (file_exists($this->historyJsonPath)) {
-            $json = file_get_contents($this->historyJsonPath);
-            $data = json_decode($json, true);
-            if (is_array($data)) {
-                // จัดระเบียบเลขเวอร์ชันให้เป็นจำนวนเต็ม เช่น "1", "2", "3" (ตัด .0 ออก)
-                foreach ($data as &$item) {
-                    $raw = (string)($item['version'] ?? '1');
-                    $item['version'] = str_replace('.0', '', $raw);
-                }
-                unset($item);
-                return $data;
-            }
-        }
+        // ดึงจากตาราง template_versions เรียงจากเวอร์ชันล่าสุดลงไป
+        $records = TemplateVersionModel::orderByRaw('CAST(version AS INTEGER) DESC')->get();
 
-        // หากยังไม่เคยมี ให้สร้างเวอร์ชันเริ่มต้น v1
-        $initialHistory = [];
-        if (file_exists($this->masterTemplatePath)) {
+        // หากยังไม่มีประวัติใน DB ให้สร้างเวอร์ชันเริ่มต้น v1 จากไฟล์หลัก
+        if ($records->count() === 0 && file_exists($this->masterTemplatePath)) {
             $backupName = 'template_v1_initial.docx';
             $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupName;
             if (!file_exists($backupPath)) {
                 copy($this->masterTemplatePath, $backupPath);
             }
 
-            $initialHistory[] = [
+            TemplateVersionModel::create([
                 'version'    => '1',
                 'file_name'  => $backupName,
                 'edited_by'  => 'ระบบตั้งต้น',
@@ -259,11 +238,21 @@ class Info_default_template_wordcontroller extends Controller
                 'created_at' => date('Y-m-d H:i:s', filemtime($this->masterTemplatePath)),
                 'file_size'  => filesize($this->masterTemplatePath),
                 'is_active'  => true,
-            ];
+            ]);
 
-            File::put($this->historyJsonPath, json_encode($initialHistory, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            $records = TemplateVersionModel::orderByRaw('CAST(version AS INTEGER) DESC')->get();
         }
 
-        return $initialHistory;
+        return $records->map(function ($item) {
+            return [
+                'version'    => (string)$item->version,
+                'file_name'  => $item->file_name,
+                'edited_by'  => $item->edited_by ?? 'ผู้ดูแลระบบ',
+                'note'       => $item->note ?? '-',
+                'created_at' => $item->created_at ? $item->created_at->format('Y-m-d H:i:s') : '-',
+                'file_size'  => (int)$item->file_size,
+                'is_active'  => (bool)$item->is_active,
+            ];
+        })->toArray();
     }
 }

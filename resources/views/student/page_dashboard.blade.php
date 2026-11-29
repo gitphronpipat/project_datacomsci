@@ -417,6 +417,7 @@
                             $doc = $docRecord;
                             $docStatus = $doc->status ?? 'none';
                             $isDocSub = in_array($docStatus, ['submitted', 'forwarded_to_officer']);
+                            $hasDoc = !empty($doc) && ($docStatus !== 'none');
                             
                             if ($isCoop) {
                                 $maxSteps = 4;
@@ -472,8 +473,10 @@
                                 <span class="small fw-semibold text-secondary d-flex align-items-center gap-1" style="font-size: 11.5px;">
                                     <i class="fas fa-route text-primary"></i> เส้นทางการดำเนินงานโครงงาน:
                                 </span>
-                                <span class="badge rounded-pill px-2.5 py-0.5" style="font-size: 10.5px; font-weight: 600; background-color: {{ $currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb') }}; color: {{ $currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706') }}; border: 1px solid {{ $currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a') }};">
-                                    @if($currentStepIndex === 1)
+                                <span class="badge rounded-pill px-2.5 py-0.5" style="font-size: 10.5px; font-weight: 600; background-color: {{ !$hasDoc ? '#f8fafc' : ($currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb')) }}; color: {{ !$hasDoc ? '#64748b' : ($currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706')) }}; border: 1px solid {{ !$hasDoc ? '#cbd5e1' : ($currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a')) }};">
+                                    @if(!$hasDoc)
+                                        <span style="filter: grayscale(100%);">🐢</span> ยังไม่เริ่มร่าง
+                                    @elseif($currentStepIndex === 1)
                                         🐢 กำลังยกร่างเล่ม
                                     @elseif($currentStepIndex === 2)
                                         🐢 {{ $isCoop ? 'ส่งตรวจเล่ม' : 'ส่งตรวจรอบ 50%' }}
@@ -507,15 +510,18 @@
                                         @php
                                             $isPassed = ($idx < $currentStepIndex);
                                             $isCurrent = ($idx === $currentStepIndex);
+                                            $isWaitingStart = (!$hasDoc && $idx === 1);
                                         @endphp
                                         <div class="d-flex flex-column align-items-center position-relative" style="width: 32px;">
                                             <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" 
                                                  style="width: 24px; height: 24px; font-size: 10.5px; font-weight: bold; transition: all 0.2s ease;
-                                                        background-color: {{ $isPassed ? '#10b981' : ($isCurrent ? '#2563eb' : '#ffffff') }};
-                                                        color: {{ ($isPassed || $isCurrent) ? '#ffffff' : '#94a3b8' }};
-                                                        border: 2px solid {{ $isPassed ? '#10b981' : ($isCurrent ? '#3b82f6' : '#cbd5e1') }};
-                                                        {{ $isCurrent ? 'box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);' : '' }}">
-                                                @if($isPassed)
+                                                        background-color: {{ $isWaitingStart ? '#f1f5f9' : ($isPassed ? '#10b981' : ($isCurrent ? '#2563eb' : '#ffffff')) }};
+                                                        color: {{ $isWaitingStart ? '#475569' : (($isPassed || $isCurrent) ? '#ffffff' : '#94a3b8') }};
+                                                        border: 2px {{ $isWaitingStart ? 'dashed #94a3b8' : 'solid' }} {{ $isWaitingStart ? '#94a3b8' : ($isPassed ? '#10b981' : ($isCurrent ? '#3b82f6' : '#cbd5e1')) }};
+                                                        {{ ($isCurrent && !$isWaitingStart) ? 'box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);' : '' }}">
+                                                @if($isWaitingStart)
+                                                    <span style="font-size: 11px; line-height: 1; filter: grayscale(100%) contrast(150%);" title="รอนักศึกษาเริ่มจัดทำเอกสาร (ยังไม่เริ่มสร้าง)">🐢</span>
+                                                @elseif($isPassed)
                                                     <i class="fas fa-check" style="font-size: 9.5px;"></i>
                                                 @elseif($isCurrent && $idx < ($maxSteps - 1))
                                                     <span style="font-size: 11px; line-height: 1;" title="น้องเต่ากำลังดำเนินงาน: {{ $step['label'] }}">🐢</span>
@@ -528,7 +534,7 @@
                                                 @endif
                                             </div>
                                             <span class="mt-1 text-center" style="font-size: 9.5px; white-space: nowrap; line-height: 1.2;
-                                                  color: {{ $isCurrent ? '#1e40af; font-weight: 700;' : ($isPassed ? '#059669; font-weight: 600;' : '#94a3b8;') }}">
+                                                  color: {{ $isWaitingStart ? '#94a3b8;' : ($isCurrent ? '#1e40af; font-weight: 700;' : ($isPassed ? '#059669; font-weight: 600;' : '#94a3b8;')) }}">
                                                 {{ $step['label'] }}
                                             </span>
                                         </div>
@@ -1060,10 +1066,10 @@
                             <span>ไฟล์สำเนาของทุกเวอร์ชันจะยังคงถูกเก็บรักษาไว้เป็นประวัติในระบบเหมือนเดิม</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-center gap-2">
-                            <button type="button" class="btn btn-light rounded-pill px-3 py-1.5 border" data-bs-dismiss="modal" style="font-size: 12.5px;">
+                            <button type="button" class="btn btn-light rounded-3 px-3 py-1.5 border" data-bs-dismiss="modal" style="font-size: 12.5px;">
                                 ยกเลิก
                             </button>
-                            <button type="button" class="btn btn-primary rounded-pill px-4 py-1.5 shadow-sm fw-medium d-inline-flex align-items-center gap-1.5" 
+                            <button type="button" class="btn btn-primary rounded-3 px-4 py-1.5 shadow-sm fw-medium d-inline-flex align-items-center gap-1.5" 
                                     id="btnConfirmDoCreate" onclick="submitCreateFromVersion()" style="font-size: 12.5px;">
                                 <i class="fas fa-undo-alt"></i>
                                 <span>ยืนยันกู้คืนเอกสาร</span>

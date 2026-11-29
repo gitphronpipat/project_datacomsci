@@ -70,7 +70,12 @@
         color: #0d6efd;
     }
 
-    /* แผงตัวเลือกที่เลื่อนสไลด์ลงมา (Slide Down + Fade-in + Scale) */
+    /* ========================================================
+     * บล็อกการทำงาน: กล่องเมนูดรอปดาวน์ผู้ใช้งาน (Profile Dropdown Menu)
+     * ลำดับการทำงาน:
+     * 1. ซ่อนเมนูไว้เป็นค่าเริ่มต้น (opacity: 0, visibility: hidden)
+     * 2. เมื่อผู้ใช้คลิก trigger (.open) จะแสดงเมนูปรากฏขึ้นมาอย่างนุ่มนวล โดยไม่ขยับ/เด้งตำแหน่ง
+     * ======================================================== */
     .user-profile-menu {
         position: absolute;
         top: calc(100% + 8px);
@@ -85,19 +90,17 @@
         list-style: none;
         margin: 0;
 
-        /* สถานะซ่อน: เลื่อนขึ้นเล็กน้อยและจางหาย */
+        /* สถานะซ่อน: จางหายแบบเรียบ ไม่มีการเลื่อนหรือย่อขยายตำแหน่ง (ไม่เด้ง) */
         opacity: 0;
         visibility: hidden;
-        transform: translateY(-8px) scale(0.97);
-        transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.15s ease, visibility 0.15s ease;
         pointer-events: none;
     }
 
-    /* สถานะเปิด: สไลด์ลงมาพร้อมปรากฏอย่างนุ่มนวล สมูท 100% */
+    /* สถานะเปิด: ปรากฏขึ้นมาตรงตำแหน่งเดิมทันที ไม่มีการกระตุกหรือเด้ง */
     .user-profile-wrapper.open .user-profile-menu {
         opacity: 1;
         visibility: visible;
-        transform: translateY(0) scale(1);
         pointer-events: auto;
     }
 
@@ -110,7 +113,12 @@
         margin-bottom: 4px;
     }
 
-    /* แถบตัวเลือกแต่ละรายการ */
+    /* ========================================================
+     * บล็อกการทำงาน: แถบรายการเมนูย่อย (Profile Menu Items)
+     * ลำดับการทำงาน:
+     * 1. แสดงตัวเลือกพร้อมไอคอนและข้อความใน padding ที่คงที่ (12px)
+     * 2. เมื่อนำเมาส์ไปชี้ (:hover) จะเปลี่ยนแค่สีพื้นหลังอย่างนุ่มนวล ไม่มีการขยับขยาย padding-left ให้กระตุก/เด้ง
+     * ======================================================== */
     .user-profile-item {
         display: flex;
         align-items: center;
@@ -122,13 +130,12 @@
         border-radius: 6px;
         text-decoration: none;
         cursor: pointer;
-        transition: all 0.18s ease;
+        transition: background-color 0.15s ease, color 0.15s ease;
     }
 
     .user-profile-item:hover {
         background-color: #f1f5f9;
         color: #0f172a;
-        padding-left: 18px; /* ขยับตัวหนังสือนิดๆ เพิ่มมิติเหมือน custom_select */
     }
 
     /* เมนูออกจากระบบ (สีแดง) */
@@ -139,7 +146,21 @@
     .user-profile-item.logout-item:hover {
         background-color: #fef2f2;
         color: #b91c1c;
-        padding-left: 18px;
+    }
+
+    /* ========================================================
+     * บล็อกการทำงาน: เมนูสลับกลับสู่แอดมินในโหมดสวมรอย (Impersonate Menu Item)
+     * ลำดับการทำงาน:
+     * 1. กำหนดสีหลักเป็นสีส้ม Amber #f59e0b ทั้งไอคอนและตัวหนังสือ เพื่อให้คมชัด อ่านง่าย ไม่ซีดเหมือน text-warning
+     * 2. เมื่อนำเมาส์ไปชี้ (:hover) จะเปลี่ยนพื้นหลังเป็น #fffbeb (Amber 50) และตัวหนังสือเข้มขึ้นเป็น #d97706
+     * ======================================================== */
+    .user-profile-item.impersonate-item {
+        color: #f59e0b;
+    }
+
+    .user-profile-item.impersonate-item:hover {
+        background-color: #fffbeb;
+        color: #d97706;
     }
 
     .user-menu-divider {
@@ -181,9 +202,17 @@
     }
 
     @keyframes pulseOrange {
-        0% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.4); }
-        70% { box-shadow: 0 0 0 5px rgba(234, 88, 12, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0); }
+        0% {
+            box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.4);
+        }
+
+        70% {
+            box-shadow: 0 0 0 5px rgba(234, 88, 12, 0);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(234, 88, 12, 0);
+        }
     }
 
     .impersonate-text {
@@ -244,23 +273,21 @@
     }
 </style>
 
-<nav class="navbar navbar-expand bg-white p-0 pe-4 border-bottom border-slate-200/70 sticky-top" style="height: 60px; border-bottom: 1px solid #f1f5f9;">
+<nav class="navbar navbar-expand bg-white p-0 pe-4 border-bottom border-slate-200/70 sticky-top"
+    style="height: 60px; border-bottom: 1px solid #f1f5f9;">
     <div class="container-fluid p-0 d-flex align-items-center h-100">
         <!-- กล่องสำหรับปุ่ม toggle sidebar: กว้าง 70px เท่ากับความกว้าง Sidebar ตอนพับ จัดกึ่งกลางตรงเป๊ะระดับพิกเซล -->
         <div class="d-flex align-items-center justify-content-center" style="width: 70px; height: 60px; flex-shrink: 0;">
-            <button class="btn btn-link border-0 p-0 d-flex align-items-center justify-content-center"
-                    type="button"
-                    id="sidebarToggleBtn"
-                    title="พับ/ขยายเมนู"
-                    style="width: 38px; height: 38px; border-radius: 8px; color: #475569; text-decoration: none; transition: background 0.15s ease;">
+            <button class="btn btn-link border-0 p-0 d-flex align-items-center justify-content-center" type="button"
+                id="sidebarToggleBtn" title="พับ/ขยายเมนู"
+                style="width: 38px; height: 38px; border-radius: 8px; color: #475569; text-decoration: none; transition: background 0.15s ease;">
                 <i class="fas fa-bars" id="toggleIcon"></i>
             </button>
         </div>
 
         <!-- โลโก้ LUMIÈRE -->
-        <a class="navbar-brand me-auto ps-2"
-           href="{{ url('/') }}"
-           style=" margin-left: 20px; letter-spacing: 0.16em; font-weight: 600; font-size: 0.95rem; color: #0f172a;">
+        <a class="navbar-brand me-auto ps-2" href="{{ url('/') }}"
+            style=" margin-left: 20px; letter-spacing: 0.16em; font-weight: 600; font-size: 0.95rem; color: #0f172a;">
             ฐานข้อมูลโครงงานและจัดทำรูปเล่ม
         </a>
 
@@ -280,16 +307,16 @@
         <!-- ส่วนผู้ใช้งาน (Smooth Custom Dropdown สวยและสมูตแบบเดียวกับ custom_select) -->
         <div class="ms-auto d-flex align-items-center pe-2 gap-2">
             {{-- ป้ายแจ้งเตือนเมื่ออยู่ในโหมดสวมรอย (User Impersonation Pill Badge) ภายใน Navbar --}}
-            @if(session()->has('impersonator_admin'))
+            @if (session()->has('impersonator_admin'))
                 @php
                     $adminOrig = session('impersonator_admin');
                     $currentRoleCode = session('role');
-                    $currentRoleLabel = match($currentRoleCode) {
+                    $currentRoleLabel = match ($currentRoleCode) {
                         'teacher' => 'อาจารย์',
                         'officer' => 'เจ้าหน้าที่',
                         'student' => 'นักศึกษา',
-                        'admin'   => 'ผู้ดูแลระบบ',
-                        default   => $currentRoleCode
+                        'admin' => 'ผู้ดูแลระบบ',
+                        default => $currentRoleCode,
                     };
                 @endphp
                 <!-- ก้อนแสดงสถานะการสวมรอยใน Navbar (Responsive รองรับทั้งมือถือ แท็บเล็ต เดสก์ท็อป) -->
@@ -300,9 +327,8 @@
                         <span class="impersonate-name" title="{{ session('name') }}">{{ session('name') }}</span>
                         <span class="impersonate-role-pill">{{ $currentRoleLabel }}</span>
                     </span>
-                    <a href="{{ route('admin.stop_impersonate') }}" 
-                       class="impersonate-btn-return" 
-                       title="สลับกลับสู่บัญชีแอดมิน (เดิม: {{ $adminOrig['name'] ?? 'Admin' }})">
+                    <a href="{{ route('admin.stop_impersonate') }}" class="impersonate-btn-return"
+                        title="สลับกลับสู่บัญชีแอดมิน (เดิม: {{ $adminOrig['name'] ?? 'Admin' }})">
                         <i class="fas fa-sign-out-alt"></i>
                         <span>กลับสู่แอดมิน</span>
                     </a>
@@ -310,15 +336,17 @@
             @endif
 
             {{-- กล่องกระดิ่งแจ้งเตือนบน Navbar (แสดงเฉพาะ student, teacher, officer / ซ่อนสำหรับแอดมิน) --}}
-            @if(session('role') !== 'admin')
+            @if (session('role') !== 'admin')
                 @include('theme.boxnotify')
             @endif
 
             <div class="user-profile-wrapper" id="userProfileWrapper">
-                <div class="user-profile-trigger" id="userProfileTrigger" tabindex="0" role="button" title="เมนูผู้ใช้งาน">
+                <div class="user-profile-trigger" id="userProfileTrigger" tabindex="0" role="button"
+                    title="เมนูผู้ใช้งาน">
                     <div class="user-avatar-circle">
-                        @if(!empty($navUserPic) && file_exists(public_path($navUserPic)))
-                            <img src="{{ asset($navUserPic) }}" alt="Avatar" class="w-100 h-100" style="object-fit: cover;">
+                        @if (!empty($navUserPic) && file_exists(public_path($navUserPic)))
+                            <img src="{{ asset($navUserPic) }}" alt="Avatar" class="w-100 h-100"
+                                style="object-fit: cover;">
                         @else
                             <i class="fa-solid fa-user"></i>
                         @endif
@@ -333,22 +361,26 @@
                     <li class="user-profile-header">
                         <div class="d-flex align-items-center gap-2">
                             <div class="user-avatar-circle">
-                                @if(!empty($navUserPic) && file_exists(public_path($navUserPic)))
-                                    <img src="{{ asset($navUserPic) }}" alt="Avatar" class="w-100 h-100 view-image-trigger" style="object-fit: cover; cursor: pointer;" title="คลิกเพื่อดูรูปขนาดใหญ่">
+                                @if (!empty($navUserPic) && file_exists(public_path($navUserPic)))
+                                    <img src="{{ asset($navUserPic) }}" alt="Avatar"
+                                        class="w-100 h-100 view-image-trigger"
+                                        style="object-fit: cover; cursor: pointer;" title="คลิกเพื่อดูรูปขนาดใหญ่">
                                 @else
                                     <i class="fa-solid fa-user"></i>
                                 @endif
                             </div>
-                            
+
                             <div class="text-truncate">
                                 <div class="fw-bold text-dark text-truncate" style="font-size: 14px;">
                                     {{ session('username') ?? 'Admin' }}
                                 </div>
                             </div>
-                            <span class="text-muted text-nowrap flex-shrink-0 ms-auto" style="font-size: 10px; opacity: 0.85;">
-                                @if(session('role'))
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10.5px; font-weight: 500;">
-                                        <i class="fas fa-shield-halved"></i>   
+                            <span class="text-muted text-nowrap flex-shrink-0 ms-auto"
+                                style="font-size: 10px; opacity: 0.85;">
+                                @if (session('role'))
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle"
+                                        style="font-size: 10.5px; font-weight: 500;">
+                                        <i class="fas fa-shield-halved"></i>
                                     </span>
                                 @endif
                             </span>
@@ -356,28 +388,30 @@
                     </li>
 
                     <li>
-                        @if(session('role') === 'admin')
+                        @if (session('role') === 'admin')
                             <a class="user-profile-item" href="{{ url('#') }}">
                                 <i class="fas fa-database text-primary" style="width: 18px;"></i>
                                 <span>ฐานข้อมูล</span>
                             </a>
-                            <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalEditProfile">
+                            <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal"
+                                data-bs-target="#modalEditProfile">
                                 <i class="fas fa-sliders-h text-primary" style="width: 18px;"></i>
                                 <span>แก้ไขบัญชีผู้ใช้</span>
                             </a>
                         @else
-                            <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalEditProfile">
+                            <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal"
+                                data-bs-target="#modalEditProfile">
                                 <i class="fas fa-sliders-h text-primary" style="width: 18px;"></i>
                                 <span>แก้ไขบัญชีผู้ใช้</span>
                             </a>
                         @endif
                     </li>
-                    @if(session()->has('impersonator_admin'))
+                    @if (session()->has('impersonator_admin'))
                         {{-- ในโหมดสวมรอย: ซ่อนปุ่มออกจากระบบถาวร และแสดงเฉพาะปุ่มสลับกลับสู่แอดมิน เพื่อความปลอดภัยและไม่ให้ Log สับสน --}}
                         <li class="user-menu-divider"></li>
                         <li>
-                            <a class="user-profile-item text-warning fw-semibold" href="{{ route('admin.stop_impersonate') }}">
-                                <i class="fas fa-user-shield text-warning" style="width: 18px;"></i>
+                            <a class="user-profile-item impersonate-item fw-semibold" href="{{ route('admin.stop_impersonate') }}">
+                                <i class="fas fa-user-shield" style="width: 18px;"></i>
                                 <span>สลับกลับสู่แอดมิน</span>
                             </a>
                         </li>
@@ -385,7 +419,8 @@
                         {{-- ในโหมดใช้งานปกติทั่วไป: แสดงปุ่มออกจากระบบตามปกติ --}}
                         <li class="user-menu-divider"></li>
                         <li>
-                            <a class="user-profile-item logout-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#modalLogout">
+                            <a class="user-profile-item logout-item" href="javascript:void(0)" data-bs-toggle="modal"
+                                data-bs-target="#modalLogout">
                                 <i class="fas fa-arrow-right-from-bracket" style="width: 18px;"></i>
                                 <span>ออกจากระบบ</span>
                             </a>
@@ -398,72 +433,72 @@
 </nav>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    // 1. ระบบพับ/ขยาย Sidebar
-    const sidebar = document.getElementById('sidebar');
-    const toggleBtn = document.getElementById('sidebarToggleBtn');
-    const toggleIcon = document.getElementById('toggleIcon');
-    const mainContent = document.getElementById('main');
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. ระบบพับ/ขยาย Sidebar
+        const sidebar = document.getElementById('sidebar');
+        const toggleBtn = document.getElementById('sidebarToggleBtn');
+        const toggleIcon = document.getElementById('toggleIcon');
+        const mainContent = document.getElementById('main');
 
-    if (sidebar && toggleBtn) {
-        function updateIcon(isCollapsed) {
-            toggleIcon.className = isCollapsed ? 'fas fa-bars' : 'fas fa-bars';
-        }
-
-        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-        if (isCollapsed) {
-            sidebar.classList.add('collapsed');
-            if (mainContent) mainContent.style.marginLeft = '65px';
-        }
-        updateIcon(isCollapsed);
-
-        toggleBtn.addEventListener('click', function () {
-            sidebar.classList.toggle('collapsed');
-            const collapsed = sidebar.classList.contains('collapsed');
-            localStorage.setItem('sidebarCollapsed', collapsed);
-            if (mainContent) {
-                mainContent.style.marginLeft = collapsed ? '65px' : '240px';
+        if (sidebar && toggleBtn) {
+            function updateIcon(isCollapsed) {
+                toggleIcon.className = isCollapsed ? 'fas fa-bars' : 'fas fa-bars';
             }
-            updateIcon(collapsed);
-        });
-    }
 
-    // 2. ระบบ Smooth User Profile Dropdown (แบบเดียวกับ custom_select)
-    const userWrapper = document.getElementById('userProfileWrapper');
-    const userTrigger = document.getElementById('userProfileTrigger');
-
-    if (userWrapper && userTrigger) {
-        // คลิกเพื่อเปิด/ปิด พร้อม toggle ลูกศรและเมนูสไลด์
-        userTrigger.addEventListener('click', function (e) {
-            e.stopPropagation();
-            // ปิดกล่องแจ้งเตือนก่อนถ้าเปิดอยู่ เพื่อไม่ให้เมนูทับซ้อนกัน (Rule 7)
-            const notifyWrapper = document.getElementById('notifyWrapper');
-            if (notifyWrapper) {
-                notifyWrapper.classList.remove('open');
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isCollapsed) {
+                sidebar.classList.add('collapsed');
+                if (mainContent) mainContent.style.marginLeft = '65px';
             }
-            userWrapper.classList.toggle('open');
-        });
+            updateIcon(isCollapsed);
 
-        // คลิกพื้นที่อื่นภายนอกเพื่อปิด
-        document.addEventListener('click', function (e) {
-            if (!userWrapper.contains(e.target)) {
-                userWrapper.classList.remove('open');
-            }
-        });
-
-        // กดปุ่ม Escape เพื่อปิด
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
-                userWrapper.classList.remove('open');
-            }
-        });
-
-        // เมื่อคลิกดูรูปใหญ่ ให้พับ Dropdown เก็บอัตโนมัติ
-        document.querySelectorAll('.view-image-trigger').forEach(function(img) {
-            img.addEventListener('click', function() {
-                userWrapper.classList.remove('open');
+            toggleBtn.addEventListener('click', function() {
+                sidebar.classList.toggle('collapsed');
+                const collapsed = sidebar.classList.contains('collapsed');
+                localStorage.setItem('sidebarCollapsed', collapsed);
+                if (mainContent) {
+                    mainContent.style.marginLeft = collapsed ? '65px' : '240px';
+                }
+                updateIcon(collapsed);
             });
-        });
-    }
-});
+        }
+
+        // 2. ระบบ Smooth User Profile Dropdown (แบบเดียวกับ custom_select)
+        const userWrapper = document.getElementById('userProfileWrapper');
+        const userTrigger = document.getElementById('userProfileTrigger');
+
+        if (userWrapper && userTrigger) {
+            // คลิกเพื่อเปิด/ปิด พร้อม toggle ลูกศรและเมนูสไลด์
+            userTrigger.addEventListener('click', function(e) {
+                e.stopPropagation();
+                // ปิดกล่องแจ้งเตือนก่อนถ้าเปิดอยู่ เพื่อไม่ให้เมนูทับซ้อนกัน (Rule 7)
+                const notifyWrapper = document.getElementById('notifyWrapper');
+                if (notifyWrapper) {
+                    notifyWrapper.classList.remove('open');
+                }
+                userWrapper.classList.toggle('open');
+            });
+
+            // คลิกพื้นที่อื่นภายนอกเพื่อปิด
+            document.addEventListener('click', function(e) {
+                if (!userWrapper.contains(e.target)) {
+                    userWrapper.classList.remove('open');
+                }
+            });
+
+            // กดปุ่ม Escape เพื่อปิด
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    userWrapper.classList.remove('open');
+                }
+            });
+
+            // เมื่อคลิกดูรูปใหญ่ ให้พับ Dropdown เก็บอัตโนมัติ
+            document.querySelectorAll('.view-image-trigger').forEach(function(img) {
+                img.addEventListener('click', function() {
+                    userWrapper.classList.remove('open');
+                });
+            });
+        }
+    });
 </script>

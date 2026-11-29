@@ -242,12 +242,21 @@ class Dashboardcontroller extends Controller
             abort(404, 'ยังไม่มีไฟล์เอกสารสำหรับแสดงตัวอย่าง');
         }
 
-        // ส่งไฟล์ .docx ไปแปลงเป็น PDF ผ่าน Collabora Online Engine ในหน่วยความจำ (RAM)
-        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: แปลงไฟล์ .docx เป็น PDF สดๆ สำหรับ A4 Preview ผ่าน Collabora Engine
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: มีไฟล์เล่ม .docx อยู่จริงในระบบ
+        | • การทำงาน: ส่งไบนารีของไฟล์ข้ามเครือข่ายภายใน (http://127.0.0.1:9980) ไปยัง
+        |             Collabora /cool/convert-to/pdf โดยตรง เพื่อความเร็วสูงสุดและไม่ติดปัญหา SSL
+        | • ทำงานต่อ: ส่งข้อมูลไบนารี PDF แสดงผลใน iframe ของหน้านักศึกษา
+        */
+        $collaboraInternalUrl = env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980');
         try {
-            $response = Http::timeout(20)
+            $response = Http::withoutVerifying()
+                ->timeout(20)
                 ->attach('data', file_get_contents($fullFilePath), basename($fullFilePath))
-                ->post("{$collaboraUrl}/cool/convert-to/pdf");
+                ->post("{$collaboraInternalUrl}/cool/convert-to/pdf");
 
             if ($response->successful()) {
                 $pdfData = $response->body();

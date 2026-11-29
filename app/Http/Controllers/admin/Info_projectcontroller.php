@@ -47,14 +47,11 @@ class Info_projectcontroller extends Controller
                 $specialProjectIds = $qSpec->pluck('project_id')->toArray();
             }
 
-            $query->where(function ($q) use ($selectedTeacherId, $specialProjectIds, $teacherName) {
+            $query->where(function ($q) use ($selectedTeacherId, $specialProjectIds) {
                 $q->where('advisor_president_id', $selectedTeacherId)
                   ->orWhere('advisor_committee_1_id', $selectedTeacherId)
                   ->orWhere('advisor_committee_2_id', $selectedTeacherId)
                   ->orWhere('advisor_special', $selectedTeacherId);
-                if (!empty($teacherName)) {
-                    $q->orWhere('advisor_special', $teacherName);
-                }
                 if (!empty($specialProjectIds)) {
                     $q->orWhereIn('id', $specialProjectIds);
                 }

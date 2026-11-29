@@ -41,8 +41,8 @@
         overflow: hidden;
     }
     .teacher-card-header {
-        padding: 1rem 1.25rem;
-        border-bottom: 1px solid #f1f5f9;
+        padding: 1.25rem 1.25rem 0 1.25rem;
+        border-bottom: none;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -247,49 +247,66 @@
                 <span>โครงงานที่ยังไม่เสร็จสิ้นในการดูแล ({{ $totalOngoing }} กลุ่ม)</span>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
-                {{-- กล่องพิมพ์คำค้นหาพร้อมปุ่มล้างคำค้นหา (x) --}}
-                <div class="position-relative" style="width: 260px; max-width: 100%;">
-                    <i class="fas fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 14px; font-size: 13px;"></i>
-                    <input type="text" id="inputTeacherProjectSearch" class="form-control form-control-sm ps-5 pe-4 rounded-3 shadow-none bg-white"
-                           placeholder="พิมพ์คำค้นหา..." style="height: 38px; font-size: 13px; border-color: #cbd5e1;">
-                    <button type="button" id="btnClearTeacherSearch" class="btn btn-link position-absolute top-50 translate-middle-y end-0 text-muted p-0 pe-3 d-none"
-                            style="border: none; text-decoration: none;" title="ล้างคำค้นหา" onclick="clearTeacherSearch()">
-                        <i class="fas fa-times-circle"></i>
-                    </button>
+                {{-- [บล็อกตัวกรอง 1: สถานะการตรวจเล่ม สไตล์มาตรฐานระบบ] --}}
+                <div class="filter-input-group">
+                    <span class="input-group-text bg-light border-end-0 text-warning" title="สถานะการตรวจเล่ม">
+                        <i class="fas fa-tasks"></i>
+                    </span>
+                    <select id="selectTeacherReviewStatus" class="custom-select-smooth" title="เลือกสถานะการตรวจเล่ม">
+                        <option value="all">ทุกสถานะการตรวจ</option>
+                        <option value="waiting">⏳ รอตรวจ ({{ $waitingMyReviewCount }})</option>
+                        <option value="approved">✓ ตรวจแล้ว ({{ $reviewedByMeCount }})</option>
+                    </select>
                 </div>
 
-                {{-- Checkbox สลับเปิด/ปิดไฮไลต์คำค้นหา --}}
-                <label for="checkHighlightTeacherSearch" class="d-flex align-items-center gap-2 user-select-none bg-white border px-3 rounded-3 shadow-sm mb-0 text-nowrap"
-                       style="border-color: #cbd5e1 !important; height: 38px; cursor: pointer;" title="เปิด/ปิดไฮไลต์คำที่ค้นหาในการ์ดโครงงาน">
-                    <span class="small text-secondary fw-medium" style="font-size: 12.5px;">ไฮไลต์คำค้นหา</span>
-                    <input class="form-check-input mt-0" type="checkbox" id="checkHighlightTeacherSearch" style="cursor: pointer; width: 1.15em; height: 1.15em;">
-                </label>
-            </div>
-            
-            {{-- แท็บตัวกรองบทบาทและสถานะการตรวจเล่ม --}}
-            <div class="d-flex gap-2 flex-wrap w-100 pt-2 border-top">
-                <button type="button" class="filter-btn active" data-filter="all" onclick="filterProjects('all', this)">
-                    ทั้งหมด ({{ $totalOngoing }})
-                </button>
-                <button type="button" class="filter-btn" data-filter="waiting" onclick="filterProjects('waiting', this)">
-                    ⏳ รอตรวจ ({{ $waitingMyReviewCount }})
-                </button>
-                <button type="button" class="filter-btn" data-filter="approved" onclick="filterProjects('approved', this)">
-                    ✓ ตรวจแล้ว ({{ $reviewedByMeCount }})
-                </button>
-                <button type="button" class="filter-btn" data-filter="president" onclick="filterProjects('president', this)">
-                    👑 ประธาน ({{ $presidentCount }})
-                </button>
-                <button type="button" class="filter-btn" data-filter="committee" onclick="filterProjects('committee', this)">
-                    👥 กรรมการ ({{ $committeeCount }})
-                </button>
-                <button type="button" class="filter-btn" data-filter="special" onclick="filterProjects('special', this)">
-                    ที่ปรึกษาพิเศษ ({{ $specialCount }})
-                </button>
+                {{-- [บล็อกตัวกรอง 2: บทบาทอาจารย์ที่ปรึกษา/กรรมการ สไตล์มาตรฐานระบบ] --}}
+                <div class="filter-input-group">
+                    <span class="input-group-text bg-light border-end-0 text-primary" title="บทบาทอาจารย์ที่ปรึกษา/กรรมการ">
+                        <i class="fas fa-user-tie"></i>
+                    </span>
+                    <select id="selectTeacherRole" class="custom-select-smooth" title="เลือกบทบาทอาจารย์">
+                        <option value="all">ทุกบทบาทอาจารย์ ({{ $totalOngoing }})</option>
+                        <option value="president">👑 ประธานที่ปรึกษา ({{ $presidentCount }})</option>
+                        <option value="committee">👥 กรรมการ ({{ $committeeCount }})</option>
+                        <option value="special">ที่ปรึกษาพิเศษ ({{ $specialCount }})</option>
+                    </select>
+                </div>
+
+                {{--
+                |--------------------------------------------------------------------------
+                | [บล็อก: กล่องค้นหาและสลับไฮไลต์คำค้นหาแบบรวมชิ้นเดียว (Unified Search & Highlight Bar)]
+                |--------------------------------------------------------------------------
+                | • ทำงานก่อน: ตัวกรองประเภทวิชา, สถานะเล่ม และบทบาทอาจารย์โหลดเสร็จ
+                | • ทำงาน: รับคำค้นหา แสดงปุ่มล้าง (x) เมื่อพิมพ์ และมีสวิตช์ไฮไลต์ฝังในกรอบเดียวกัน
+                | • ทำงานต่อ: ส่งค่าให้ searchbox.js กรองการ์ดโครงงานและไฮไลต์คำค้นหา Real-Time
+                --}}
+                <div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm"
+                     style="height: 38px; border-color: #cbd5e1 !important; width: 235px; max-width: 100%; transition: border-color 0.2s, box-shadow 0.2s;">
+                    {{-- ฝั่งซ้าย: ไอคอนค้นหา + ช่องพิมพ์คำค้นหา + ปุ่มล้างคำ (x) --}}
+                    <div class="position-relative flex-grow-1 h-100 d-flex align-items-center">
+                        <i class="fas fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 10px; font-size: 12.5px;"></i>
+                        <input type="text" id="inputTeacherProjectSearch" class="form-control form-control-sm border-0 shadow-none bg-transparent ps-4 pe-3 h-100"
+                               placeholder="พิมพ์คำค้นหา..." style="font-size: 12.5px; padding-left: 28px !important;">
+                        <button type="button" id="btnClearTeacherSearch" class="btn btn-link position-absolute top-50 translate-middle-y end-0 text-muted p-0 pe-1.5 d-none"
+                                style="border: none; text-decoration: none; z-index: 4;" title="ล้างคำค้นหา" onclick="var el=document.getElementById('inputTeacherProjectSearch');if(el){el.value='';el.dispatchEvent(new Event('input'));}">
+                            <i class="fas fa-times-circle"></i>
+                        </button>
+                    </div>
+
+                    {{-- เส้นคั่นแนวตั้งระหว่างช่องค้นหากับตัวเลือกไฮไลต์ --}}
+                    <div style="width: 1px; height: 18px; background-color: #cbd5e1; flex-shrink: 0;"></div>
+
+                    {{-- ฝั่งขวา: ป้ายและเช็กบ็อกซ์เปิด/ปิดไฮไลต์คำค้นหา พร้อมระยะห่างที่พอดี สบายตา --}}
+                    <label for="checkHighlightTeacherSearch" class="d-flex align-items-center user-select-none mb-0 bg-light bg-opacity-50 text-nowrap h-100"
+                           style="cursor: pointer; padding-left: 8px; padding-right: 8px; gap: 6px; border-top-right-radius: 0.5rem; border-bottom-right-radius: 0.5rem;" title="เปิด/ปิดไฮไลต์คำที่ค้นหาในการ์ดโครงงาน">
+                        <span class="text-secondary fw-medium" style="font-size: 11.5px;">ไฮไลต์</span>
+                        <input class="form-check-input mt-0" type="checkbox" id="checkHighlightTeacherSearch" style="cursor: pointer; width: 1.05em; height: 1.05em;">
+                    </label>
+                </div>
             </div>
         </div>
 
-        <div class="teacher-card-body p-3 p-md-4">
+        <div class="teacher-card-body pt-3 pb-4 px-3 px-md-4">
             @if($projects->isEmpty())
                 <div class="text-center py-5">
                     <i class="fas fa-folder-minus text-muted mb-3" style="font-size: 48px;"></i>
@@ -366,6 +383,7 @@
                                         $doc = $p->document;
                                         $docStatus = $doc->status ?? 'none';
                                         $isDocSub = in_array($docStatus, ['submitted', 'forwarded_to_officer']);
+                                        $hasDoc = !empty($doc) && ($docStatus !== 'none');
                                         
                                         if ($isCoop) {
                                             $maxSteps = 4;
@@ -421,8 +439,10 @@
                                             <span class="small fw-semibold text-secondary d-flex align-items-center gap-1" style="font-size: 11px;">
                                                 <i class="fas fa-route text-primary"></i> การดำเนินงาน:
                                             </span>
-                                            <span class="badge rounded-pill px-2 py-0.5" style="font-size: 10px; font-weight: 600; background-color: {{ $currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb') }}; color: {{ $currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706') }}; border: 1px solid {{ $currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a') }};">
-                                                @if($currentStepIndex === 1)
+                                            <span class="badge rounded-pill px-2 py-0.5" style="font-size: 10px; font-weight: 600; background-color: {{ !$hasDoc ? '#f8fafc' : ($currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb')) }}; color: {{ !$hasDoc ? '#64748b' : ($currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706')) }}; border: 1px solid {{ !$hasDoc ? '#cbd5e1' : ($currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a')) }};">
+                                                @if(!$hasDoc)
+                                                    <span style="filter: grayscale(100%);">🐢</span> ยังไม่เริ่มร่าง
+                                                @elseif($currentStepIndex === 1)
                                                     🐢 กำลังยกร่างเล่ม
                                                 @elseif($currentStepIndex === 2)
                                                     🐢 {{ $isCoop ? 'ส่งตรวจเล่ม' : 'ส่งตรวจรอบ 50%' }}
@@ -456,15 +476,18 @@
                                                     @php
                                                         $isPassed = ($idx < $currentStepIndex);
                                                         $isCurrent = ($idx === $currentStepIndex);
+                                                        $isWaitingStart = (!$hasDoc && $idx === 1);
                                                     @endphp
                                                     <div class="d-flex flex-column align-items-center position-relative" style="width: 28px;">
                                                         <div class="rounded-circle d-flex align-items-center justify-content-center shadow-2xs" 
                                                              style="width: 22px; height: 22px; font-size: 10px; font-weight: bold; transition: all 0.2s ease;
-                                                                    background-color: {{ $isPassed ? '#10b981' : ($isCurrent ? '#2563eb' : '#ffffff') }};
-                                                                    color: {{ ($isPassed || $isCurrent) ? '#ffffff' : '#94a3b8' }};
-                                                                    border: 2px solid {{ $isPassed ? '#10b981' : ($isCurrent ? '#3b82f6' : '#cbd5e1') }};
-                                                                    {{ $isCurrent ? 'box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);' : '' }}">
-                                                            @if($isPassed)
+                                                                    background-color: {{ $isWaitingStart ? '#f1f5f9' : ($isPassed ? '#10b981' : ($isCurrent ? '#2563eb' : '#ffffff')) }};
+                                                                    color: {{ $isWaitingStart ? '#475569' : (($isPassed || $isCurrent) ? '#ffffff' : '#94a3b8') }};
+                                                                    border: 2px {{ $isWaitingStart ? 'dashed #94a3b8' : 'solid' }} {{ $isWaitingStart ? '#94a3b8' : ($isPassed ? '#10b981' : ($isCurrent ? '#3b82f6' : '#cbd5e1')) }};
+                                                                    {{ ($isCurrent && !$isWaitingStart) ? 'box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);' : '' }}">
+                                                            @if($isWaitingStart)
+                                                                <span style="font-size: 11px; line-height: 1; filter: grayscale(100%) contrast(150%);" title="รอนักศึกษาเริ่มจัดทำเอกสาร (ยังไม่เริ่มสร้าง)">🐢</span>
+                                                            @elseif($isPassed)
                                                                 <i class="fas fa-check" style="font-size: 9px;"></i>
                                                             @elseif($isCurrent && $idx < ($maxSteps - 1))
                                                                 <span style="font-size: 11px; line-height: 1;" title="น้องเต่ากำลังดำเนินงาน: {{ $step['label'] }}">🐢</span>
@@ -477,7 +500,7 @@
                                                             @endif
                                                         </div>
                                                         <span class="mt-1 text-center" style="font-size: 9px; white-space: nowrap; line-height: 1.2;
-                                                              color: {{ $isCurrent ? '#1e40af; font-weight: 700;' : ($isPassed ? '#059669; font-weight: 600;' : '#94a3b8;') }}">
+                                                              color: {{ $isWaitingStart ? '#94a3b8;' : ($isCurrent ? '#1e40af; font-weight: 700;' : ($isPassed ? '#059669; font-weight: 600;' : '#94a3b8;')) }}">
                                                             {{ $step['label'] }}
                                                         </span>
                                                     </div>
@@ -692,16 +715,17 @@
 <script src="{{ asset('js/searchbox.js') }}?v={{ time() }}"></script>
 
 <script>
-    // ตัวแปรสถานะตัวกรองที่กำลังเลือก ('all', 'waiting', 'approved', 'president', 'committee')
-    let currentTeacherFilter = 'all';
+    // ตัวแปรสถานะตัวกรองที่กำลังเลือก (สถานะการตรวจเล่ม และ บทบาทอาจารย์ที่ปรึกษา)
+    let currentTeacherReview = 'all';
+    let currentTeacherRole = 'all';
 
     /*
     |--------------------------------------------------------------------------
     | บล็อกที่ 1: ผูกกล่องค้นหากับ SearchBox ส่วนกลาง (Universal Card Search & Highlight)
     |--------------------------------------------------------------------------
-    | • ทำงานก่อน: หน้าเว็บโหลดเสร็จสมบูรณ์
+    | • ทำงานก่อน: หน้าเว็บโหลดเสร็จสมบูรณ์ พร้อม Dropdown สถานะการตรวจเล่ม และ บทบาทอาจารย์
     | • ทำงาน: ผูก input, ปุ่มล้าง และ checkbox ไฮไลต์ เข้ากับเมธอด filterCards
-    | • ทำงานต่อ: กรองการ์ดโครงงานและไฮไลต์คำค้นหาอัตโนมัติแบบ Real-Time ร่วมกับตัวกรองสถานะ
+    | • ทำงานต่อ: กรองการ์ดโครงงานและไฮไลต์คำค้นหาอัตโนมัติแบบ Real-Time ร่วมกับตัวกรองทั้งสอง
     */
     const teacherSearch = window.SearchBox ? window.SearchBox.bind({
         input: '#inputTeacherProjectSearch',
@@ -714,16 +738,19 @@
                     const cat = card.getAttribute('data-category') || '';
                     const rev = card.getAttribute('data-review');
 
-                    if (currentTeacherFilter === 'all') return true;
-                    if (currentTeacherFilter === 'president' || currentTeacherFilter === 'committee' || currentTeacherFilter === 'special') {
-                        const roles = cat.split(' ');
-                        if (currentTeacherFilter === 'committee') {
-                            return roles.includes('committee_1') || roles.includes('committee_2');
-                        }
-                        return roles.includes(currentTeacherFilter);
+                    // 1. กรองตามสถานะการตรวจเล่ม (รอตรวจ / ตรวจแล้ว)
+                    if (currentTeacherReview === 'waiting' || currentTeacherReview === 'approved') {
+                        if (rev !== currentTeacherReview) return false;
                     }
-                    if (currentTeacherFilter === 'waiting' || currentTeacherFilter === 'approved') {
-                        return rev === currentTeacherFilter;
+
+                    // 2. กรองตามบทบาทอาจารย์ที่ปรึกษา/กรรมการ (ประธาน / กรรมการ / ที่ปรึกษาพิเศษ)
+                    if (currentTeacherRole === 'president' || currentTeacherRole === 'committee' || currentTeacherRole === 'special') {
+                        const roles = cat.split(' ');
+                        if (currentTeacherRole === 'committee') {
+                            if (!roles.includes('committee_1') && !roles.includes('committee_2')) return false;
+                        } else {
+                            if (!roles.includes(currentTeacherRole)) return false;
+                        }
                     }
                     return true;
                 }
@@ -733,20 +760,46 @@
 
     /*
     |--------------------------------------------------------------------------
-    | บล็อกที่ 2: ปุ่มกรองบทบาทและสถานะเล่ม (Filter Handler)
+    | บล็อกที่ 2: จัดการตัวกรองสถานะเล่ม และ บทบาทอาจารย์ (Filter Handler)
     |--------------------------------------------------------------------------
-    | • ทำงานก่อน: ผู้ใช้คลิกปุ่มแท็บตัวกรอง (ทั้งหมด / ⏳ รอตรวจ / ✓ ตรวจแล้ว / 👑 ประธาน / 👥 กรรมการ) หรือคลิก Stat Card
-    | • ทำงาน: สลับคลาส active ของปุ่ม และอัปเดตตัวแปร currentTeacherFilter
-    | • ทำงานต่อ: สั่งให้ SearchBox trigger การค้นหาและกรองการ์ดซ้ำทันที
+    | • ทำงานก่อน: ผู้ใช้เลือกตัวเลือกจาก Dropdown สถานะการตรวจ หรือ Dropdown บทบาทอาจารย์
+    | • ทำงาน: อัปเดตตัวแปร currentTeacherReview / currentTeacherRole
+    | • ทำงานต่อ: สั่งให้ teacherSearch trigger เพื่อกรองการ์ดโครงงานทันที
     */
+    $('#selectTeacherReviewStatus').on('change', function () {
+        currentTeacherReview = $(this).val();
+        if (teacherSearch) teacherSearch.trigger();
+    });
+
+    $('#selectTeacherRole').on('change', function () {
+        currentTeacherRole = $(this).val();
+        if (teacherSearch) teacherSearch.trigger();
+    });
+
     function filterProjects(filterType, btn) {
-        currentTeacherFilter = filterType;
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        if (btn) {
-            btn.classList.add('active');
-        } else {
-            const targetBtn = document.querySelector(`.filter-btn[data-filter="${filterType}"]`);
-            if (targetBtn) targetBtn.classList.add('active');
+        if (filterType === 'waiting' || filterType === 'approved') {
+            currentTeacherReview = filterType;
+            const $sel = $('#selectTeacherReviewStatus');
+            if ($sel.length && $sel.val() !== filterType) {
+                $sel.val(filterType);
+                if (window.syncCustomSelect) window.syncCustomSelect('#selectTeacherReviewStatus');
+            }
+        } else if (filterType === 'president' || filterType === 'committee' || filterType === 'special') {
+            currentTeacherRole = filterType;
+            const $sel = $('#selectTeacherRole');
+            if ($sel.length && $sel.val() !== filterType) {
+                $sel.val(filterType);
+                if (window.syncCustomSelect) window.syncCustomSelect('#selectTeacherRole');
+            }
+        } else if (filterType === 'all') {
+            currentTeacherReview = 'all';
+            currentTeacherRole = 'all';
+            $('#selectTeacherReviewStatus').val('all');
+            $('#selectTeacherRole').val('all');
+            if (window.syncCustomSelect) {
+                window.syncCustomSelect('#selectTeacherReviewStatus');
+                window.syncCustomSelect('#selectTeacherRole');
+            }
         }
         if (teacherSearch) teacherSearch.trigger();
     }

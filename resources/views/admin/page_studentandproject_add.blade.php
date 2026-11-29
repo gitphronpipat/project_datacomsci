@@ -880,8 +880,8 @@
                                                 <label for="password" class="form-label fw-medium">รหัสผ่าน</label>
                                                 <div class="input-group">
                                                     <input type="password" id="password" name="password"
-                                                        class="form-control" placeholder="เริ่มต้นใช้รหัสนักศึกษา (หรือระบุใหม่)"
-                                                        minlength="6" maxlength="50"
+                                                        class="form-control" placeholder="เริ่มต้นใช้รหัสนักศึกษา (หรือระบุใหม่ 8 ตัวขึ้นไป)"
+                                                        maxlength="50"
                                                         autocomplete="new-password">
                                                     <button class="btn btn-outline-secondary" type="button"
                                                         onclick="togglePasswordVisibility('password', 'eyeIcon1')"
@@ -890,7 +890,9 @@
                                                     </button>
                                                 </div>
                                                 <div class="d-flex justify-content-between align-items-center mt-1">
-                                                    <div class="form-text small text-muted">เริ่มต้นจะใช้รหัสนักศึกษาเป็นรหัสผ่านให้อัตโนมัติ (นักศึกษาสามารถเปลี่ยนเองได้ในภายหลัง)</div>
+                                                    <div class="form-text small text-muted">
+                                                        <i class="fas fa-shield-alt text-primary me-1"></i>เริ่มต้นจะใช้รหัสนักศึกษาเป็นรหัสผ่านให้อัตโนมัติ (หากระบุใหม่ต้องมีอย่างน้อย 8 ตัวอักษร พร้อมตัวเลขและอักขระพิเศษ)
+                                                    </div>
                                                     <div class="form-text small text-muted ms-auto text-end"
                                                         id="counter_password">50/50</div>
                                                 </div>

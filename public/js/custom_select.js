@@ -21,11 +21,48 @@
 
     /**
      * ซิงค์การแสดงผลของ UI กับค่าจริงใน <select>
+     * รองรับกรณีมีการเติม option แบบไดนามิกใน Modal หรือสลับตัวเลือก
      */
     function syncCustomSelect(selectEl) {
         const $select = $(selectEl);
         const $wrapper = $select.next('.custom-select-wrapper');
         if ($wrapper.length === 0) return;
+
+        // ตรวจสอบว่าจำนวน option ใน select จริงตรงกับใน menu หรือไม่ ถ้าไม่ตรง ให้สร้าง menu ใหม่
+        const $menu = $wrapper.find('.custom-select-menu');
+        const $options = $select.find('option');
+        const $menuItems = $menu.find('.custom-select-option');
+
+        if ($options.length !== $menuItems.length) {
+            $menu.empty();
+            $options.each(function () {
+                const val = $(this).val();
+                const text = $(this).text();
+                const icon = icons[val] || '';
+                const isActive = $(this).is(':selected') ? 'active' : '';
+
+                const $item = $(`
+                    <li class="custom-select-option d-flex align-items-center ${isActive}" data-val="${val}">
+                        ${icon}<span>${text}</span>
+                    </li>
+                `);
+
+                $item.on('click', function (e) {
+                    e.stopPropagation();
+                    $wrapper.find('.current-text').html(icon + text);
+                    $menu.find('.custom-select-option').removeClass('active');
+                    $item.addClass('active');
+
+                    $select.val(val).trigger('change');
+                    if ($select[0]) {
+                        $select[0].dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    $wrapper.removeClass('open');
+                });
+
+                $menu.append($item);
+            });
+        }
 
         const $selected = $select.find('option:selected');
         const text = $selected.length > 0 ? $selected.text() : ($select.find('option').first().text() || '-- เลือก --');
@@ -94,6 +131,9 @@
                     $item.addClass('active');
 
                     $select.val(val).trigger('change'); // ซิงค์ค่าไปยัง select จริง
+                    if ($select[0]) {
+                        $select[0].dispatchEvent(new Event('change', { bubbles: true }));
+                    }
                     $wrapper.removeClass('open');       // ปิดเมนู
                 });
 
@@ -129,5 +169,10 @@
         // ปิดเมนูอัตโนมัติเมื่อคลิกนอกพื้นที่ หรือกดปุ่ม Escape
         $(document).on('click', () => $('.custom-select-wrapper').removeClass('open'));
         $(document).on('keydown', (e) => { if (e.key === 'Escape') $('.custom-select-wrapper').removeClass('open'); });
+
+        // ตรวจจับและแปลง Dropdown ในทุก Modal อัตโนมัติเมื่อเปิดขึ้นมา (Auto-init for all Modals)
+        $(document).on('shown.bs.modal', function (e) {
+            initCustomSelectSmooth(e.target);
+        });
     });
 })(window, jQuery);

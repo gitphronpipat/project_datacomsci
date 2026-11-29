@@ -855,21 +855,30 @@
             <span class="doc-group-badge">
                 กลุ่ม: {{ $docInfo['group_folder'] ?? '-' }}
             </span>
+            {{--
+            |--------------------------------------------------------------------------
+            | [บล็อก: สถานะขั้นตอนและโหมดดูอย่างเดียวของเอกสารใน Collabora]
+            |--------------------------------------------------------------------------
+            | • ทำงานก่อน: โหลดข้อมูลเอกสาร ($docInfo) และโครงงาน ($project)
+            | • ทำงาน: ตรวจสอบสถานะการอนุมัติสิ้นสุด (success/completed/publish/success_approved) เพื่อแสดงป้ายและล็อกโหมดอ่าน
+            | • ทำงานต่อ: ส่งค่า $isDocApproved ไปซ่อนปุ่มส่งตรวจ/ส่งแก้ไขด้านล่าง
+            --}}
             @php
                 $curProjStatus = $projectStatus ?? ($project->status_project ?? (\Illuminate\Support\Facades\DB::table('projects')->where('id', $docInfo['project_id'] ?? 0)->value('status_project') ?? 'wait'));
-                $isDocApproved = ($curProjStatus === 'success') || (($docInfo['status'] ?? '') === 'approved' && $curProjStatus !== 'passed_50');
+                $docStatusVal = $docInfo['status'] ?? 'draft';
+                $isDocApproved = in_array($curProjStatus, ['success', 'completed', 'publish']) || (in_array($docStatusVal, ['approved', 'success_approved', 'publish']) && $curProjStatus !== 'passed_50');
             @endphp
             @if($curProjStatus === 'passed_50')
                 <span class="badge bg-info-subtle text-info border border-info d-inline-flex align-items-center gap-1 shadow-2xs rounded-pill" style="font-size: 11.5px; padding: 4px 10px;" title="ผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว กำลังจัดทำรอบ 100%">
                     <i class="fas fa-check-circle"></i> ผ่าน 50 แล้ว
                 </span>
-            @elseif($curProjStatus === 'success')
-                <span class="badge bg-success-subtle text-success border border-success d-inline-flex align-items-center gap-1 shadow-2xs rounded-pill" style="font-size: 11.5px; padding: 4px 10px;" title="ผ่านโครงงานสมบูรณ์เรียบร้อยแล้ว">
-                    <i class="fas fa-award"></i> ผ่านโครงงานแล้ว
+            @elseif($curProjStatus === 'publish' || $docStatusVal === 'publish')
+                <span class="badge bg-success-subtle text-success border border-success d-inline-flex align-items-center gap-1 shadow-2xs rounded-pill" style="font-size: 11.5px; padding: 4px 10px;" title="สอบผ่าน 100% สมบูรณ์และเผยแพร่ผลงานเรียบร้อยแล้ว">
+                    <i class="fas fa-globe"></i> สอบเสร็จ 100% แล้ว (เผยแพร่แล้ว)
                 </span>
-            @elseif(($docInfo['status'] ?? '') === 'approved')
-                <span class="badge bg-success-subtle text-success border border-success d-inline-flex align-items-center gap-1 shadow-2xs rounded-pill" style="font-size: 11.5px; padding: 4px 10px;" title="เล่มเอกสารได้รับการอนุมัติเรียบร้อยแล้ว">
-                    <i class="fas fa-check-circle"></i> อนุมัติผ่านแล้ว
+            @elseif($isDocApproved)
+                <span class="badge bg-success-subtle text-success border border-success d-inline-flex align-items-center gap-1 shadow-2xs rounded-pill" style="font-size: 11.5px; padding: 4px 10px;" title="สอบผ่าน 100% และผ่านการอนุมัติเล่มสมบูรณ์แล้ว">
+                    <i class="fas fa-award"></i> สอบเสร็จ 100% แล้ว
                 </span>
             @endif
             @if(!empty($isSnapshotVersion))
@@ -880,7 +889,7 @@
                     <i class="fas fa-arrow-left me-1"></i> กลับสู่ปัจจุบัน (v{{ $currentVersion ?? 1 }})
                 </a>
                 @php
-                    $isLockedInCollab = in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved']);
+                    $isLockedInCollab = in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved', 'publish']) || in_array($curProjStatus, ['publish', 'success', 'completed']);
                 @endphp
                 @if(!$isLockedInCollab)
                     <button type="button" 
@@ -892,7 +901,11 @@
                     </button>
                 @endif
             @else
-                @if($isFullySubmitted && !$isDocApproved)
+                @if($isDocApproved)
+                    <span id="badgeViewOnlyMode" class="badge bg-light text-secondary border d-inline-flex align-items-center gap-1 shadow-2xs" style="font-size: 11px; padding: 4px 9px;">
+                        <i class="fas fa-eye text-primary"></i> โหมดดูอย่างเดียว (สอบเสร็จ 100% แล้ว)
+                    </span>
+                @elseif($isFullySubmitted)
                     <span id="badgeViewOnlyMode" class="badge bg-light text-secondary border d-inline-flex align-items-center gap-1 shadow-2xs" style="font-size: 11px; padding: 4px 9px;">
                         <i class="fas fa-eye text-primary"></i> โหมดดูอย่างเดียว (ส่งตรวจแล้ว)
                     </span>
@@ -1168,23 +1181,23 @@
 
             <!-- ท้าย Modal -->
             <div class="modal-footer bg-white py-2.5 px-4 border-top d-flex align-items-center justify-content-between" style="border-color: #e2e8f0 !important;">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
                     ปิดหน้าต่าง
                 </button>
 
                 <div id="subActionBtnContainer">
                     @if($isFullySubmitted)
-                        <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-pill px-4 shadow-sm" onclick="recallSubmission()">
+                        <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
                             <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
                         </button>
                     @elseif($hasCurrentApproved)
-                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-pill px-4 shadow-sm" onclick="toggleMyApproval()">
+                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                             <i class="fas fa-undo me-1"></i> ยกเลิกการยืนยันของฉัน
                         </button>
                     @else
                         <button type="button" 
                                 id="btnToggleMyApproval" 
-                                class="btn btn-sm {{ !empty($hasImageWarnings) ? 'btn-secondary' : 'btn-primary' }} rounded-pill px-4 shadow-sm" 
+                                class="btn btn-sm {{ !empty($hasImageWarnings) ? 'btn-secondary' : 'btn-primary' }} rounded-3 px-4 shadow-sm" 
                                 onclick="toggleMyApproval()"
                                 {{ !empty($hasImageWarnings) ? 'disabled' : '' }}>
                             @if(!empty($hasImageWarnings))
@@ -1319,7 +1332,7 @@
 
             <!-- ท้าย Modal -->
             <div class="modal-footer bg-white py-2.5 px-4 border-top d-flex justify-content-end" style="border-color: #e2e8f0 !important;">
-                <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 shadow-sm" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-sm btn-primary rounded-3 px-4 shadow-sm" data-bs-dismiss="modal">
                     <i class="fas fa-check me-1"></i> รับทราบและเข้าใจแล้ว
                 </button>
             </div>
@@ -1557,11 +1570,11 @@
         if (btnToggle && (btnToggle.innerText.includes('ยืนยันส่งเล่มตรวจ') || btnToggle.innerText.includes('มีรูปภาพเกิน'))) {
             if (hasWarnings) {
                 btnToggle.disabled = true;
-                btnToggle.className = 'btn btn-sm btn-secondary rounded-pill px-4 shadow-sm';
+                btnToggle.className = 'btn btn-sm btn-secondary rounded-3 px-4 shadow-sm';
                 btnToggle.innerHTML = '<i class="fas fa-exclamation-triangle me-1 text-warning"></i> มีรูปภาพเกิน 5 MB (ส่งไม่ได้)';
             } else {
                 btnToggle.disabled = false;
-                btnToggle.className = 'btn btn-sm btn-primary rounded-pill px-4 shadow-sm';
+                btnToggle.className = 'btn btn-sm btn-primary rounded-3 px-4 shadow-sm';
                 btnToggle.innerHTML = '<i class="fas fa-paper-plane me-1"></i> ยืนยันส่งเล่มตรวจ';
             }
         }
@@ -1951,20 +1964,20 @@
         if (btnContainer) {
             if (isCompleted) {
                 btnContainer.innerHTML = `
-                    <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-pill px-4 shadow-sm" onclick="recallSubmission()">
+                    <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
                         <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
                     </button>
                 `;
             } else if (data.has_current_approved) {
                 btnContainer.innerHTML = `
-                    <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-pill px-4 shadow-sm" onclick="toggleMyApproval()">
+                    <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                         <i class="fas fa-undo me-1"></i> ยกเลิกการยืนยันของฉัน
                     </button>
                 `;
             } else {
                 if (window.hasImageWarnings) {
                     btnContainer.innerHTML = `
-                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-secondary rounded-pill px-4 shadow-sm" onclick="toggleMyApproval()" disabled>
+                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-secondary rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()" disabled>
                             <i class="fas fa-exclamation-triangle me-1 text-warning"></i> มีรูปภาพเกิน 5 MB (ส่งไม่ได้)
                         </button>
                     `;
@@ -1973,7 +1986,7 @@
                     const isRevision = typeof data.has_revision_history !== 'undefined' ? data.has_revision_history : {{ !empty($isRevisionDoc) ? 'true' : 'false' }};
                     const confirmLabel = isPassed50Round ? 'ยืนยันส่งเล่มตรวจ (รอบ 100%)' : (isRevision ? 'ยืนยันส่งที่แก้ไข' : 'ยืนยันส่งเล่มตรวจ');
                     btnContainer.innerHTML = `
-                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-primary rounded-pill px-4 shadow-sm" onclick="toggleMyApproval()">
+                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-primary rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                             <i class="fas fa-paper-plane me-1"></i> ${confirmLabel}
                         </button>
                     `;

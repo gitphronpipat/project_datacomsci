@@ -774,7 +774,7 @@
                 @if($isAdvisorInProject && ($docStatus ?? 'none') === 'submitted' && empty($isAllTeachersApproved) && empty($hasCurrentTeacherApproved) && empty($hasCurrentTeacherRequestedRevision))
                     <button type="button" 
                             id="btnToggleTeacherRevision"
-                            class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                            class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                             style="font-size: 12.5px; background: #ffffff;"
                             onclick="confirmTeacherRevision()"
                             title="ส่งเล่มโครงงานกลับไปให้นักศึกษาแก้ไข">
@@ -782,7 +782,7 @@
                         <span>ส่งกลับไปแก้ไข</span>
                     </button>
                 @else
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
                         ปิดหน้าต่าง
                     </button>
                 @endif
@@ -792,7 +792,7 @@
                     @if($isAdvisorInProject)
                         <button type="button" 
                                 id="btnToggleTeacherApproval"
-                                class="btn btn-sm {{ !empty($hasCurrentTeacherApproved) ? 'btn-outline-danger' : 'btn-success' }} rounded-pill px-4 shadow-sm"
+                                class="btn btn-sm {{ !empty($hasCurrentTeacherApproved) ? 'btn-outline-danger' : 'btn-success' }} rounded-3 px-4 shadow-sm"
                                 style="font-size: 13px;"
                                 onclick="toggleTeacherApproval()"
                                 title="{{ !empty($hasCurrentTeacherApproved) ? 'คลิกเพื่อยกเลิกการอนุมัติของคุณ' : 'คลิกเพื่อยืนยันอนุมัติเล่มโครงงานนี้' }}">
@@ -804,7 +804,7 @@
                         </button>
                     @endif
                 @elseif(($docStatus ?? 'none') === 'forwarded_to_officer' || !empty($isAllTeachersApproved))
-                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-4 shadow-sm" disabled>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-3 px-4 shadow-sm" disabled>
                         <i class="fas fa-lock me-1"></i> ส่งต่อเจ้าหน้าที่แล้ว (ไม่สามารถยกเลิกได้)
                     </button>
                 @elseif(!empty($isReturnedByOfficer))

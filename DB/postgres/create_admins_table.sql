@@ -13,12 +13,12 @@ CREATE TABLE IF NOT EXISTS admins (
     password VARCHAR(255) NOT NULL,
     real_pass VARCHAR(255) DEFAULT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'officer',
+    officer_duty VARCHAR(20) DEFAULT 'none',
     status VARCHAR(5) NOT NULL DEFAULT '1',
     name VARCHAR(100) DEFAULT NULL,
     email VARCHAR(100) DEFAULT NULL UNIQUE,
     phone VARCHAR(20) DEFAULT NULL,
     profile_picture VARCHAR(255) DEFAULT NULL,
-    remember_token VARCHAR(100) DEFAULT NULL,
     last_login_at TIMESTAMP DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -27,5 +27,7 @@ CREATE TABLE IF NOT EXISTS admins (
 -- [บล็อกที่ 2: ดัชนี (Indexes) เพิ่มความเร็วในการค้นหา]
 -- เร่งความเร็วการค้นหาตามบทบาท เช่น WHERE role = 'teacher' (ดึงอาจารย์ที่ปรึกษา)
 CREATE INDEX IF NOT EXISTS idx_admins_role ON admins (role);
+-- เร่งความเร็วการค้นหาตามหน้าที่เจ้าหน้าที่ WHERE officer_duty = 'project' หรือ 'coop'
+CREATE INDEX IF NOT EXISTS idx_admins_officer_duty ON admins (officer_duty);
 -- เร่งความเร็วการตรวจสอบสถานะบัญชีที่เปิดใช้งาน WHERE status = '1'
 CREATE INDEX IF NOT EXISTS idx_admins_status ON admins (status);

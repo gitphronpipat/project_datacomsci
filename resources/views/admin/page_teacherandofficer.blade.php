@@ -1,3 +1,48 @@
+<style>
+    /* ========================================================
+     * บล็อกการจัดรูปแบบ: ป้ายหน้าที่เจ้าหน้าที่ (ดึงโทนสีคู่เดียวกับการ์ดสถิติในหน้าจัดกลุ่มโครงงาน)
+     * • โครงงาน: พื้นฟ้าอ่อน #eff6ff, ขอบ #dbeafe, ตัวหนังสือ #334155, ไอคอนน้ำเงิน #2563eb
+     * • สหกิจ: พื้นเขียวอ่อน #f0fdf4, ขอบ #bbf7d0, ตัวหนังสือ #334155, ไอคอนเขียว #16a34a
+     * ======================================================== */
+    .badge-duty-proj {
+        background-color: #eff6ff !important;
+        border: 1px solid #dbeafe !important;
+        color: #334155 !important;
+        font-size: 0.72rem !important;
+        font-weight: 500 !important;
+        padding: 0.35rem 0.55rem !important;
+        border-radius: 6px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        line-height: 1 !important;
+        margin-top: 3px !important;
+    }
+    .badge-duty-proj i {
+        color: #2563eb !important;
+        font-size: 0.78rem !important;
+    }
+
+    .badge-duty-coop {
+        background-color: #f0fdf4 !important;
+        border: 1px solid #bbf7d0 !important;
+        color: #334155 !important;
+        font-size: 0.72rem !important;
+        font-weight: 500 !important;
+        padding: 0.35rem 0.55rem !important;
+        border-radius: 6px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        line-height: 1 !important;
+        margin-top: 3px !important;
+    }
+    .badge-duty-coop i {
+        color: #16a34a !important;
+        font-size: 0.78rem !important;
+    }
+</style>
+
 <section>
     <div class="container-fluid">
         <div class="row">
@@ -47,6 +92,7 @@
                                                 $phone = is_object($a) ? $a->phone ?? '-' : $a['phone'] ?? '-';
                                                 $role = is_object($a) ? $a->role : $a['role'];
                                                 $status = is_object($a) ? $a->status : $a['status'];
+                                                $duty = is_object($a) ? ($a->officer_duty ?? 'none') : ($a['officer_duty'] ?? 'none');
                                                 $profile_picture = is_object($a)
                                                     ? $a->profile_picture ?? null
                                                     : $a['profile_picture'] ?? null;
@@ -83,18 +129,27 @@
                                                                 class="fas fa-phone text-muted me-1"></i>
                                                             {{ $phone }}</small></div>
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-order="{{ $role }}_{{ $duty }}">
                                                     @if ($role === 'admin')
-                                                        ผู้ดูแลระบบ (Admin)
+                                                        ผู้ดูแลระบบ
                                                     @elseif ($role === 'teacher')
-                                                        อาจารย์ (Teacher)
+                                                        อาจารย์
                                                     @elseif ($role === 'officer')
-                                                        เจ้าหน้าที่ (Officer)
+                                                        <div>เจ้าหน้าที่</div>
+                                                        @if ($duty === 'project')
+                                                            <span class="badge-duty-proj">
+                                                                <i class="fas fa-project-diagram"></i>โครงงานทั่วไป
+                                                            </span>
+                                                        @elseif ($duty === 'coop')
+                                                            <span class="badge-duty-coop">
+                                                                <i class="fas fa-building"></i>สหกิจศึกษา
+                                                            </span>
+                                                        @endif
                                                     @else
                                                         -
                                                     @endif
                                                 </td>
-                                                <td class="text-center">
+                                                <td class="text-center" data-order="{{ $status }}" data-search="{{ $status == '1' ? 'ใช้งานปกติ' : 'ปิดใช้งาน' }}">
                                                     {{-- อิงตามตาราง admins: 1 = ใช้งานปกติ, 0 = ปิดใช้งาน พร้อมแจ้งเตือนยืนยันก่อนเปลี่ยน --}}
                                                     @if ($status == '1')
                                                         <a href="javascript:void(0)"
@@ -130,10 +185,10 @@
                                                 </td>
                                                 <td class="text-center">
                                                     <div class="btn-group" role="group">
-                                                        @if($id != session('id'))
+                                                        {{-- เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์) จะไม่มีปุ่มสวมรอยเข้าสู่ระบบ --}}
+                                                        @if($id != session('id') && !($role === 'officer' && ($duty === 'none' || empty($duty))))
                                                             <a href="{{ route('admin.impersonate', ['type' => 'admin_user', 'id' => $id]) }}"
-                                                                class="btn btn-info btn-sm text-white" 
-                                                                style="background-color: #0284c7; border-color: #0284c7;"
+                                                                class="btn btn-tranfrom btn-sm" 
                                                                 title="เข้าใช้งานในฐานะ {{ $name }}">
                                                                 <i class="fas fa-sign-in-alt"></i>
                                                             </a>

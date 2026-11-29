@@ -1,0 +1,10 @@
+/vendor
+/node_modules
+.env
+.env.*
+!.env.example
+.git
+.github
+*.log
+Dockerfile
+.dockerignore

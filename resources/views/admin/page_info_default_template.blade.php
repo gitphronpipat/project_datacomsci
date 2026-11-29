@@ -18,7 +18,7 @@
     }
 
     .dash-card-header {
-        padding: 0.85rem 1.15rem;
+        padding: 0.5rem 1.15rem;
         border-bottom: 1px solid #f1f5f9;
         display: flex;
         align-items: center;
@@ -282,15 +282,15 @@
                         {{-- ป้ายประเภทแม่แบบ --}}
                         <div class="template-header-badge">
                             <i class="fas fa-layer-group"></i>
-                            <span>แม่แบบหลักของระบบ • ปริญญานิพนธ์</span>
+                            <span>แม่แบบหลักของระบบ • โครงงานวิจัย</span>
                         </div>
 
                         {{-- ชื่อหัวข้อแม่แบบ --}}
                         <div class="template-title-th">
-                            แม่แบบเอกสารปริญญานิพนธ์ (ต้นฉบับบทที่ 1-5)
+                            โครงงานวิจัย ค้นคว้าอิสระ 204 499 (บทที่ 1 บทนำ)
                         </div>
                         <div class="template-title-en">
-                            Master Template Document (public/document/template/{{ $fileName ?? 'testtemplate.docx' }})
+                            {{ $fileName ?? 'testtemplate.docx' }} (public/document/template/{{ $fileName ?? 'testtemplate.docx' }})
                         </div>
 
                         {{-- กล่องสรุปสถานะเอกสารเล่ม --}}
@@ -569,14 +569,9 @@
                     <div class="dash-card-header">
                         <div class="dash-card-title">
                             <i class="fas fa-file-alt text-primary"></i>
-                            <span>ตัวอย่างหน้าเอกสารแม่แบบล่าสุด (A4 Preview)</span>
+                            <span>ตัวอย่างเอกสารแม่แบบล่าสุด (A4 Preview)</span>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
-                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 py-1 text-secondary" 
-                                    style="font-size: 11.5px;" onclick="refreshA4Preview()" title="รีเฟรชหน้าตัวอย่าง A4">
-                                <i class="fas fa-sync-alt me-1"></i>รีเฟรช
-                            </button>
-                        </div>
+
                     </div>
 
                     <div class="dash-card-body p-2 d-flex flex-column flex-grow-1">
@@ -622,10 +617,10 @@
                     </p>
                 </div>
                 <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
-                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
+                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
                         ยกเลิก
                     </button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;">
+                    <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;">
                         <i class="fas fa-check me-1"></i> ยืนยันเลือกใช้งาน
                     </button>
                 </div>

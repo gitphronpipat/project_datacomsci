@@ -103,88 +103,68 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
-                    {{-- 1. ตัวเลือกปีการศึกษา Custom Smooth Dropdown --}}
-                    <div class="dropdown custom-smooth-dropdown">
-                        <button class="btn btn-sm btn-white border shadow-sm rounded-3 px-3 py-1.5 d-flex align-items-center gap-2 dropdown-toggle" type="button" id="yearDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 13px; background: #ffffff; height: 38px; border-color: #cbd5e1 !important;">
-                            @if(($selectedYear ?? '') === 'all')
-                                <i class="fas fa-layer-group text-primary"></i>
-                                <span class="fw-medium text-dark">ทุกปีการศึกษา</span>
-                                <span class="badge bg-secondary-subtle text-secondary rounded-pill ms-1">{{ $allProjectsCount ?? 0 }}</span>
-                            @elseif(($selectedYear ?? '') == ($latestYear ?? ''))
-                                <i class="fas fa-graduation-cap text-success"></i>
-                                <span class="fw-medium text-dark">ปีการศึกษา {{ $latestYear }}</span>
-                                <span class="badge bg-success-subtle text-success ms-0.5" style="font-size: 10px;">ล่าสุด</span>
-                                <span class="badge bg-light text-secondary border rounded-pill ms-1">{{ $yearCounts[(string)$latestYear] ?? 0 }}</span>
-                            @else
-                                <i class="fas fa-calendar-alt text-primary"></i>
-                                <span class="fw-medium text-dark">ปีการศึกษา {{ $selectedYear }}</span>
-                                <span class="badge bg-light text-secondary border rounded-pill ms-1">{{ $yearCounts[(string)$selectedYear] ?? 0 }}</span>
-                            @endif
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-1 smooth-menu" aria-labelledby="yearDropdownBtn" style="min-width: 260px; z-index: 1050;">
-                            {{-- 1. ตัวเลือกแรก (Default): ปีล่าสุด --}}
+                    {{--
+                    |--------------------------------------------------------------------------
+                    | [บล็อก: ตัวเลือกปีการศึกษาแบบ Custom Smooth Select มาตรฐานระบบ]
+                    |--------------------------------------------------------------------------
+                    | • ทำงานก่อน: หน้าเว็บโหลดรายการโครงงานเสร็จสิ้น
+                    | • ทำงาน: แสดงไอคอนปฏิทินและกล่องดรอปดาวน์ทรงมน 8px เลือกปีการศึกษาตามสไตล์มาตรฐานระบบ
+                    | • ทำงานต่อ: เมื่อเลือกปี จะเรียก changeYearFilter() เพื่อรีโหลดข้อมูลตามปีการศึกษา
+                    --}}
+                    <div class="filter-input-group">
+                        <span class="input-group-text bg-light border-end-0 text-primary" title="เลือกปีการศึกษา">
+                            <i class="fas fa-calendar-alt"></i>
+                        </span>
+                        <select id="selectArchiveYear" class="custom-select-smooth" title="เลือกปีการศึกษา" onchange="changeYearFilter(this.value)">
                             @if(!empty($latestYear) && $latestYear !== 'all')
-                                <li>
-                                    <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center justify-content-between {{ ($selectedYear ?? '') == $latestYear ? 'active bg-success-subtle text-success-emphasis fw-bold' : '' }}" href="javascript:void(0)" onclick="changeYearFilter('{{ $latestYear }}')">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <i class="fas fa-graduation-cap text-success"></i>
-                                            <span>ปีการศึกษา {{ $latestYear }}</span>
-                                            <span class="badge bg-success text-white rounded-pill" style="font-size: 9.5px;">ล่าสุด</span>
-                                        </div>
-                                        <span class="badge bg-light text-secondary border rounded-pill">{{ $yearCounts[(string)$latestYear] ?? 0 }}</span>
-                                    </a>
-                                </li>
+                                <option value="{{ $latestYear }}" {{ (string)($selectedYear ?? '') === (string)$latestYear ? 'selected' : '' }}>
+                                    ปี พ.ศ. {{ $latestYear }} ({{ $yearCounts[(string)$latestYear] ?? 0 }} กลุ่ม) - ล่าสุด
+                                </option>
                             @endif
-
-                            {{-- 2. ตัวเลือกที่สอง: ทุกปีการศึกษา / ทุกชั้นปี --}}
-                            <li>
-                                <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center justify-content-between {{ ($selectedYear ?? '') === 'all' ? 'active bg-primary-subtle text-primary fw-bold' : '' }}" href="javascript:void(0)" onclick="changeYearFilter('all')">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="fas fa-layer-group text-primary"></i>
-                                        <span>ทุกปีการศึกษา (ทุกชั้นปี)</span>
-                                    </div>
-                                    <span class="badge bg-light text-secondary border rounded-pill">{{ $allProjectsCount ?? 0 }}</span>
-                                </a>
-                            </li>
-
-                            {{-- 3. ตัวเลือกปีอื่นๆ ย้อนหลัง (ถ้ามี) --}}
+                            <option value="all" {{ ($selectedYear ?? '') === 'all' ? 'selected' : '' }}>
+                                ทุกปีการศึกษา (ทุกชั้นปี) ({{ $allProjectsCount ?? 0 }} กลุ่ม)
+                            </option>
                             @if(!empty($otherYears))
-                                <li><hr class="dropdown-divider my-1.5 opacity-50"></li>
-                                <li class="dropdown-header text-muted small fw-semibold px-3 py-1" style="font-size: 11px;">
-                                    ปีการศึกษาย้อนหลัง
-                                </li>
                                 @foreach($otherYears as $oy)
-                                    <li>
-                                        <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center justify-content-between {{ ($selectedYear ?? '') == $oy ? 'active bg-primary-subtle text-primary fw-bold' : '' }}" href="javascript:void(0)" onclick="changeYearFilter('{{ $oy }}')">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <i class="fas fa-calendar-alt text-muted"></i>
-                                                <span>ปีการศึกษา {{ $oy }}</span>
-                                            </div>
-                                            <span class="badge bg-light text-secondary border rounded-pill">{{ $yearCounts[(string)$oy] ?? 0 }}</span>
-                                        </a>
-                                    </li>
+                                    <option value="{{ $oy }}" {{ (string)($selectedYear ?? '') === (string)$oy ? 'selected' : '' }}>
+                                        ปี พ.ศ. {{ $oy }} ({{ $yearCounts[(string)$oy] ?? 0 }} กลุ่ม)
+                                    </option>
                                 @endforeach
                             @endif
-                        </ul>
+                        </select>
                     </div>
 
-                    {{-- 2. กล่องค้นหา Universal SearchBox --}}
-                    <div class="position-relative" style="width: 250px; max-width: 100%;">
-                        <i class="fas fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 14px; font-size: 13px;"></i>
-                        <input type="text" id="inputArchiveSearch" class="form-control form-control-sm ps-5 pe-4 rounded-3 shadow-none bg-white"
-                               placeholder="ค้นหาโครงงาน / นักศึกษา..." style="height: 38px; font-size: 13px; border-color: #cbd5e1;">
-                        <button type="button" id="btnClearArchiveSearch" class="btn btn-link position-absolute top-50 translate-middle-y end-0 text-muted p-0 pe-3 d-none"
-                                style="border: none; text-decoration: none;" title="ล้างคำค้นหา" onclick="clearArchiveSearch()">
-                            <i class="fas fa-times-circle"></i>
-                        </button>
-                    </div>
+                    {{--
+                    |--------------------------------------------------------------------------
+                    | [บล็อก: กล่องค้นหาและสลับไฮไลต์คำค้นหาแบบรวมชิ้นเดียว (Unified Search & Highlight Bar)]
+                    |--------------------------------------------------------------------------
+                    | • ทำงานก่อน: Dropdown ปีการศึกษาโหลดเสร็จ
+                    | • ทำงาน: รับคำค้นหา แสดงปุ่มล้าง (x) เมื่อพิมพ์ และมีสวิตช์ไฮไลต์ฝังในกรอบเดียวกัน
+                    | • ทำงานต่อ: ส่งค่าให้ searchbox.js กรองการ์ดโครงงานและไฮไลต์คำค้นหา Real-Time
+                    --}}
+                    <div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm"
+                         style="height: 38px; border-color: #cbd5e1 !important; width: 255px; max-width: 100%; transition: border-color 0.2s, box-shadow 0.2s;">
+                        {{-- ฝั่งซ้าย: ไอคอนค้นหา + ช่องพิมพ์คำค้นหา + ปุ่มล้างคำ (x) --}}
+                        <div class="position-relative flex-grow-1 h-100 d-flex align-items-center">
+                            <i class="fas fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 10px; font-size: 12.5px;"></i>
+                            <input type="text" id="inputArchiveSearch" class="form-control form-control-sm border-0 shadow-none bg-transparent ps-4 pe-3 h-100"
+                                   placeholder="ค้นหาโครงงาน / นักศึกษา..." style="font-size: 12.5px; padding-left: 28px !important;">
+                            <button type="button" id="btnClearArchiveSearch" class="btn btn-link position-absolute top-50 translate-middle-y end-0 text-muted p-0 pe-1.5 d-none"
+                                    style="border: none; text-decoration: none; z-index: 4;" title="ล้างคำค้นหา" onclick="var el=document.getElementById('inputArchiveSearch');if(el){el.value='';el.dispatchEvent(new Event('input'));}">
+                                <i class="fas fa-times-circle"></i>
+                            </button>
+                        </div>
 
-                    {{-- 3. Checkbox สลับเปิด/ปิดไฮไลต์คำค้นหา --}}
-                    <label for="checkHighlightArchiveSearch" class="d-flex align-items-center gap-2 user-select-none bg-white border px-3 rounded-3 shadow-sm mb-0 text-nowrap"
-                           style="border-color: #cbd5e1 !important; height: 38px; cursor: pointer;" title="เปิด/ปิดไฮไลต์คำที่ค้นหาในการ์ดโครงงาน">
-                        <span class="small text-secondary fw-medium" style="font-size: 12.5px;">ไฮไลต์คำค้นหา</span>
-                        <input class="form-check-input mt-0" type="checkbox" id="checkHighlightArchiveSearch" style="cursor: pointer; width: 1.15em; height: 1.15em;">
-                    </label>
+                        {{-- เส้นคั่นแนวตั้งระหว่างช่องค้นหากับตัวเลือกไฮไลต์ --}}
+                        <div style="width: 1px; height: 18px; background-color: #cbd5e1; flex-shrink: 0;"></div>
+
+                        {{-- ฝั่งขวา: ป้ายและเช็กบ็อกซ์เปิด/ปิดไฮไลต์คำค้นหา พร้อมระยะห่างที่พอดี สบายตา --}}
+                        <label for="checkHighlightArchiveSearch" class="d-flex align-items-center user-select-none mb-0 bg-light bg-opacity-50 text-nowrap h-100"
+                               style="cursor: pointer; padding-left: 8px; padding-right: 8px; gap: 6px; border-top-right-radius: 0.5rem; border-bottom-right-radius: 0.5rem;" title="เปิด/ปิดไฮไลต์คำที่ค้นหาในการ์ดโครงงาน">
+                            <span class="text-secondary fw-medium" style="font-size: 11.5px;">ไฮไลต์</span>
+                            <input class="form-check-input mt-0" type="checkbox" id="checkHighlightArchiveSearch" style="cursor: pointer; width: 1.05em; height: 1.05em;">
+                        </label>
+                    </div>
                 </div>
             </div>
 
@@ -521,23 +501,7 @@
         flex-shrink: 0;
     }
 
-    /* สไตล์ Custom Smooth Dropdown */
-    .custom-smooth-dropdown .dropdown-toggle::after {
-        margin-left: 0.35rem;
-        vertical-align: 0.15em;
-        transition: transform 0.2s ease;
-    }
-    .custom-smooth-dropdown.show .dropdown-toggle::after {
-        transform: rotate(180deg);
-    }
-    .custom-smooth-dropdown .dropdown-item {
-        font-size: 13px;
-        transition: all 0.15s ease;
-    }
-    .custom-smooth-dropdown .dropdown-item:hover {
-        background-color: #f1f5f9;
-        transform: translateX(2px);
-    }
+
 
     /* แอนิเมชันเปิดเมนูแบบนุ่มนวล (Smooth Fade-in & Scale) */
     .smooth-menu {
@@ -619,9 +583,6 @@
             height: 42px;
             font-size: 18px;
         }
-        .custom-smooth-dropdown .dropdown-toggle {
-            width: 100%;
-            justify-content: space-between;
-        }
+
     }
 </style>

@@ -1074,14 +1074,14 @@
 
             {{-- ส่วนท้าย Modal --}}
             <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-between align-items-center">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
                     ปิดหน้าต่าง
                 </button>
 
                 @if(!empty($canApprove))
                     <button type="button" 
-                            id="btnConfirmApproveStage"
-                            class="btn btn-sm btn-success rounded-pill px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
+                            id="btnConfirmApproveStage" 
+                            class="btn btn-sm btn-success rounded-3 px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
                             style="font-size: 13px;"
                             onclick="executeApproveStage()"
                             title="คลิกเพื่อยืนยันอนุมัติขั้นตอน">
@@ -1090,7 +1090,7 @@
                     </button>
                 @elseif(!empty($canRevoke))
                     <button type="button" 
-                            class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                            class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                             data-bs-dismiss="modal"
                             data-bs-toggle="modal"
                             data-bs-target="#modalConfirmRevokeApproval"
@@ -1172,12 +1172,12 @@
 
                     {{-- Modal Footer --}}
                     <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center">
-                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-4" data-bs-dismiss="modal">
                             ไม่ยกเลิก (ปิดหน้าต่าง)
                         </button>
                         <button type="button" 
                                 id="btnConfirmRevokeStage" 
-                                class="btn btn-sm btn-danger rounded-pill px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm d-inline-flex align-items-center gap-1.5"
                                 onclick="executeRevokeStage()">
                             <i class="fas fa-undo-alt"></i>
                             <span>ยืนยันยกเลิกการอนุมัติ</span>

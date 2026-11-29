@@ -346,7 +346,11 @@ class Collaboracontroller extends Controller
             $docInfo['teacher_approvals'] = '[]';
         }
 
-        $isFullySubmitted = in_array($docInfo['status'] ?? '', ['submitted', 'forwarded_to_officer', 'approved']);
+        // • ทำงานก่อน: ทราบสถานะของเอกสาร ($docInfo['status']) และขั้นตอนโครงงาน ($projectStatus)
+        // • ทำงาน: ล็อคเอกสารเป็นโหมดดูอย่างเดียว หากส่งตรวจแล้ว หรือผ่านการสอบ 100%/เผยแพร่แล้ว (success_approved / publish)
+        // • ถัดไป: ส่งสถานะ $isFullySubmitted ไปสร้าง Action URL สำหรับ Collabora
+        $isFullySubmitted = in_array($docInfo['status'] ?? '', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved', 'publish'])
+            || in_array($projectStatus, ['publish', 'success', 'completed']);
         $canRecall = false;
         $actionUrl = $this->getCollaboraActionUrl($collaboraUrl, $wopiSrc, $accessToken, $isFullySubmitted);
 
@@ -514,7 +518,10 @@ class Collaboracontroller extends Controller
         //   หากเป็นอาจารย์/เจ้าหน้าที่/แอดมิน ($isTeacher = true) สามารถเข้าตรวจและแก้ไขเนื้อหาได้ตามปกติ
         // • ถัดไป: ส่ง WOPI CheckFileInfo JSON ควบคุมการทำงานของ Collabora Online
         $isSnapshot = !empty($docInfo['is_snapshot_version']) || str_contains($fullPath, 'versions');
-        $isStudentLocked = !$isTeacher && in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved']);
+        $isStudentLocked = !$isTeacher && (
+            in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved', 'publish'])
+            || in_array($projectStatus ?? '', ['publish', 'success', 'completed'])
+        );
         $isReadOnly = $isSnapshot || $isStudentLocked;
 
         $responsePayload = [
@@ -829,20 +836,29 @@ class Collaboracontroller extends Controller
             if (str_starts_with($studentId, 'std_')) {
                 $studentId = substr($studentId, 4);
             }
+            // [บล็อก: ค้นหาข้อมูลรูปภาพนักศึกษา รองรับ PostgreSQL Type Safety]
+            // • ก่อนหน้า: ได้รับรหัส $studentId (รหัส 10 หลัก เช่น 6604101356)
+            // • การทำงาน: ค้นหาด้วย student_id โดยตรง ป้องกัน Error ใน PostgreSQL ที่ห้ามเทียบตัวเลขเกิน 32-bit (2.1 พันล้าน) กับคอลัมน์ id
+            // • ถัดไป: นำ Path รูปภาพไปโหลดไฟล์จริงส่งให้ Collabora
             $student = DB::table('student')
                 ->where('student_id', $studentId)
-                ->orWhere('id', $studentId)
                 ->first();
+
+            if (!$student && is_numeric($studentId) && (int)$studentId < 2147483647 && strlen($studentId) < 10) {
+                $student = DB::table('student')->where('id', (int)$studentId)->first();
+            }
 
             if ($student) {
                 $pic = $student->profile_picture;
                 $name = $student->name ?? 'นักศึกษา';
             } else {
                 // เผื่อส่ง id ตัวเลขของอาจารย์/เจ้าหน้าที่/แอดมิน เข้ามาตรงๆ โดยไม่มี prefix
-                $admin = DB::table('admins')->where('id', $id)->first();
-                if ($admin) {
-                    $pic = $admin->profile_picture;
-                    $name = $admin->name ?? ($admin->role === 'admin' ? 'ผู้ดูแลระบบ' : ($admin->role === 'officer' ? 'เจ้าหน้าที่' : 'อาจารย์'));
+                if (is_numeric($id) && (int)$id < 2147483647 && strlen((string)$id) < 10) {
+                    $admin = DB::table('admins')->where('id', (int)$id)->first();
+                    if ($admin) {
+                        $pic = $admin->profile_picture;
+                        $name = $admin->name ?? ($admin->role === 'admin' ? 'ผู้ดูแลระบบ' : ($admin->role === 'officer' ? 'เจ้าหน้าที่' : 'อาจารย์'));
+                    }
                 }
             }
         }

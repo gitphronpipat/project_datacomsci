@@ -309,6 +309,54 @@
             color: #ffffff !important;
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | [บล็อกสไตล์: ปุ่มสวมรอย/เข้าสู่ระบบสีฟ้าเฉพาะในตาราง]
+        |--------------------------------------------------------------------------
+        | • ทำงาน: สไตล์แบบ Minimalist พื้นหลังขาว ขอบฟ้า ไอคอนฟ้า ขนาด 32x32px
+        |         ให้มีสไตล์เข้าชุดกับปุ่มแก้ไขสีส้ม (.btn-warning) และปุ่มลบสีแดง (.btn-danger)
+        | • Hover: เมื่อชี้เมาส์ จะเปลี่ยนเป็นพื้นฟ้า ไอคอนขาว สวยงามกลมกลืนกัน
+        */
+        .table .btn-tranfrom,
+        .table .btn-transform,
+        .table .btn-info {
+            background-color: #ffffff !important;        /* พื้นหลังสีขาว */
+            width: 32px !important;                      /* กำหนดขนาดปุ่มเท่ากับปุ่มส้ม/แดง */
+            height: 32px !important;
+            padding: 0 !important;
+            border-radius: 6px !important;               /* ขอบมน 6px */
+            border: 1.5px solid #0284c7 !important;      /* เส้นขอบสีฟ้าเข้ม Sky Blue */
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+            transition: all 0.2s ease !important;
+        }
+
+        /* สีของไอคอนด้านในเป็นสีฟ้าเฉพาะในตาราง */
+        .table .btn-tranfrom i,
+        .table .btn-transform i,
+        .table .btn-info i {
+            color: #0284c7 !important;
+            font-size: 13.5px !important;
+            margin: 0 !important;
+            transition: color 0.2s ease !important;
+        }
+
+        /* เมื่อเอาเมาส์ชี้ (Hover) จะเปลี่ยนเป็นพื้นฟ้า ไอคอนขาว */
+        .table .btn-tranfrom:hover,
+        .table .btn-transform:hover,
+        .table .btn-info:hover {
+            background-color: #0284c7 !important;
+            border-color: #0284c7 !important;
+        }
+
+        .table .btn-tranfrom:hover i,
+        .table .btn-transform:hover i,
+        .table .btn-info:hover i {
+            color: #ffffff !important;
+        }
+
 
         /* .btn-danger {
            
@@ -645,7 +693,7 @@
             border: 1px solid #e4e4e7;
             border-radius: 10px;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
-            z-index: 1050;
+            z-index: 1060;
             overflow: hidden;
             padding: 4px;
 
@@ -655,6 +703,11 @@
             transform: translateY(-8px) scale(0.98);
             transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
             pointer-events: none;
+        }
+
+        /* รองรับการแสดงผลแผงตัวเลือกภายใน Modal ไม่ให้ถูกบดบัง */
+        .modal .custom-select-menu {
+            z-index: 100060 !important;
         }
 
         /* สถานะเปิด: สไลด์ลงมาพร้อมปรากฏอย่างนุ่มนวล สมูท 100% */
@@ -686,6 +739,124 @@
             background-color: #ececed;
             color: #09090b;
             font-weight: 600;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | มาตรฐานชุดตัวกรอง Dropdown พร้อมไอคอนนำหน้า (.filter-input-group)
+        |--------------------------------------------------------------------------
+        | • สไตล์: กรอบมน 8px พื้นหลังขาว เส้นขอบเทาสุภาพ ไอคอนซ้ายและดรอปดาวน์เชื่อมต่อกันเนียนตา
+        | • รองรับ: Desktop, iPad, มือถือ ทุกขนาดหน้าจอ
+        */
+        .filter-input-group {
+            width: auto;
+            min-width: max-content;
+            display: inline-flex !important;
+            align-items: stretch !important;
+            vertical-align: middle;
+            border-radius: 8px !important;
+            transition: all 0.2s ease;
+        }
+        /* รองรับกรณีใช้งานแบบเต็มความกว้าง เช่น ภายใน Modal หรือ Form */
+        .filter-input-group.w-100 {
+            display: flex !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        .filter-input-group.w-100 .custom-select-wrapper {
+            flex: 1 1 auto !important;
+            width: 100% !important;
+        }
+        .filter-input-group.w-100 .custom-select-trigger {
+            width: 100% !important;
+        }
+        .filter-input-group.w-100 .custom-select-menu {
+            width: 100% !important;
+            min-width: 100% !important;
+        }
+        .filter-input-group .input-group-text {
+            border: 1px solid #cbd5e1 !important;
+            border-right: none !important;
+            border-radius: 8px 0 0 8px !important;
+            font-size: 13px !important;
+            background-color: #f8fafc !important;
+            padding: 0 11px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex: 0 0 auto !important;
+        }
+        .filter-input-group .custom-select-wrapper {
+            width: auto !important;
+            flex: 0 0 auto !important;
+        }
+        .filter-input-group .custom-select-trigger {
+            height: 38px !important;
+            width: auto !important;
+            min-width: max-content !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            border: 1px solid #cbd5e1 !important;
+            border-left: none !important;
+            border-radius: 0 8px 8px 0 !important;
+            color: #334155 !important;
+            padding: 0 12px 0 8px !important;
+            gap: 8px !important;
+            background-color: #ffffff !important;
+        }
+        .filter-input-group:hover .input-group-text,
+        .filter-input-group:hover .custom-select-trigger {
+            border-color: #94a3b8 !important;
+        }
+        .filter-input-group:focus-within,
+        .filter-input-group:has(.custom-select-wrapper.open) {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
+        }
+        .filter-input-group:focus-within .input-group-text,
+        .filter-input-group:has(.custom-select-wrapper.open) .input-group-text,
+        .filter-input-group:focus-within .custom-select-trigger,
+        .filter-input-group:has(.custom-select-wrapper.open) .custom-select-trigger {
+            border-color: #3b82f6 !important;
+        }
+        .filter-input-group:focus-within .input-group-text,
+        .filter-input-group:has(.custom-select-wrapper.open) .input-group-text {
+            background-color: #eff6ff !important;
+        }
+        .filter-input-group .custom-select-trigger,
+        .filter-input-group .custom-select-wrapper.open .custom-select-trigger,
+        .filter-input-group .custom-select-trigger:focus {
+            box-shadow: none !important;
+            outline: none !important;
+        }
+        .filter-input-group .custom-select-trigger .current-text {
+            overflow: visible !important;
+            text-overflow: clip !important;
+            white-space: nowrap !important;
+        }
+        .filter-input-group .custom-select-arrow {
+            flex-shrink: 0 !important;
+        }
+        .filter-input-group .custom-select-menu {
+            z-index: 1060 !important;
+            min-width: 100% !important;
+            width: max-content !important;
+        }
+        @media (max-width: 767.98px) {
+            .filter-input-group {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+            .filter-input-group .custom-select-wrapper {
+                width: 100% !important;
+                flex: 1 1 auto !important;
+            }
+            .filter-input-group .custom-select-trigger {
+                width: 100% !important;
+            }
+            .filter-input-group .custom-select-menu {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
         }
 
         /* เส้นแบ่งแนวตั้งสำหรับจอเดสก์ท็อป (Desktop vertical divider) */

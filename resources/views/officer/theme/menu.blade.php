@@ -495,7 +495,7 @@
             'children' => [],
         ],
         [
-            'label' => 'ตรวจเอกสาร (Word)',
+            'label' => 'ตรวจเอกสาร',
             'icon' => '<i class="fas fa-file-word"></i>',
             'url' => url('/officer/document'),
             'key' => 'document',

@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
-class Studentcontroller extends Controller
+class Studentandprojectcontroller extends Controller
 {
     /**
-     * หน้ารายการนักศึกษา (ตาราง)
+     * หน้ารายการนักศึกษาและกลุ่มโครงงาน (ตาราง)
      */
     public function index()
     {
@@ -63,6 +63,11 @@ class Studentcontroller extends Controller
                 ->orderBy('projects.id', 'desc')
                 ->get();
 
+            // ดึงข้อมูลเอกสารทั้งหมดในระบบเพื่อตรวจสอบการมีอยู่ของเอกสาร (หลีกเลี่ยง N+1 Query)
+            $documentsMap = Schema::hasTable('documents')
+                ? DB::table('documents')->get()->keyBy('project_id')
+                : collect([]);
+
             // ดึงรายชื่อนักศึกษาที่เป็นสมาชิกของแต่ละโครงงาน
             foreach ($projectGroups as $p) {
                 if (Schema::hasTable('student')) {
@@ -87,6 +92,41 @@ class Studentcontroller extends Controller
                 } else {
                     $p->special_advisors = [];
                 }
+
+                /*
+                |--------------------------------------------------------------------------
+                | ตรวจสอบว่าโครงงานนี้มีเอกสารเล่มโครงงานที่สร้างไว้แล้วหรือไม่
+                |--------------------------------------------------------------------------
+                | • เงื่อนไข: ต้องมีบันทึกในตาราง documents และต้องมีไฟล์ .docx อยู่จริงในโฟลเดอร์กลุ่ม
+                | • ผลลัพธ์: กำหนดค่า $p->has_document เป็น boolean สำหรับควบคุมการแสดงปุ่มในตาราง
+                */
+                $docRecord = $documentsMap->get($p->id);
+                $p->has_document = false;
+                $p->document_id = $docRecord ? $docRecord->id : null;
+                $p->document_status = $docRecord ? ($docRecord->status ?? 'draft') : null;
+
+                if ($docRecord) {
+                    $type = ($p->type === 'coop') ? 'coop' : 'project';
+                    $rawYear = (int)($p->project_year ?? 0);
+                    $year = ($rawYear >= 2500) ? (string)$rawYear : (string)(date('Y') + 543);
+
+                    $last3Digits = [];
+                    foreach ($p->members as $m) {
+                        $sid = trim(is_object($m) ? $m->student_id : ($m['student_id'] ?? ''));
+                        if (!empty($sid)) {
+                            $last3Digits[] = strlen($sid) >= 3 ? substr($sid, -3) : $sid;
+                        }
+                    }
+                    $groupFolder = !empty($last3Digits) ? implode('_', $last3Digits) : 'group_' . $p->id;
+                    $targetDir = public_path("document/student/{$type}/{$year}/{$groupFolder}");
+
+                    if (is_dir($targetDir)) {
+                        $docxFiles = glob($targetDir . '/*.docx');
+                        $p->has_document = !empty($docxFiles);
+                    } else {
+                        $p->has_document = false;
+                    }
+                }
             }
         } else {
             $projectGroups = collect([]);
@@ -96,14 +136,22 @@ class Studentcontroller extends Controller
             ? DB::table('admins')->where('status', '1')->orderBy('name', 'asc')->get()
             : collect([]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อกหลัก: ส่งข้อมูลไปยังมุมมองหน้าหลักโครงงานและนักศึกษา (admin/page_studentandproject)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ประมวลผลสถิติและโครงงานเรียบร้อยแล้ว
+        | • ทำงาน: กำหนด View ให้ตรงกับไฟล์ page_studentandproject.blade.php
+        | • ทำงานต่อ: เรนเดอร์หน้าจอผ่าน layout admin/index
+        */
         $data = [
-            'content'       => 'admin/page_student',
+            'content'       => 'admin/page_studentandproject',
             'active_menu'   => 'page_student',
             'students'      => $students,
             'projectGroups' => $projectGroups,
             'teachers'      => $teachers,
         ];
-        Log::info('Studentcontroller index method called');
+        Log::info('Studentandprojectcontroller index method called');
 
         return view('admin/index', $data);
     }
@@ -165,15 +213,23 @@ class Studentcontroller extends Controller
             $existingYears = [$currentYear, $currentYear - 1, $currentYear - 2, $currentYear - 3];
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อกหลัก: ส่งข้อมูลไปยังหน้าเพิ่มนักศึกษาและโครงงาน (admin/page_studentandproject_add)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ดึงข้อมูลอาจารย์และปีการศึกษา
+        | • ทำงาน: กำหนด View ให้ตรงกับไฟล์ page_studentandproject_add.blade.php
+        | • ทำงานต่อ: เรนเดอร์หน้าจอผ่าน layout admin/index
+        */
         $data = [
-            'content'          => 'admin/page_student_add',
+            'content'          => 'admin/page_studentandproject_add',
             'active_menu'      => 'page_student',
             'teachers'         => $teachers,
             'currentYear'      => $currentYear,
             'existingYears'    => array_values($existingYears),
             'existingProjects' => $existingProjects,
         ];
-        Log::info('Studentcontroller create method called');
+        Log::info('Studentandprojectcontroller create method called');
 
         return view('admin/index', $data);
     }
@@ -184,6 +240,7 @@ class Studentcontroller extends Controller
     public function store(Request $request)
     {
         // หากผู้ใช้ไม่ได้กรอก Password ให้ดึงจากรหัสนักศึกษาให้อัตโนมัติ
+        $isDefaultPassword = empty($request->password) || $request->password === $request->student_id;
         if (empty($request->password) && !empty($request->student_id)) {
             $request->merge(['password' => $request->student_id]);
         }
@@ -193,7 +250,8 @@ class Studentcontroller extends Controller
             'student_id.max'                => 'รหัสนักศึกษาต้องมีความยาวไม่เกิน 15 ตัวอักษร',
             'student_id.unique'             => 'รหัสนักศึกษา "' . $request->student_id . '" มีอยู่ในระบบแล้ว',
             'password.required'             => 'กรุณากรอกรหัสผ่าน',
-            'password.min'                  => 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
+            'password.min'                  => 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
+            'password.regex'                => 'รหัสผ่านต้องมีตัวเลข (0-9) และอักขระพิเศษอย่างน้อยอย่างละ 1 ตัว (เช่น @, #, $, !, _)',
             'name.required'                 => 'กรุณากรอกชื่อ-นามสกุล',
             'name.max'                      => 'ชื่อ-นามสกุล ต้องมีความยาวไม่เกิน 255 ตัวอักษร',
             'nickname.max'                  => 'ชื่อเล่น ต้องมีความยาวไม่เกิน 30 ตัวอักษร',
@@ -208,9 +266,12 @@ class Studentcontroller extends Controller
             'new_project_year.required'     => 'กรุณาเลือกปีที่ทำโครงงาน',
         ];
 
+        // หากเป็นรหัสผ่านที่แอดมินกำหนดเองใหม่ (ไม่ใช่รหัสนักศึกษาเริ่มต้น) ต้องมีความปลอดภัยตามเงื่อนไข
+        $passwordRule = $isDefaultPassword ? 'nullable|string' : ['required', 'string', 'min:8', 'regex:/[0-9]/', 'regex:/[\W_]/'];
+
         $rules = [
             'student_id'      => 'required|string|max:15|unique:student,student_id',
-            'password'        => 'nullable|string|min:6',
+            'password'        => $passwordRule,
             'name'            => 'required|string|max:255',
             'nickname'        => 'nullable|string|max:30',
             'email'           => 'nullable|email|max:100|unique:student,email',

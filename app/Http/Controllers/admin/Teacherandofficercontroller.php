@@ -25,7 +25,7 @@ class Teacherandofficercontroller extends Controller
         | • ทำงาน: ดึงข้อมูลบุคลากรทุก role (admin, teacher, officer)
         | • ทำงานต่อ: ส่งรายการ $admins ไปแสดงผลในมุมมองตาราง admin/page_teacherandofficer
         */
-        $admins = Teacherandofficermodel::select('id', 'name', 'username', 'email', 'phone', 'role', 'status', 'profile_picture')
+        $admins = Teacherandofficermodel::select('id', 'name', 'username', 'email', 'phone', 'role', 'officer_duty', 'status', 'profile_picture')
             ->orderBy('id', 'desc')
             ->get();    
 
@@ -64,7 +64,8 @@ class Teacherandofficercontroller extends Controller
             'username.max'      => 'ชื่อผู้ใช้งาน (Username) ต้องมีความยาวไม่เกิน 50 ตัวอักษร',
             'username.unique'   => 'ชื่อผู้ใช้งาน (Username) "' . $request->username . '" มีอยู่ในระบบแล้ว กรุณาใช้ชื่ออื่น',
             'password.required' => 'กรุณากรอกรหัสผ่าน',
-            'password.min'      => 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
+            'password.min'      => 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
+            'password.regex'    => 'รหัสผ่านต้องมีตัวเลข (0-9) และอักขระพิเศษอย่างน้อยอย่างละ 1 ตัว (เช่น @, #, $, !, _)',
             'name.required'     => 'กรุณากรอกชื่อ-นามสกุล',
             'name.max'          => 'ชื่อ-นามสกุล ต้องมีความยาวไม่เกิน 50 ตัวอักษร',
             'name.unique'       => 'ชื่อ-นามสกุล "' . $request->name . '" มีอยู่ในระบบแล้ว กรุณาตรวจสอบอีกครั้ง',
@@ -82,9 +83,10 @@ class Teacherandofficercontroller extends Controller
         // ตรวจสอบความถูกต้องของข้อมูล (Username, ชื่อ-นามสกุล, อีเมล, เบอร์โทร ห้ามซ้ำ)
         $validator = Validator::make($request->all(), [
             'username'        => 'required|string|max:50|unique:admins,username', // ห้ามซ้ำ
-            'password'        => 'required|string|min:6',
+            'password'        => ['required', 'string', 'min:8', 'regex:/[0-9]/', 'regex:/[\W_]/'],
             'name'            => 'required|string|max:50|unique:admins,name', // ห้ามซ้ำ
             'role'            => 'required|in:admin,teacher,officer',
+            'officer_duty'    => 'nullable|in:project,coop,none',
             'email'           => 'nullable|email|max:50|unique:admins,email', // ห้ามซ้ำ
             'phone'           => 'nullable|string|max:20|unique:admins,phone', // ห้ามซ้ำ
             'profile_picture' => 'nullable|image|max:10240',
@@ -123,11 +125,13 @@ class Teacherandofficercontroller extends Controller
 
 
         // 1. บันทึกข้อมูลเบื้องต้นลงฐานข้อมูลก่อนเพื่อเอา ID มาตั้งชื่อไฟล์รูปภาพ
+        $officerDuty = ($request->role === 'officer') ? ($request->input('officer_duty') ?: 'none') : null;
         $admin = Teacherandofficermodel::create([
             'username'        => $request->username,
             'password'        => Hash::make($request->password),
             'real_pass'       => $request->password,
             'role'            => $request->role,
+            'officer_duty'    => $officerDuty,
             'status'          => '1', // 1 = เปิดใช้งานปกติ (ค่าเริ่มต้น)
             'name'            => $request->name,
             'email'           => $request->email,
@@ -219,7 +223,8 @@ class Teacherandofficercontroller extends Controller
             'username.required' => 'กรุณากรอกชื่อผู้ใช้งาน (Username)',
             'username.max'      => 'ชื่อผู้ใช้งาน (Username) ต้องมีความยาวไม่เกิน 50 ตัวอักษร',
             'username.unique'   => 'ชื่อผู้ใช้งาน (Username) "' . $request->username . '" มีอยู่ในระบบแล้ว กรุณาใช้ชื่ออื่น',
-            'password.min'      => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
+            'password.min'      => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
+            'password.regex'    => 'รหัสผ่านใหม่ต้องมีตัวเลข (0-9) และอักขระพิเศษอย่างน้อยอย่างละ 1 ตัว (เช่น @, #, $, !, _)',
             'name.required'     => 'กรุณากรอกชื่อ-นามสกุล',
             'name.max'          => 'ชื่อ-นามสกุล ต้องมีความยาวไม่เกิน 50 ตัวอักษร',
             'name.unique'       => 'ชื่อ-นามสกุล "' . $request->name . '" มีอยู่ในระบบแล้ว กรุณาตรวจสอบอีกครั้ง',
@@ -237,9 +242,10 @@ class Teacherandofficercontroller extends Controller
         // ตรวจสอบความถูกต้องของข้อมูล (Username, ชื่อ-นามสกุล, Email, และ เบอร์โทรศัพท์ ไม่ซ้ำกับคนอื่น ยกเว้นตัวเอง)
         $validator = Validator::make($request->all(), [
             'username'        => 'required|string|max:50|unique:admins,username,' . $id, // ห้ามซ้ำ ยกเว้นของตนเอง
-            'password'        => 'nullable|string|min:6',
+            'password'        => ['nullable', 'string', 'min:8', 'regex:/[0-9]/', 'regex:/[\W_]/'],
             'name'            => 'required|string|max:50|unique:admins,name,' . $id, // ห้ามซ้ำ ยกเว้นของตนเอง
             'role'            => 'required|in:admin,teacher,officer',
+            'officer_duty'    => 'nullable|in:project,coop,none',
             'email'           => 'nullable|email|max:50|unique:admins,email,' . $id, // ห้ามซ้ำ ยกเว้นของตนเอง
             'phone'           => 'nullable|string|max:20|unique:admins,phone,' . $id, // ห้ามซ้ำ ยกเว้นของตนเอง
             'profile_picture' => 'nullable|image|max:10240',
@@ -277,12 +283,14 @@ class Teacherandofficercontroller extends Controller
         }
 
 
+        $officerDuty = ($request->role === 'officer') ? ($request->input('officer_duty') ?: 'none') : null;
         $updateData = [
-            'username' => $request->username,
-            'name'     => $request->name,
-            'role'     => $request->role,
-            'email'    => $request->email,
-            'phone'    => $request->phone,
+            'username'     => $request->username,
+            'name'         => $request->name,
+            'role'         => $request->role,
+            'officer_duty' => $officerDuty,
+            'email'        => $request->email,
+            'phone'        => $request->phone,
         ];
 
         // ถ้าระบุรหัสผ่านใหม่ ให้เข้ารหัสและอัปเดต ถ้าไม่ระบุให้ใช้รหัสผ่านเดิม

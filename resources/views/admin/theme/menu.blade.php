@@ -501,7 +501,7 @@
                 ],
                 [
                     'icon' => '<i class="fas fa-user-graduate"></i>',
-                    'label' => 'ข้อมูลนักศึกษา',
+                    'label' => 'โครงงานและนักศึกษา',
                     'url' => url('/pc-csmju/admin/student'),
                     'key' => 'page_student',
                 ],
@@ -510,20 +510,20 @@
         ],
 
         [
-            'label' => 'จัดการ template word',
+            'label' => 'จัดการ template  ',
             'icon' => '<i class="fas fa-file-word"></i>',
             'url' => '',
             'key' => 'manage_template_word',
             'children' => [
                 [
                     'icon' => '<i class="fas fa-info-circle"></i>',
-                    'label' => 'รายละเอียด template word',
+                    'label' => 'รายละเอียด template',
                     'url' => url('/pc-csmju/admin/infoword'),
                     'key' => 'page_template_info',
                 ],
                 [
                     'icon' => '<i class="fas fa-edit"></i>',
-                    'label' => 'template word',
+                    'label' => 'template',
                     'url' => url('/pc-csmju/admin/document'),
                     'key' => 'page_template_editor',
                 ],
@@ -548,13 +548,6 @@
                     'key' => 'page_admin_collabora',
                 ],
             ],
-        ],
-        [
-            'label' => 'โครงงานทั้งหมดที่เสร็จสิ้น',
-            'icon' => '<i class="fas fa-archive"></i>',
-            'url' => url('/pc-csmju/admin/archive'),
-            'key' => 'page_admin_archive',
-            'children' => [],
         ],
         [
             'label' => 'บันทึกประวัติการใช้งาน',

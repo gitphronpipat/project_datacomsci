@@ -48,14 +48,11 @@ class Dashboardcontroller extends Controller
         //    และอาจารย์คนนี้มีบทบาทเป็น ประธานที่ปรึกษา หรือ กรรมการ 1-2 หรือ ที่ปรึกษาพิเศษ
         //    (โครงงานที่อนุมัติผ่านแล้ว 'success' จะถูกกรองออกไปเพื่อนำไปรวมในหน้าโครงงานที่เสร็จสิ้น)
         $projects = DB::table('projects')
-            ->where(function ($q) use ($teacherId, $specialProjectIds, $teacherName) {
+            ->where(function ($q) use ($teacherId, $specialProjectIds) {
                 $q->where('advisor_president_id', $teacherId)
                   ->orWhere('advisor_committee_1_id', $teacherId)
                   ->orWhere('advisor_committee_2_id', $teacherId)
                   ->orWhere('advisor_special', $teacherId);
-                if (!empty($teacherName)) {
-                    $q->orWhere('advisor_special', $teacherName);
-                }
                 if (!empty($specialProjectIds)) {
                     $q->orWhereIn('id', $specialProjectIds);
                 }

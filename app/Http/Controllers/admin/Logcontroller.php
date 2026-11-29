@@ -132,14 +132,46 @@ class Logcontroller extends Controller
             $query->whereDate('created_at', $date);
         }
 
-        // 3. ค้นหาคำสำคัญในทุกคอลัมน์ (Search)
+        // 3. ค้นหาคำสำคัญตามคอลัมน์ที่เลือก (Search & Column Filter)
+        $selectedColumns = $request->input('columns_filter', []);
+        if (is_string($selectedColumns)) {
+            $selectedColumns = explode(',', $selectedColumns);
+        }
+        $selectedColumns = array_filter(array_map('trim', (array)$selectedColumns));
+
         if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('user_name', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhere('ip_address', 'like', "%{$search}%")
-                  ->orWhere('action_type', 'like', "%{$search}%")
-                  ->orWhere('user_role', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search, $selectedColumns) {
+                // หากไม่มีการระบุคอลัมน์ ให้ค้นหาทุกคอลัมน์สำคัญ
+                if (empty($selectedColumns)) {
+                    $q->where('user_name', 'like', "%{$search}%")
+                      ->orWhere('description', 'like', "%{$search}%")
+                      ->orWhere('ip_address', 'like', "%{$search}%")
+                      ->orWhere('action_type', 'like', "%{$search}%")
+                      ->orWhere('user_role', 'like', "%{$search}%")
+                      ->orWhere('status', 'like', "%{$search}%");
+                } else {
+                    $first = true;
+                    foreach ($selectedColumns as $col) {
+                        if ($col === 'created_at') {
+                            $first ? $q->where('created_at', 'like', "%{$search}%") : $q->orWhere('created_at', 'like', "%{$search}%");
+                        } elseif ($col === 'user_name') {
+                            $first ? $q->where(function($sub) use ($search) {
+                                $sub->where('user_name', 'like', "%{$search}%")->orWhere('user_role', 'like', "%{$search}%");
+                            }) : $q->orWhere(function($sub) use ($search) {
+                                $sub->where('user_name', 'like', "%{$search}%")->orWhere('user_role', 'like', "%{$search}%");
+                            });
+                        } elseif ($col === 'action_type') {
+                            $first ? $q->where('action_type', 'like', "%{$search}%") : $q->orWhere('action_type', 'like', "%{$search}%");
+                        } elseif ($col === 'description') {
+                            $first ? $q->where('description', 'like', "%{$search}%") : $q->orWhere('description', 'like', "%{$search}%");
+                        } elseif ($col === 'ip_address') {
+                            $first ? $q->where('ip_address', 'like', "%{$search}%") : $q->orWhere('ip_address', 'like', "%{$search}%");
+                        } elseif ($col === 'status') {
+                            $first ? $q->where('status', 'like', "%{$search}%") : $q->orWhere('status', 'like', "%{$search}%");
+                        }
+                        $first = false;
+                    }
+                }
             });
         }
 

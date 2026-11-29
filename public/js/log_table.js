@@ -12,9 +12,10 @@ $(document).ready(function () {
     const $logTable = $('#tableSystemLogs');
     if ($logTable.length === 0) return;
 
-    // ตัวแปรเก็บหมวดหมู่และวันที่ปัจจุบัน
-    let currentCategory = $('#currentCategory').val() || 'all';
-    let currentDate     = $('#logDateFilter').val() || '';
+    // ตัวแปรเก็บหมวดหมู่ วันที่ และคอลัมน์ที่เลือกกรอง
+    let currentCategory     = $('#currentCategory').val() || 'all';
+    let currentDate         = $('#logDateFilter').val() || '';
+    let selectedColFilters  = []; // เก็บชื่อฟิลด์คอลัมน์ที่ต้องการค้นหา (ว่าง = ทุกคอลัมน์)
 
     // [บล็อก: แสดงข้อความและไอคอนหมุนโหลดภายใน <tbody> ของตารางโดยตรง ไม่ใช้กล่องลอย]
     // • ทำงานก่อน: มีการยิงคำขอ AJAX เพื่อดึงข้อมูล (ทั้งตอนเปิดหน้าจอครั้งแรก, ค้นหา, หรือเปลี่ยนหน้า)
@@ -50,9 +51,10 @@ $(document).ready(function () {
             url: $logTable.data('url'),
             type: 'GET',
             data: function (d) {
-                // ส่งพารามิเตอร์หมวดหมู่และวันที่แนบไปกับคำขอ AJAX ทุกครั้ง
-                d.category = currentCategory;
-                d.date     = currentDate;
+                // ส่งพารามิเตอร์หมวดหมู่ วันที่ และคอลัมน์ที่เลือกกรองแนบไปกับคำขอ AJAX ทุกครั้ง
+                d.category        = currentCategory;
+                d.date            = currentDate;
+                d.columns_filter  = selectedColFilters;
             }
         },
 
@@ -116,9 +118,123 @@ $(document).ready(function () {
         initComplete: function () {
             const api = this.api();
             const $wrapper = $(api.table().container());
-            const $filter = $wrapper.find('.dataTables_filter');
 
-            // เพิ่มปุ่ม 'คืนค่ารายการ' (Reset Filter) ข้างช่องค้นหา
+            // นำตัวกรองจาก #logTableFilters ย้ายเข้ามาไว้ใน Toolbar แถวเดียวกับการ์ดตาราง
+            if (window.setupSingleRowToolbar) {
+                window.setupSingleRowToolbar('tableSystemLogs', 'logTableFilters');
+            }
+
+            const $filter = $wrapper.find('.dataTables_filter');
+            const $tableNode = $(api.table().node());
+
+            // [บล็อก: ปุ่ม 'กรองคอลัมน์' และกล่องตัวกรองคอลัมน์สำหรับ Server-Side Log]
+            const logColumns = [
+                { field: 'created_at', title: 'วันและเวลา' },
+                { field: 'user_name', title: 'ผู้กระทำ' },
+                { field: 'action_type', title: 'กิจกรรม' },
+                { field: 'description', title: 'รายละเอียด' },
+                { field: 'ip_address', title: 'IP / อุปกรณ์' },
+                { field: 'status', title: 'สถานะ' }
+            ];
+
+            let $filterBox = null;
+            let $btnFilter = null;
+
+            if ($filter.find('.btn-toggle-col-filter').length === 0) {
+                $btnFilter = $(`
+                    <button type="button" class="btn btn-outline-secondary btn-sm btn-toggle-col-filter" title="คลิกเพื่อเปิดกล่องเลือกคอลัมน์ที่จะค้นหา">
+                        <i class="fas fa-filter me-1"></i> <span class="filter-btn-text">กรองคอลัมน์</span>
+                    </button>
+                `);
+
+                let itemsHtml = '';
+                logColumns.forEach(col => {
+                    itemsHtml += `
+                        <label class="col-check-item d-inline-flex align-items-center gap-2 mb-0">
+                            <input type="checkbox" class="form-check-input filter-col-item" value="${col.field}">
+                            <span class="small">${col.title}</span>
+                        </label>
+                    `;
+                });
+
+                $filterBox = $(`
+                    <div class="column-filter-box">
+                        <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom border-light-subtle">
+                            <span class="small fw-bold text-secondary">
+                                <i class="fas fa-sliders text-primary me-1"></i> ติ๊กเลือกคอลัมน์ที่ต้องการให้คำค้นหาทำงาน:
+                            </span>
+                            <label class="d-inline-flex align-items-center gap-1 mb-0 cursor-pointer small text-primary fw-semibold">
+                                <input type="checkbox" class="form-check-input filter-col-all" checked>
+                                <span>เลือกทุกคอลัมน์</span>
+                            </label>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 pt-1">
+                            ${itemsHtml}
+                        </div>
+                    </div>
+                `);
+
+                $filter.append($btnFilter);
+
+                const $tableParentRow = $tableNode.closest('.row');
+                if ($tableParentRow.length > 0) {
+                    $filterBox.insertBefore($tableParentRow);
+                } else {
+                    $filterBox.insertBefore($tableNode.parent());
+                }
+
+                const updateFilterState = () => {
+                    const isAll = $filterBox.find('.filter-col-all').is(':checked');
+                    selectedColFilters = [];
+                    if (!isAll) {
+                        $filterBox.find('.filter-col-item:checked').each(function () {
+                            selectedColFilters.push($(this).val());
+                        });
+                    }
+
+                    if (isAll || selectedColFilters.length === 0) {
+                        $btnFilter.removeClass('has-filter');
+                    } else {
+                        $btnFilter.addClass('has-filter');
+                    }
+                };
+
+                $btnFilter.on('click', function () {
+                    $(this).toggleClass('is-open');
+                    $filterBox.stop(true, true).slideToggle(200);
+                });
+
+                $filterBox.on('change', '.filter-col-all', function () {
+                    const isChecked = $(this).is(':checked');
+                    if (isChecked) {
+                        $filterBox.find('.filter-col-item').prop('checked', false);
+                        $filterBox.find('.col-check-item').removeClass('active');
+                    } else {
+                        if ($filterBox.find('.filter-col-item:checked').length === 0) {
+                            $(this).prop('checked', true);
+                        }
+                    }
+                    updateFilterState();
+                    logDataTable.ajax.reload();
+                });
+
+                $filterBox.on('change', '.filter-col-item', function () {
+                    const $item = $(this).closest('.col-check-item');
+                    $item.toggleClass('active', $(this).is(':checked'));
+
+                    const checkedCount = $filterBox.find('.filter-col-item:checked').length;
+                    if (checkedCount > 0) {
+                        $filterBox.find('.filter-col-all').prop('checked', false);
+                    } else {
+                        $filterBox.find('.filter-col-all').prop('checked', true);
+                    }
+
+                    updateFilterState();
+                    logDataTable.ajax.reload();
+                });
+            }
+
+            // [บล็อก: ปุ่ม 'คืนค่ารายการ' (Reset Filter) ข้างช่องค้นหา]
             if ($filter.find('.btn-reset-filter').length === 0) {
                 const $resetBtn = $(
                     '<button type="button" class="btn btn-outline-secondary btn-sm btn-reset-filter ms-2" title="ล้างการค้นหาและคืนค่าตารางเดิม">' +
@@ -133,22 +249,29 @@ $(document).ready(function () {
                     $filter.find('input').val('');
                     $('#logDateFilter').val('');
                     currentDate = '';
-                    $('.log-filter-btn').removeClass('active');
-                    $('.log-filter-btn[data-category="all"]').addClass('active');
                     currentCategory = 'all';
                     $('#currentCategory').val('all');
+                    $('#selectLogCategory').val('all');
+                    if (window.syncCustomSelect) {
+                        window.syncCustomSelect('#selectLogCategory');
+                    }
+                    if ($filterBox) {
+                        $filterBox.find('.filter-col-all').prop('checked', true);
+                        $filterBox.find('.filter-col-item').prop('checked', false);
+                        $filterBox.find('.col-check-item').removeClass('active');
+                        $btnFilter.removeClass('has-filter is-open');
+                        $filterBox.slideUp(200);
+                        selectedColFilters = [];
+                    }
                     api.search('').order([[1, 'desc']]).ajax.reload();
                 });
             }
         }
     });
 
-    // 1. จัดการคลิกปุ่มกรองหมวดหมู่ (Category Pills) แบบ Real-time ผ่าน AJAX
-    $(document).on('click', '.log-filter-btn', function (e) {
-        e.preventDefault();
-        $('.log-filter-btn').removeClass('active');
-        $(this).addClass('active');
-        currentCategory = $(this).data('category') || 'all';
+    // 1. จัดการเลือกหมวดหมู่จาก Dropdown แบบ Real-time ผ่าน AJAX
+    $(document).on('change', '#selectLogCategory', function (e) {
+        currentCategory = $(this).val() || 'all';
         $('#currentCategory').val(currentCategory);
         logDataTable.ajax.reload();
     });
@@ -156,14 +279,6 @@ $(document).ready(function () {
     // 2. จัดการเมื่อเลือกวันที่ใน Date Picker
     $(document).on('change', '#logDateFilter', function () {
         currentDate = $(this).val();
-        logDataTable.ajax.reload();
-    });
-
-    // 3. ปุ่มล้างตัวเลือกวันที่
-    $(document).on('click', '#btnClearDate', function (e) {
-        e.preventDefault();
-        $('#logDateFilter').val('');
-        currentDate = '';
         logDataTable.ajax.reload();
     });
 });

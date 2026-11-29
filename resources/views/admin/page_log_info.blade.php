@@ -138,7 +138,7 @@
             </p>
         </div>
         <div class="d-flex gap-2 align-items-center">
-            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalClearLogs">
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalClearLogs">
                 <i class="fas fa-trash-alt me-1"></i> ล้างประวัติเก่า
             </button>
         </div>
@@ -210,47 +210,37 @@
     </div>
 
     {{-- ========================================== --}}
-    {{-- ส่วนที่ 3: แถบตัวกรองหมวดหมู่และเลือกวันที่ --}}
+    {{-- ส่วนที่ 4: ตาราง Log แบบ Server-Side DataTables ในการ์ด --}}
     {{-- ========================================== --}}
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div class="log-container-card">
         <!-- ตัวแปรซ่อนเก็บสถานะหมวดหมู่ปัจจุบัน -->
         <input type="hidden" id="currentCategory" value="{{ $category ?? 'all' }}">
 
-        <!-- แถบกรองหมวดหมู่กิจกรรม (Category Pills Toolbar) -->
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <button type="button" class="log-filter-btn {{ ($category ?? 'all') === 'all' ? 'active' : '' }}" data-category="all">
-                <i class="fas fa-th-large"></i> ทั้งหมด
-            </button>
-            <button type="button" class="log-filter-btn {{ ($category ?? '') === 'login' ? 'active' : '' }}" data-category="login">
-                <i class="fas fa-key"></i> การเข้าสู่ระบบ
-            </button>
-            <button type="button" class="log-filter-btn {{ ($category ?? '') === 'document' ? 'active' : '' }}" data-category="document">
-                <i class="fas fa-file-alt"></i> เอกสารและโครงงาน
-            </button>
-            <button type="button" class="log-filter-btn {{ ($category ?? '') === 'mail' ? 'active' : '' }}" data-category="mail">
-                <i class="fas fa-paper-plane"></i> การส่งอีเมล
-            </button>
-            <button type="button" class="log-filter-btn {{ ($category ?? '') === 'security' ? 'active' : '' }}" data-category="security">
-                <i class="fas fa-user-shield"></i> ความปลอดภัย
-            </button>
-        </div>
-
-        <!-- ตัวเลือกวันที่จากปฏิทิน -->
-        <div class="d-flex align-items-center gap-2">
-            <div class="input-group input-group-sm" style="max-width: 175px;">
-                <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-calendar-alt"></i></span>
-                <input type="date" id="logDateFilter" class="form-control border-start-0" title="เลือกวันที่เพื่อดูประวัติของวันนั้น">
+        <!-- แผงเครื่องมือตัวกรองสำหรับ Toolbar หัวตาราง Single-Row (จะถูกดึงเข้า Toolbar DataTables ในการ์ดอัตโนมัติ) -->
+        <div id="logTableFilters" class="d-none">
+            <!-- 1. ดรอปดาวน์กรองหมวดหมู่กิจกรรม สไตล์มาตรฐานระบบ -->
+            <div class="filter-input-group">
+                <span class="input-group-text bg-light border-end-0 text-info" title="หมวดหมู่กิจกรรม">
+                    <i class="fas fa-th-large"></i>
+                </span>
+                <select id="selectLogCategory" class="custom-select-smooth" title="เลือกหมวดหมู่กิจกรรม">
+                    <option value="all" {{ ($category ?? 'all') === 'all' ? 'selected' : '' }}>ทุกหมวดหมู่กิจกรรม</option>
+                    <option value="login" {{ ($category ?? '') === 'login' ? 'selected' : '' }}>การเข้าสู่ระบบ</option>
+                    <option value="document" {{ ($category ?? '') === 'document' ? 'selected' : '' }}>เอกสารและโครงงาน</option>
+                    <option value="mail" {{ ($category ?? '') === 'mail' ? 'selected' : '' }}>การส่งอีเมล</option>
+                    <option value="security" {{ ($category ?? '') === 'security' ? 'selected' : '' }}>ความปลอดภัย</option>
+                </select>
             </div>
-            <button type="button" id="btnClearDate" class="btn btn-sm btn-outline-secondary" title="ล้างวันที่">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-    </div>
 
-    {{-- ========================================== --}}
-    {{-- ส่วนที่ 4: ตาราง Log แบบ Server-Side DataTables --}}
-    {{-- ========================================== --}}
-    <div class="log-container-card">
+            <!-- 2. ตัวเลือกวันที่จากปฏิทิน (สไตล์คลีน ไร้ปุ่มกากบาทแยก) -->
+            <div class="filter-input-group">
+                <span class="input-group-text bg-light border-end-0 text-primary" title="เลือกวันที่">
+                    <i class="fas fa-calendar-alt"></i>
+                </span>
+                <input type="date" id="logDateFilter" class="form-control" style="height: 38px; border-radius: 0 8px 8px 0; font-size: 13px; border-color: #dee2e6; width: 145px;" title="เลือกวันที่เพื่อดูประวัติของวันนั้น">
+            </div>
+        </div>
+
         <div class="table-responsive">
             <!-- 
                 กำหนด id="tableSystemLogs" และ data-url="{{ route('admin.logs.data') }}"
@@ -301,40 +291,50 @@
 
                     <!-- 1. เลือกว่าจะลบส่วนไหน (หมวดหมู่กิจกรรม) -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-dark d-flex align-items-center gap-1">
+                        <label class="form-label fw-semibold small text-dark d-flex align-items-center gap-1 mb-1">
                             <i class="fas fa-filter text-primary"></i> 1. เลือกส่วน/หมวดหมู่ที่ต้องการลบ:
                         </label>
-                        <select name="target_category" id="targetCategorySelect" class="form-select form-select-sm">
-                            <option value="all" selected>ทั้งหมดทุกหมวดหมู่ (ล้างทุกประเภทกิจกรรม)</option>
-                            <option value="login">เฉพาะประวัติการเข้าสู่ระบบ (Login / Logout / รหัสผิด)</option>
-                            <option value="document">เฉพาะประวัติเอกสารและโครงงาน (ส่งเล่ม / ตรวจอนุมัติ)</option>
-                            <option value="mail">เฉพาะประวัติการส่งอีเมลและการขอรีเซ็ตรหัสผ่าน</option>
-                            <option value="security">เฉพาะประวัติความปลอดภัยและการจัดการระบบ</option>
-                        </select>
+                        <div class="filter-input-group w-100">
+                            <span class="input-group-text bg-light border-end-0 text-primary" title="หมวดหมู่กิจกรรม">
+                                <i class="fas fa-filter"></i>
+                            </span>
+                            <select name="target_category" id="targetCategorySelect" class="custom-select-smooth w-100">
+                                <option value="all" selected>ทั้งหมดทุกหมวดหมู่ (ล้างทุกประเภทกิจกรรม)</option>
+                                <option value="login">เฉพาะประวัติการเข้าสู่ระบบ (Login / Logout / รหัสผิด)</option>
+                                <option value="document">เฉพาะประวัติเอกสารและโครงงาน (ส่งเล่ม / ตรวจอนุมัติ)</option>
+                                <option value="mail">เฉพาะประวัติการส่งอีเมลและการขอรีเซ็ตรหัสผ่าน</option>
+                                <option value="security">เฉพาะประวัติความปลอดภัยและการจัดการระบบ</option>
+                            </select>
+                        </div>
                     </div>
 
                     <!-- 2. เลือกว่าจะลบช่วงเวลาไหน (เดือนนี้, ปีนี้, เก่ากว่า X วัน, หรือระบุเอง) -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small text-dark d-flex align-items-center gap-1">
+                        <label class="form-label fw-semibold small text-dark d-flex align-items-center gap-1 mb-1">
                             <i class="fas fa-calendar-alt text-danger"></i> 2. เลือกระยะเวลาที่ต้องการลบข้อมูล:
                         </label>
-                        <select name="time_range" id="clearTimeRangeSelect" class="form-select form-select-sm" onchange="toggleCustomDateInputs(this.value)">
-                            <optgroup label="ช่วงเวลาประจำรอบ (เดือน / ปี)">
-                                <option value="current_month">เฉพาะข้อมูลในเดือนนี้ ({{ now()->locale('th')->translatedFormat('F Y') }})</option>
-                                <option value="current_year">เฉพาะข้อมูลในปีนี้ (ปี พ.ศ. {{ now()->year + 543 }})</option>
-                            </optgroup>
-                            <optgroup label="ข้อมูลเก่าสะสมตามระยะเวลา">
-                                <option value="older_30">เก่ากว่า 30 วัน (1 เดือนขึ้นไป)</option>
-                                <option value="older_60">เก่ากว่า 60 วัน (2 เดือนขึ้นไป)</option>
-                                <option value="older_90" selected>เก่ากว่า 90 วัน (3 เดือนขึ้นไป - แนะนำ)</option>
-                                <option value="older_180">เก่ากว่า 180 วัน (ครึ่งปีขึ้นไป)</option>
-                                <option value="older_365">เก่ากว่า 1 ปีขึ้นไป</option>
-                            </optgroup>
-                            <optgroup label="กำหนดเอง / ลบทั้งหมด">
-                                <option value="custom">กำหนดช่วงวันที่เอง (จากวันที่ - ถึงวันที่)</option>
-                                <option value="all">ลบทั้งหมดทุกช่วงเวลา (ล้างเกลี้ยง)</option>
-                            </optgroup>
-                        </select>
+                        <div class="filter-input-group w-100">
+                            <span class="input-group-text bg-light border-end-0 text-danger" title="ช่วงเวลา">
+                                <i class="fas fa-calendar-alt"></i>
+                            </span>
+                            <select name="time_range" id="clearTimeRangeSelect" class="custom-select-smooth w-100" onchange="toggleCustomDateInputs(this.value)">
+                                <optgroup label="ช่วงเวลาประจำรอบ (เดือน / ปี)">
+                                    <option value="current_month">เฉพาะข้อมูลในเดือนนี้ ({{ now()->locale('th')->translatedFormat('F Y') }})</option>
+                                    <option value="current_year">เฉพาะข้อมูลในปีนี้ (ปี พ.ศ. {{ now()->year + 543 }})</option>
+                                </optgroup>
+                                <optgroup label="ข้อมูลเก่าสะสมตามระยะเวลา">
+                                    <option value="older_30">เก่ากว่า 30 วัน (1 เดือนขึ้นไป)</option>
+                                    <option value="older_60">เก่ากว่า 60 วัน (2 เดือนขึ้นไป)</option>
+                                    <option value="older_90" selected>เก่ากว่า 90 วัน (3 เดือนขึ้นไป - แนะนำ)</option>
+                                    <option value="older_180">เก่ากว่า 180 วัน (ครึ่งปีขึ้นไป)</option>
+                                    <option value="older_365">เก่ากว่า 1 ปีขึ้นไป</option>
+                                </optgroup>
+                                <optgroup label="กำหนดเอง / ลบทั้งหมด">
+                                    <option value="custom">กำหนดช่วงวันที่เอง (จากวันที่ - ถึงวันที่)</option>
+                                    <option value="all">ลบทั้งหมดทุกช่วงเวลา (ล้างเกลี้ยง)</option>
+                                </optgroup>
+                            </select>
+                        </div>
                     </div>
 
                     <!-- ช่องกำหนดวันที่เอง (แสดงเฉพาะเมื่อเลือก 'กำหนดช่วงวันที่เอง') -->
@@ -352,8 +352,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">ยกเลิก</button>
-                    <button type="button" class="btn btn-danger rounded-pill px-4" onclick="openConfirmClearModal()">
+                    <button type="button" class="btn btn-light rounded-3 px-4" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="button" class="btn btn-danger rounded-3 px-4" onclick="openConfirmClearModal()">
                         <i class="fas fa-arrow-right me-1"></i> ดำเนินการล้างประวัติ
                     </button>
                 </div>
@@ -396,10 +396,10 @@
                 </div>
 
                 <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-light border rounded-pill px-4 py-2" onclick="backToOptionsModal()">
+                    <button type="button" class="btn btn-light border rounded-3 px-4 py-2" onclick="backToOptionsModal()">
                         <i class="fas fa-arrow-left me-1"></i> ย้อนกลับ
                     </button>
-                    <button type="button" class="btn btn-danger rounded-pill px-4 py-2 shadow-sm" onclick="submitClearLogsForm()">
+                    <button type="button" class="btn btn-danger rounded-3 px-4 py-2 shadow-sm" onclick="submitClearLogsForm()">
                         <i class="fas fa-trash-alt me-1"></i> ยืนยันลบข้อมูล
                     </button>
                 </div>

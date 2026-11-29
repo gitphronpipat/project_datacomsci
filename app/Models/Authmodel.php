@@ -27,6 +27,7 @@ class Authmodel extends Authenticatable
         'password',
         'real_pass',
         'role',
+        'officer_duty',
         'status',
         'name',
         'email',

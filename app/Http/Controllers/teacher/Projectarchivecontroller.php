@@ -50,14 +50,11 @@ class Projectarchivecontroller extends Controller
         // • การทำงาน: ดึงข้อมูลโครงงานจากตาราง projects เรียงตามปีการศึกษาล่าสุดและ id ล่าสุด
         // • ถัดไป: วนลูปตรวจสอบสถานะความสำเร็จและแนบข้อมูลเอกสาร/สมาชิก
         $allProjects = DB::table('projects')
-            ->where(function ($q) use ($teacherId, $specialProjectIds, $teacherName) {
+            ->where(function ($q) use ($teacherId, $specialProjectIds) {
                 $q->where('advisor_president_id', $teacherId)
                   ->orWhere('advisor_committee_1_id', $teacherId)
                   ->orWhere('advisor_committee_2_id', $teacherId)
                   ->orWhere('advisor_special', $teacherId);
-                if (!empty($teacherName)) {
-                    $q->orWhere('advisor_special', $teacherName);
-                }
                 if (!empty($specialProjectIds)) {
                     $q->orWhereIn('id', $specialProjectIds);
                 }

@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS admins (
     password VARCHAR(255) NOT NULL,
     real_pass VARCHAR(255) DEFAULT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'officer',
+    officer_duty VARCHAR(20) DEFAULT 'none',
     status VARCHAR(5) NOT NULL DEFAULT '1',
     name VARCHAR(100) DEFAULT NULL,
     email VARCHAR(100) DEFAULT NULL UNIQUE,
@@ -171,4 +172,19 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     created_at TIMESTAMP DEFAULT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_pwd_tokens ON password_reset_tokens (token);
+
+-- [11. ตาราง: template_versions - ประวัติเวอร์ชันแม่แบบเอกสาร Word ส่วนกลาง]
+CREATE TABLE IF NOT EXISTS template_versions (
+    id SERIAL PRIMARY KEY,
+    version VARCHAR(20) NOT NULL UNIQUE,
+    file_name VARCHAR(255) NOT NULL,
+    file_size BIGINT DEFAULT NULL,
+    edited_by VARCHAR(100) DEFAULT NULL,
+    note TEXT DEFAULT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_template_versions_is_active ON template_versions (is_active);
+CREATE INDEX IF NOT EXISTS idx_template_versions_version ON template_versions (version);
 

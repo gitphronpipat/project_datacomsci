@@ -441,15 +441,29 @@
                                id="new_password"
                                name="password"
                                class="form-control-custom has-toggle"
-                               placeholder="ความยาวอย่างน้อย 6 ตัวอักษร"
+                               placeholder="ความยาวอย่างน้อย 8 ตัวอักษร"
+                               minlength="8"
                                required
                                autocomplete="new-password">
                         <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('new_password', this)">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
-                    <div class="pw-helper-text">
-                        <i class="fas fa-info-circle"></i> ความยาวขั้นต่ำ 6 ตัวอักษร
+                    <div class="pw-helper-text mt-2">
+                        <div class="d-flex align-items-center gap-1 text-muted mb-1" style="font-size: 12px;">
+                            <i class="fas fa-shield-alt text-primary"></i> <strong>เงื่อนไขความปลอดภัย:</strong>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2" style="font-size: 11.5px;">
+                            <span id="resetCritLength" class="badge bg-light text-secondary border fw-normal">
+                                <i class="far fa-circle me-1"></i>8 ตัวขึ้นไป
+                            </span>
+                            <span id="resetCritNumber" class="badge bg-light text-secondary border fw-normal">
+                                <i class="far fa-circle me-1"></i>มีตัวเลข (0-9)
+                            </span>
+                            <span id="resetCritSpecial" class="badge bg-light text-secondary border fw-normal">
+                                <i class="far fa-circle me-1"></i>มีอักขระพิเศษ (เช่น @, #, $, !)
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -516,10 +530,30 @@
         const confirmInput = document.getElementById('password_confirmation');
         const matchNotice = document.getElementById('matchNotice');
         const submitBtn = document.getElementById('btnSubmitReset');
+        const rBadgeLength = document.getElementById('resetCritLength');
+        const rBadgeNumber = document.getElementById('resetCritNumber');
+        const rBadgeSpecial = document.getElementById('resetCritSpecial');
+
+        function updateResetBadge(badge, isValid) {
+            if (!badge) return;
+            const icon = badge.querySelector('i');
+            if (isValid) {
+                badge.className = 'badge bg-success-subtle text-success border border-success-subtle fw-medium';
+                if (icon) { icon.className = 'fas fa-check-circle me-1'; }
+            } else {
+                badge.className = 'badge bg-light text-secondary border fw-normal';
+                if (icon) { icon.className = 'far fa-circle me-1'; }
+            }
+        }
 
         function checkPasswordMatch() {
             const p1 = passInput.value;
             const p2 = confirmInput.value;
+
+            // ตรวจสอบเงื่อนไข 3 ข้อแบบ Real-time
+            updateResetBadge(rBadgeLength, p1.length >= 8);
+            updateResetBadge(rBadgeNumber, /[0-9]/.test(p1));
+            updateResetBadge(rBadgeSpecial, /[\W_]/.test(p1));
 
             if (p2.length === 0) {
                 matchNotice.className = 'match-status';
@@ -544,16 +578,31 @@
             const p1 = passInput.value;
             const p2 = confirmInput.value;
 
-            if (p1.length < 6) {
+            if (p1.length < 8) {
                 e.preventDefault();
                 if (typeof iziToast !== 'undefined') {
                     iziToast.warning({
                         title: 'รหัสผ่านสั้นเกินไป',
-                        message: 'กรุณากำหนดรหัสผ่านอย่างน้อย 6 ตัวอักษร',
+                        message: 'กรุณากำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร',
                         position: 'topRight'
                     });
                 } else {
-                    alert('กรุณากำหนดรหัสผ่านอย่างน้อย 6 ตัวอักษร');
+                    alert('กรุณากำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร');
+                }
+                passInput.focus();
+                return;
+            }
+
+            if (!/[0-9]/.test(p1) || !/[\W_]/.test(p1)) {
+                e.preventDefault();
+                if (typeof iziToast !== 'undefined') {
+                    iziToast.warning({
+                        title: 'เงื่อนไขความปลอดภัยไม่ครบ',
+                        message: 'รหัสผ่านต้องมีทั้งตัวเลข (0-9) และอักขระพิเศษ (เช่น @, #, $, !)',
+                        position: 'topRight'
+                    });
+                } else {
+                    alert('รหัสผ่านต้องมีทั้งตัวเลข (0-9) และอักขระพิเศษ (เช่น @, #, $, !)');
                 }
                 passInput.focus();
                 return;

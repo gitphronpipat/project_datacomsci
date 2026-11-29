@@ -27,12 +27,9 @@ class Collaboracontroller extends Controller
         $officerId = session('id');
         $officer = DB::table('admins')->where('id', $officerId)->first();
 
-        // ระบุบทบาทหน้าที่รับผิดชอบของเจ้าหน้าที่แต่ละท่าน:
-        // 1. น.ส.สุภาพรรณ อนุตรกุล (supaphan) -> ดูแลเฉพาะ "โครงงานทั่วไป (project)"
-        // 2. น.ส.พัชรี ยางยืน (patcharee) -> ดูแลเฉพาะ "สหกิจศึกษา (coop)"
-        $officerUsername = (string)(session('username') ?? ($officer->username ?? ''));
-        $officerName = (string)(session('name') ?? ($officer->name ?? ''));
-        $isCoopOfficer = ($officerUsername === 'patcharee' || str_contains($officerName, 'พัชรี'));
+        // ระบุบทบาทหน้าที่รับผิดชอบของเจ้าหน้าที่ตาม officer_duty ในฐานข้อมูล
+        $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
+        $isCoopOfficer = ($officerDuty === 'coop');
         $allowedType = $isCoopOfficer ? 'coop' : 'project';
         $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'โครงงานทั่วไป';
 
@@ -393,10 +390,9 @@ class Collaboracontroller extends Controller
             ], 404);
         }
 
-        // ตรวจสอบสิทธิ์ความรับผิดชอบของเจ้าหน้าที่ (ห้ามอนุมัติข้ามสายงาน)
-        $officerUsername = (string)(session('username') ?? ($officer->username ?? ''));
-        $officerName = (string)(session('name') ?? ($officer->name ?? ''));
-        $isCoopOfficer = ($officerUsername === 'patcharee' || str_contains($officerName, 'พัชรี'));
+        // ตรวจสอบสิทธิ์ความรับผิดชอบของเจ้าหน้าที่ตาม officer_duty ในฐานข้อมูล (ห้ามอนุมัติข้ามสายงาน)
+        $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
+        $isCoopOfficer = ($officerDuty === 'coop');
         $allowedType = $isCoopOfficer ? 'coop' : 'project';
         $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'โครงงานทั่วไป';
 

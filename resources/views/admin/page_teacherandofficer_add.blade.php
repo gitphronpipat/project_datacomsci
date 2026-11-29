@@ -96,11 +96,25 @@
 
                                         <div class="col-12 col-md-6">
                                             <label for="role" class="form-label fw-medium">สิทธิ์การใช้งาน <span class="text-danger">*</span></label>
-                                            <select name="role" class="custom-select-smooth" required>
-                                                <option value="officer" {{ old('role', 'officer') == 'officer' ? 'selected' : '' }}>เจ้าหน้าที่</option>
-                                                <option value="teacher" {{ old('role') == 'teacher' ? 'selected' : '' }}>อาจารย์</option>
-                                                <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>ผู้ดูแลระบบ</option>
+                                            <select name="role" id="roleSelect" class="custom-select-smooth" required>
+                                                <option value="" disabled {{ old('role') ? '' : 'selected' }}>-- เลือกสิทธิ์การใช้งาน --</option>
+                                                <option value="officer" {{ old('role') === 'officer' ? 'selected' : '' }}>เจ้าหน้าที่</option>
+                                                <option value="teacher" {{ old('role') === 'teacher' ? 'selected' : '' }}>อาจารย์</option>
+                                                <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>ผู้ดูแลระบบ</option>
                                             </select>
+                                        </div>
+
+                                        {{-- ช่องเลือกตำแหน่ง/หน้าที่ของเจ้าหน้าที่ (แสดงเฉพาะเมื่อเลือกบทบาทเป็น เจ้าหน้าที่) --}}
+                                        <div class="col-12 col-md-6" id="officerDutyContainer" style="{{ old('role') === 'officer' ? '' : 'display: none;' }}">
+                                            <label for="officer_duty" class="form-label fw-medium">
+                                                หน้าที่รับผิดชอบ <span class="text-danger">*</span>
+                                            </label>
+                                            <select name="officer_duty" id="officer_duty" class="custom-select-smooth">
+                                                <option value="project" {{ old('officer_duty', 'project') === 'project' ? 'selected' : '' }}>โครงงาน (ดูแลโครงงานทั่วไป)</option>
+                                                <option value="coop" {{ old('officer_duty') === 'coop' ? 'selected' : '' }}>สหกิจศึกษา (ดูแลสหกิจศึกษา)</option>
+                                                <option value="none" {{ old('officer_duty') === 'none' ? 'selected' : '' }}>ไม่มีสิทธิ์ (เจ้าหน้าที่ทั่วไป ไม่มีสิทธิ์จัดการเอกสาร)</option>
+                                            </select>
+
                                         </div>
                                     </div>
                                 </div>
@@ -125,7 +139,8 @@
                                             <label for="password" class="form-label fw-medium">รหัสผ่าน <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <input type="password" id="password" name="password" class="form-control"
-                                                       minlength="6" maxlength="50" required autocomplete="new-password">
+                                                       placeholder="8 ตัวขึ้นไป พร้อมตัวเลขและอักขระพิเศษ"
+                                                       minlength="8" maxlength="50" required autocomplete="new-password">
                                                 <button class="btn btn-outline-secondary" type="button"
                                                         onclick="togglePasswordVisibility('password', 'eyeIcon1')"
                                                         title="แสดง/ซ่อนรหัสผ่าน">
@@ -133,7 +148,9 @@
                                                 </button>
                                             </div>
                                             <div class="d-flex justify-content-between align-items-center mt-1">
-                                                <div class="form-text small text-muted">อย่างน้อย 6 ตัวอักษร</div>
+                                                <div class="form-text small text-muted">
+                                                    <i class="fas fa-shield-alt text-primary me-1"></i>อย่างน้อย 8 ตัวอักษร (ต้องมีตัวเลขและอักขระพิเศษ เช่น @, #, $, !)
+                                                </div>
                                                 <div class="form-text small text-muted ms-auto text-end" id="counter_password">50/50</div>
                                             </div>
                                         </div>
@@ -159,4 +176,39 @@
         </div>
     </div>
 </section>
+
+<script>
+/* ========================================================
+ * บล็อกการทำงาน: สลับการแสดงผลช่องเลือกหน้าที่ของเจ้าหน้าที่ (Officer Duty Toggle)
+ * ลำดับการทำงาน:
+ * 1. ตรวจสอบค่า roleSelect หากเป็น 'officer' ให้แสดงช่อง officerDutyContainer
+ * 2. หากเป็น 'teacher' หรือ 'admin' หรือยังไม่เลือก ให้ซ่อนช่อง officerDutyContainer ทันที
+ * 3. รองรับทั้งการเลือกผ่าน Custom Smooth Select และ Native Select
+ * ======================================================== */
+function toggleOfficerDuty() {
+    const roleSelect = document.getElementById('roleSelect');
+    const officerDutyContainer = document.getElementById('officerDutyContainer');
+    if (!roleSelect || !officerDutyContainer) return;
+    if (roleSelect.value === 'officer') {
+        officerDutyContainer.style.display = '';
+    } else {
+        officerDutyContainer.style.display = 'none';
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    toggleOfficerDuty();
+
+    const roleSelect = document.getElementById('roleSelect');
+    if (roleSelect) {
+        roleSelect.addEventListener('change', toggleOfficerDuty);
+    }
+
+    if (typeof $ !== 'undefined') {
+        $(document).on('change', '#roleSelect', function() {
+            toggleOfficerDuty();
+        });
+    }
+});
+</script>
 

@@ -17,6 +17,37 @@
         box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05);
     }
 
+    .editor-container.is-fullscreen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 99999;
+        border-radius: 0;
+        border: none;
+    }
+
+    /* ปุ่มแสดงผลเต็มหน้าจอ ทรงมาตรฐานระบบตามรูปที่ 2 */
+    .btn-fullscreen {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #f8fafc;
+        color: #475569;
+        border: 1px solid #cbd5e1;
+        padding: 0 14px;
+        border-radius: 8px;
+        height: 32px;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .btn-fullscreen:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
     .editor-header-bar {
         padding: 8px 16px;
         background: #ffffff;
@@ -107,9 +138,9 @@
             {{-- แถบเครื่องมือด้านบน (Editor Header Bar) --}}
             <div class="editor-header-bar">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    {{-- ปุ่มย้อนกลับไปหน้ารายละเอียด --}}
+                    {{-- ปุ่มย้อนกลับไปหน้ารายละเอียด (ทรงปุ่มมาตรฐานระบบตามรูปที่ 2) --}}
                     <a href="{{ url('/pc-csmju/admin/infoword') }}" 
-                       class="btn btn-sm btn-light border rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 text-secondary"
+                       class="btn btn-sm btn-light border rounded-3 px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 text-secondary"
                        style="font-size: 12.5px;" title="กลับไปยังหน้ารายละเอียดแม่แบบ">
                         <i class="fas fa-arrow-left"></i>
                         <span class="d-none d-sm-inline">กลับหน้ารายละเอียด</span>
@@ -117,94 +148,47 @@
 
                     <div class="vr mx-1 my-1 text-muted opacity-50 d-none d-md-block"></div>
 
-                    {{-- =========================================================================
-                         ตัวเลือกเวอร์ชันที่จะเปิด (Version Selector Dropdown) เหมือนของอาจารย์
-                         ========================================================================= --}}
-                    <div class="dropdown">
-                        <button class="btn btn-sm btn-white border shadow-sm rounded-pill px-3 py-1.5 d-flex align-items-center gap-2 dropdown-toggle" 
-                                type="button" id="versionSelectorDropdown" data-bs-toggle="dropdown" aria-expanded="false" 
-                                style="font-size: 13px; background: #ffffff; border-color: #cbd5e1 !important;"
-                                title="คลิกเพื่อเลือกเวอร์ชันที่จะเปิด">
-                            @if(!empty($isReadOnly))
-                                <i class="fas fa-history text-warning"></i>
-                                <span class="fw-bold text-dark">เวอร์ชัน v{{ $selectedVersion }}</span>
-                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill" style="font-size: 10px;">
-                                    ดูย้อนหลัง
-                                </span>
-                            @else
-                                <i class="fas fa-check-circle text-success"></i>
-                                <span class="fw-bold text-dark">เวอร์ชัน v{{ $activeVersion }}</span>
-                                <span class="badge bg-success text-white rounded-pill" style="font-size: 9.5px;">
-                                    แม่แบบหลัก (แก้ไขได้)
-                                </span>
-                            @endif
-                        </button>
+                    {{-- ชื่อเอกสารแม่แบบที่เปิดอยู่ --}}
+                    <div class="d-none d-md-flex align-items-center gap-2">
+                        <i class="fas fa-file-word text-primary"></i>
+                        <span class="fw-bold text-dark" style="font-size: 13.5px;">โครงงานวิจัย ค้นคว้าอิสระ 204 499</span>
+                        <span class="badge bg-light text-secondary border rounded-2 px-2 py-1" style="font-size: 11px;">testtemplate.docx</span>
+                    </div>
 
-                        <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2 mt-1 dropdown-version-menu" aria-labelledby="versionSelectorDropdown">
-                            <li class="dropdown-header text-muted small fw-semibold px-3 py-1" style="font-size: 11px;">
-                                <i class="fas fa-layer-group me-1 text-primary"></i> เลือกเวอร์ชันแม่แบบที่จะเปิด
-                            </li>
+                    <div class="vr mx-1 my-1 text-muted opacity-50 d-none d-md-block"></div>
 
-                            {{-- ตัวเลือก: เวอร์ชันหลักปัจจุบัน (เปิดโหมดแก้ไข Collabora Editor) --}}
-                            <li>
-                                <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center justify-content-between {{ empty($isReadOnly) ? 'active bg-primary-subtle text-primary fw-bold' : '' }}" 
-                                   href="{{ url('/pc-csmju/admin/document') }}">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <i class="fas fa-edit text-primary"></i>
-                                        <div>
-                                            <div class="d-flex align-items-center gap-1.5">
-                                                <span>เวอร์ชัน v{{ $activeVersion }}</span>
-                                                <span class="badge bg-success text-white rounded-pill" style="font-size: 9.5px;">กำลังใช้งาน</span>
-                                            </div>
-                                            <span class="text-muted small d-block" style="font-size: 11px;">เปิดโหมดแก้ไข (Collabora Editor)</span>
-                                        </div>
-                                    </div>
-                                    @if(empty($isReadOnly))
-                                        <i class="fas fa-check text-primary"></i>
-                                    @endif
-                                </a>
-                            </li>
-
-                            {{-- ตัวเลือก: รายการเวอร์ชันย้อนหลังที่เคยบันทึกไว้ --}}
+                    {{--
+                    |--------------------------------------------------------------------------
+                    | [บล็อก: ตัวเลือกเวอร์ชันแม่แบบเอกสารแบบ Custom Smooth Select มาตรฐานระบบ]
+                    |--------------------------------------------------------------------------
+                    | • ทำงานก่อน: โหลดประวัติเวอร์ชันของเทมเพลต Word
+                    | • ทำงาน: แสดงไอคอนเวอร์ชันและดรอปดาวน์ทรงมน 8px เลือกเปิดเวอร์ชันหลักหรือย้อนหลัง
+                    | • ทำงานต่อ: เมื่อเปลี่ยนตัวเลือก จะ redirect ไปยัง URL ของเวอร์ชันที่เลือก
+                    --}}
+                    <div class="filter-input-group">
+                        <span class="input-group-text bg-light border-end-0 text-primary" title="เลือกเวอร์ชันแม่แบบที่จะเปิด">
+                            <i class="fas fa-layer-group"></i>
+                        </span>
+                        <select id="selectTemplateVersion" class="custom-select-smooth" title="เลือกเวอร์ชันแม่แบบ" onchange="window.location.href = this.value">
+                            <option value="{{ url('/pc-csmju/admin/document') }}" {{ empty($isReadOnly) ? 'selected' : '' }}>
+                                เวอร์ชัน v{{ $activeVersion }} (แม่แบบหลักแก้ไขได้)
+                            </option>
                             @if(!empty($versionHistory) && count($versionHistory) > 1)
-                                <li><hr class="dropdown-divider my-1.5 opacity-50"></li>
-                                <li class="dropdown-header text-muted small fw-semibold px-3 py-1" style="font-size: 11px;">
-                                    <i class="fas fa-history me-1 text-secondary"></i> ประวัติเวอร์ชันที่บันทึกไว้ (เปิดดูย้อนหลัง)
-                                </li>
-
                                 @foreach($versionHistory as $vh)
                                     @php
                                         $vItem = ltrim(str_replace('.0', '', (string)($vh['version'] ?? '1')), 'vV');
                                         $isItemActive = ((string)$vItem === (string)$activeVersion);
                                         $isItemSelected = (!empty($isReadOnly) && (string)$vItem === (string)$selectedVersion);
                                         $vDate = !empty($vh['created_at']) ? date('d/m/Y H:i', strtotime($vh['created_at'])) : '-';
-                                        $vNote = $vh['note'] ?? '-';
                                     @endphp
                                     @if(!$isItemActive)
-                                        <li>
-                                            <a class="dropdown-item py-2 px-3 rounded-3 d-flex align-items-center justify-content-between {{ $isItemSelected ? 'active bg-warning-subtle text-dark fw-bold' : '' }}" 
-                                               href="{{ url('/pc-csmju/admin/document?version=' . $vItem) }}">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <i class="fas fa-eye text-secondary"></i>
-                                                    <div>
-                                                        <div class="d-flex align-items-center gap-1.5">
-                                                            <span>เวอร์ชัน v{{ $vItem }}</span>
-                                                            <span class="text-muted" style="font-size: 10.5px;">({{ $vDate }})</span>
-                                                        </div>
-                                                        <span class="text-muted small d-block text-truncate" style="max-width: 190px; font-size: 11px;" title="{{ $vNote }}">
-                                                            {{ $vNote }}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                @if($isItemSelected)
-                                                    <i class="fas fa-check text-warning"></i>
-                                                @endif
-                                            </a>
-                                        </li>
+                                        <option value="{{ url('/pc-csmju/admin/document?version=' . $vItem) }}" {{ $isItemSelected ? 'selected' : '' }}>
+                                            เวอร์ชัน v{{ $vItem }} ({{ $vDate }}) - ดูย้อนหลัง
+                                        </option>
                                     @endif
                                 @endforeach
                             @endif
-                        </ul>
+                        </select>
                     </div>
                 </div>
 
@@ -217,34 +201,44 @@
                             <span>โหมดดูอย่างเดียว</span>
                         </div>
 
-                        {{-- ปุ่มเลือกนำเวอร์ชันนี้มาใช้งานเป็นแม่แบบหลัก --}}
+                        {{-- ปุ่มเลือกนำเวอร์ชันนี้มาใช้งานเป็นแม่แบบหลัก (ทรงมาตรฐานระบบ) --}}
                         <button type="button" 
-                                class="btn btn-sm btn-primary rounded-pill px-3.5 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
+                                class="btn btn-sm btn-primary rounded-3 px-3.5 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
                                 style="font-size: 13px;" onclick="confirmSelectThisVersion('{{ $selectedVersion }}')">
                             <i class="fas fa-check-circle"></i>
                             <span>เลือกใช้งานเวอร์ชัน v{{ $selectedVersion }} นี้</span>
                         </button>
                     @else
-                        {{-- ไฟสถานะ Collabora พร้อมทำงาน --}}
+                        {{-- ไฟสถานะ Collabora พร้อมทำงาน (คงสถานะเป็นวงรีตามสั่ง) --}}
                         <div class="status-indicator d-none d-sm-inline-flex">
                             <div class="pulse-dot"></div>
                             <span>Collabora เชื่อมต่อแล้ว</span>
                         </div>
 
-                        {{-- ปุ่มสั่งเซฟเข้าดิสก์ทันที --}}
-                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5"
+                        {{-- ปุ่มสั่งเซฟเข้าดิสก์ทันที (ทรงมาตรฐานระบบ) --}}
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 13px;" onclick="triggerCollaboraSave()" id="btnQuickSave">
                             <i class="fas fa-save"></i>
                             <span id="saveBtnText">บันทึกเอกสาร</span>
                         </button>
 
-                        {{-- ปุ่มบันทึกเวอร์ชันใหม่ (Snapshot) --}}
-                        <button type="button" class="btn btn-sm btn-success rounded-pill px-3.5 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
+                        {{-- ปุ่มบันทึกเวอร์ชันใหม่ (ทรงมาตรฐานระบบ) --}}
+                        <button type="button" class="btn btn-sm btn-success rounded-3 px-3.5 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
                                 style="font-size: 13px;" onclick="openSaveVersionModal()">
                             <i class="fas fa-bookmark"></i>
                             <span>บันทึกเวอร์ชันใหม่</span>
                         </button>
                     @endif
+
+                    {{-- ปุ่มแสดงผลเต็มหน้าต่างเบราว์เซอร์ (ทรงมาตรฐานระบบตามรูปที่ 2) --}}
+                    <button type="button" 
+                            class="btn-fullscreen shadow-2xs" 
+                            id="btnToggleFullscreen"
+                            onclick="toggleFullscreen()"
+                            title="แสดงผลเต็มหน้าต่างเบราว์เซอร์">
+                        <i class="fas fa-expand" id="iconFullscreen"></i>
+                        <span id="textFullscreen">เต็มจอ</span>
+                    </button>
                 </div>
             </div>
 
@@ -282,10 +276,10 @@
                     </p>
                 </div>
                 <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
-                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
+                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
                         ยกเลิก
                     </button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;">
+                    <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;">
                         <i class="fas fa-check me-1"></i> ยืนยันเลือกใช้งาน
                     </button>
                 </div>
@@ -318,10 +312,10 @@
                 </div>
             </div>
             <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
-                <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
+                <button type="button" class="btn btn-sm btn-light border rounded-3 px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
                     ยกเลิก
                 </button>
-                <button type="submit" class="btn btn-sm btn-success rounded-pill px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;" onclick="submitNewVersion()">
+                <button type="submit" class="btn btn-sm btn-success rounded-3 px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;" onclick="submitNewVersion()">
                     <i class="fas fa-check me-1"></i> ยืนยันบันทึกเวอร์ชัน
                 </button>
             </div>
@@ -431,5 +425,26 @@
         if (!modalEl) return;
         var bsModal = new bootstrap.Modal(modalEl);
         bsModal.show();
+    }
+
+    /**
+     * สลับการแสดงผลเต็มหน้าต่างเบราว์เซอร์ (Fullscreen Toggle)
+     */
+    function toggleFullscreen() {
+        const wrapper = document.querySelector('.editor-container');
+        const icon = document.getElementById('iconFullscreen');
+        const text = document.getElementById('textFullscreen');
+        if (!wrapper) return;
+
+        wrapper.classList.toggle('is-fullscreen');
+        const isFull = wrapper.classList.contains('is-fullscreen');
+
+        if (icon) {
+            icon.className = isFull ? 'fas fa-compress' : 'fas fa-expand';
+        }
+        if (text) {
+            text.innerText = isFull ? 'ย่อขนาด' : 'เต็มจอ';
+        }
+        document.body.style.overflow = isFull ? 'hidden' : '';
     }
 </script>
