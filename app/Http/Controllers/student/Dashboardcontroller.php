@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class Dashboardcontroller extends Controller
 {
@@ -55,14 +56,14 @@ class Dashboardcontroller extends Controller
             $docRecord = DB::table('documents')->where('project_id', $project->id)->first();
 
             /*
-            |--------------------------------------------------------------------------
-            | บล็อก: ดึงและจัดรูปแบบประวัติเวอร์ชันของเล่มเอกสาร (Version History)
-            |--------------------------------------------------------------------------
-            | • ทำงานก่อน: ดึงข้อมูล $docRecord จากตาราง documents เรียบร้อยแล้ว
-            | • ทำงาน: ถอดรหัส JSON version_history หากยังว่างอยู่ ให้สร้างรายการเวอร์ชันปัจจุบันเป็นตัวตั้งต้น
-            |          และเรียงลำดับจากเวอร์ชันล่าสุดลงไปหาเวอร์ชันเก่าสุด (Latest first)
-            | • ทำงานต่อ: ส่ง $versionHistory ไปให้ Blade วน Loop แสดงผลไทม์ไลน์
-            */
+             * |--------------------------------------------------------------------------
+             * | บล็อก: ดึงและจัดรูปแบบประวัติเวอร์ชันของเล่มเอกสาร (Version History)
+             * |--------------------------------------------------------------------------
+             * | • ทำงานก่อน: ดึงข้อมูล $docRecord จากตาราง documents เรียบร้อยแล้ว
+             * | • ทำงาน: ถอดรหัส JSON version_history หากยังว่างอยู่ ให้สร้างรายการเวอร์ชันปัจจุบันเป็นตัวตั้งต้น
+             * |          และเรียงลำดับจากเวอร์ชันล่าสุดลงไปหาเวอร์ชันเก่าสุด (Latest first)
+             * | • ทำงานต่อ: ส่ง $versionHistory ไปให้ Blade วน Loop แสดงผลไทม์ไลน์
+             */
             $versionHistory = [];
             if ($docRecord) {
                 // 1. ตรวจสอบข้อมูลจากตาราง document_versions ก่อนเป็นอันดับแรก
@@ -83,14 +84,14 @@ class Dashboardcontroller extends Controller
                         $reviews = !empty($dv->teacher_reviews) ? json_decode($dv->teacher_reviews, true) : [];
                         $isReturned = !empty($reviews) || (($dv->status ?? '') === 'returned_for_revision');
                         $versionHistory[] = [
-                            'version'       => (int)$dv->version_number,
-                            'status'        => $isReturned ? 'returned_for_revision' : ($dv->status ?? 'submitted'),
-                            'status_label'  => $isReturned ? 'ส่งคืนให้แก้ไข' : 'ส่งตรวจแล้ว',
-                            'file_path'     => $dv->file_path,
-                            'file_size'     => $dv->file_size ?? null,
-                            'submitted_at'  => $dv->submitted_at,
-                            'created_at'    => !empty($dv->created_at) ? date('d/m/Y H:i', strtotime($dv->created_at)) : null,
-                            'revisions'     => is_array($reviews) ? $reviews : [],
+                            'version' => (int) $dv->version_number,
+                            'status' => $isReturned ? 'returned_for_revision' : ($dv->status ?? 'submitted'),
+                            'status_label' => $isReturned ? 'ส่งคืนให้แก้ไข' : 'ส่งตรวจแล้ว',
+                            'file_path' => $dv->file_path,
+                            'file_size' => $dv->file_size ?? null,
+                            'submitted_at' => $dv->submitted_at,
+                            'created_at' => !empty($dv->created_at) ? date('d/m/Y H:i', strtotime($dv->created_at)) : null,
+                            'revisions' => is_array($reviews) ? $reviews : [],
                         ];
                     }
                 } else {
@@ -114,17 +115,18 @@ class Dashboardcontroller extends Controller
                 }
 
                 /*
-                |--------------------------------------------------------------------------
-                | บล็อก: ตัดและคัดกรองเวอร์ชันที่ซ้ำกันออก (Deduplicate Version History)
-                |--------------------------------------------------------------------------
-                | • ทำงานก่อน: ได้รายการประวัติ Snapshot ที่บันทึกไว้จากการส่งตรวจรอบต่างๆ
-                | • การทำงาน: รวมข้อมูลเข้าด้วยกันและคงไว้เพียง 1 รายการต่อ 1 หมายเลขเวอร์ชัน (unique version)
-                | • ทำงานต่อ: เรียงลำดับจากเวอร์ชันล่าสุดไปเวอร์ชันแรก แล้วส่งไปยัง View
-                */
+                 * |--------------------------------------------------------------------------
+                 * | บล็อก: ตัดและคัดกรองเวอร์ชันที่ซ้ำกันออก (Deduplicate Version History)
+                 * |--------------------------------------------------------------------------
+                 * | • ทำงานก่อน: ได้รายการประวัติ Snapshot ที่บันทึกไว้จากการส่งตรวจรอบต่างๆ
+                 * | • การทำงาน: รวมข้อมูลเข้าด้วยกันและคงไว้เพียง 1 รายการต่อ 1 หมายเลขเวอร์ชัน (unique version)
+                 * | • ทำงานต่อ: เรียงลำดับจากเวอร์ชันล่าสุดไปเวอร์ชันแรก แล้วส่งไปยัง View
+                 */
                 $uniqueVersions = [];
                 foreach ($versionHistory as $item) {
-                    $v = (int)($item['version'] ?? 0);
-                    if ($v <= 0) continue;
+                    $v = (int) ($item['version'] ?? 0);
+                    if ($v <= 0)
+                        continue;
                     if (!isset($uniqueVersions[$v])) {
                         $uniqueVersions[$v] = $item;
                     } else {
@@ -144,10 +146,11 @@ class Dashboardcontroller extends Controller
 
             // คำนวณหา Path ไฟล์ .docx ของกลุ่มโครงงาน
             $type = ($project->type === 'coop') ? 'coop' : 'project';
-            $rawYear = (int)($project->project_year ?? 0);
-            $year = ($rawYear >= 2500) ? (string)$rawYear : (string)(date('Y') + 543);
+            $rawYear = (int) ($project->project_year ?? 0);
+            $year = ($rawYear >= 2500) ? (string) $rawYear : (string) (date('Y') + 543);
 
             $memberStudentIds = $members->pluck('student_id')->toArray();
+            sort($memberStudentIds, SORT_STRING);
             $last3Digits = [];
             foreach ($memberStudentIds as $sid) {
                 $trimmed = trim($sid);
@@ -155,13 +158,15 @@ class Dashboardcontroller extends Controller
             }
             $groupFolder = !empty($last3Digits) ? implode('_', $last3Digits) : 'group_' . $project->id;
 
-            $rawTitle = !empty(trim($project->title_th ?? '')) 
-                ? trim($project->title_th) 
+            $rawTitle = !empty(trim($project->title_th ?? ''))
+                ? trim($project->title_th)
                 : (!empty(trim($project->title_en ?? '')) ? trim($project->title_en) : 'โครงงาน_' . $project->id);
-            $cleanTitle = preg_replace('/[\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
+            $cleanTitle = preg_replace('/[\\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
             $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle)) ?: 'project_' . $project->id;
 
-            $relativeFilePath = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.docx";
+            $odtRel = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.odt";
+            $docxRel = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.docx";
+            $relativeFilePath = file_exists(public_path($odtRel)) ? $odtRel : $docxRel;
             $fullFilePath = public_path($relativeFilePath);
 
             // ตรวจสอบว่ามีไฟล์บนดิสก์จริงหรือไม่
@@ -173,27 +178,27 @@ class Dashboardcontroller extends Controller
 
         // ส่งข้อมูลให้ student.index เพื่อให้ครอบ Navbar และ Menu ตามธีมของระบบ
         return view('student.index', [
-            'content'        => 'student.page_dashboard',
-            'active_menu'    => 'dashboard',
-            'project'        => $project,
-            'members'        => $members,
-            'docRecord'      => $docRecord,
-            'docFileUrl'     => $docFileUrl,
-            'pdfPreviewUrl'  => url('/student/preview-pdf'),
-            'hasDocFile'     => $hasDocFile,
+            'content' => 'student.page_dashboard',
+            'active_menu' => 'dashboard',
+            'project' => $project,
+            'members' => $members,
+            'docRecord' => $docRecord,
+            'docFileUrl' => $docFileUrl,
+            'pdfPreviewUrl' => url('/student/preview-pdf'),
+            'hasDocFile' => $hasDocFile,
             'versionHistory' => $versionHistory ?? [],
         ]);
     }
 
     /*
-    |--------------------------------------------------------------------------
-    | ฟังก์ชัน previewPdf: แปลงไฟล์ .docx เป็น PDF แบบ Real-time ผ่าน Collabora
-    |--------------------------------------------------------------------------
-    | • ทำงานก่อน: รับ Request จาก iframe ในหน้า Dashboard นักศึกษา
-    | • การทำงาน: ค้นหาไฟล์ .docx ของกลุ่ม ส่งแปลงผ่าน Collabora /cool/convert-to/pdf ใน RAM
-    |             และส่งข้อมูล PDF กลับไปแสดงผลทันที ไม่เซฟลง Hard Disk ให้เปลืองพื้นที่
-    | • ส่งต่อ: เบราว์เซอร์รับข้อมูลไปแสดงผลเป็นหน้ากระดาษ A4 เสมือนจริง 100%
-    */
+     * |--------------------------------------------------------------------------
+     * | ฟังก์ชัน previewPdf: แปลงไฟล์ .docx เป็น PDF แบบ Real-time ผ่าน Collabora
+     * |--------------------------------------------------------------------------
+     * | • ทำงานก่อน: รับ Request จาก iframe ในหน้า Dashboard นักศึกษา
+     * | • การทำงาน: ค้นหาไฟล์ .docx ของกลุ่ม ส่งแปลงผ่าน Collabora /cool/convert-to/pdf ใน RAM
+     * |             และส่งข้อมูล PDF กลับไปแสดงผลทันที ไม่เซฟลง Hard Disk ให้เปลืองพื้นที่
+     * | • ส่งต่อ: เบราว์เซอร์รับข้อมูลไปแสดงผลเป็นหน้ากระดาษ A4 เสมือนจริง 100%
+     */
     public function previewPdf(Request $request)
     {
         $studentId = session('student_id') ?? $request->query('student_id');
@@ -214,11 +219,12 @@ class Dashboardcontroller extends Controller
 
         // คำนวณหาที่อยู่ไฟล์ .docx ตามโครงสร้างของกลุ่ม
         $type = ($project->type === 'coop') ? 'coop' : 'project';
-        $rawYear = (int)($project->project_year ?? 0);
-        $year = ($rawYear >= 2500) ? (string)$rawYear : (string)(date('Y') + 543);
+        $rawYear = (int) ($project->project_year ?? 0);
+        $year = ($rawYear >= 2500) ? (string) $rawYear : (string) (date('Y') + 543);
 
         $memberIds = DB::table('project_members')
             ->where('project_id', $project->id)
+            ->orderBy('student_id', 'asc')
             ->pluck('student_id')
             ->toArray();
 
@@ -229,13 +235,15 @@ class Dashboardcontroller extends Controller
         }
         $groupFolder = !empty($last3Digits) ? implode('_', $last3Digits) : 'group_' . $project->id;
 
-        $rawTitle = !empty(trim($project->title_th ?? '')) 
-            ? trim($project->title_th) 
+        $rawTitle = !empty(trim($project->title_th ?? ''))
+            ? trim($project->title_th)
             : (!empty(trim($project->title_en ?? '')) ? trim($project->title_en) : 'โครงงาน_' . $project->id);
-        $cleanTitle = preg_replace('/[\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
+        $cleanTitle = preg_replace('/[\\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
         $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle)) ?: 'project_' . $project->id;
 
-        $relativeFilePath = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.docx";
+        $odtRel = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.odt";
+        $docxRel = "document/student/{$type}/{$year}/{$groupFolder}/{$cleanTitle}.docx";
+        $relativeFilePath = file_exists(public_path($odtRel)) ? $odtRel : $docxRel;
         $fullFilePath = public_path($relativeFilePath);
 
         if (!file_exists($fullFilePath)) {
@@ -243,14 +251,14 @@ class Dashboardcontroller extends Controller
         }
 
         /*
-        |--------------------------------------------------------------------------
-        | บล็อก: แปลงไฟล์ .docx เป็น PDF สดๆ สำหรับ A4 Preview ผ่าน Collabora Engine
-        |--------------------------------------------------------------------------
-        | • ทำงานก่อน: มีไฟล์เล่ม .docx อยู่จริงในระบบ
-        | • การทำงาน: ส่งไบนารีของไฟล์ข้ามเครือข่ายภายใน (http://127.0.0.1:9980) ไปยัง
-        |             Collabora /cool/convert-to/pdf โดยตรง เพื่อความเร็วสูงสุดและไม่ติดปัญหา SSL
-        | • ทำงานต่อ: ส่งข้อมูลไบนารี PDF แสดงผลใน iframe ของหน้านักศึกษา
-        */
+         * |--------------------------------------------------------------------------
+         * | บล็อก: แปลงไฟล์ .docx เป็น PDF สดๆ สำหรับ A4 Preview ผ่าน Collabora Engine
+         * |--------------------------------------------------------------------------
+         * | • ทำงานก่อน: มีไฟล์เล่ม .docx อยู่จริงในระบบ
+         * | • การทำงาน: ส่งไบนารีของไฟล์ข้ามเครือข่ายภายใน (http://127.0.0.1:9980) ไปยัง
+         * |             Collabora /cool/convert-to/pdf โดยตรง เพื่อความเร็วสูงสุดและไม่ติดปัญหา SSL
+         * | • ทำงานต่อ: ส่งข้อมูลไบนารี PDF แสดงผลใน iframe ของหน้านักศึกษา
+         */
         $collaboraInternalUrl = env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980');
         try {
             $response = Http::withoutVerifying()
@@ -265,10 +273,10 @@ class Dashboardcontroller extends Controller
                 $totalPages = $pageCount > 0 ? $pageCount : 1;
 
                 return response($pdfData, 200, [
-                    'Content-Type'                  => 'application/pdf',
-                    'Content-Disposition'           => 'inline; filename="' . rawurlencode($cleanTitle) . '.pdf"',
-                    'Cache-Control'                 => 'no-cache, private',
-                    'X-Total-Pages'                 => (string)$totalPages,
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="' . rawurlencode($cleanTitle) . '.pdf"',
+                    'Cache-Control' => 'no-cache, private',
+                    'X-Total-Pages' => (string) $totalPages,
                     'Access-Control-Expose-Headers' => 'X-Total-Pages',
                 ]);
             }

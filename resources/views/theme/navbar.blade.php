@@ -149,7 +149,7 @@
     }
 
     /* ========================================================
-     * บล็อกการทำงาน: เมนูสลับกลับสู่แอดมินในโหมดสวมรอย (Impersonate Menu Item)
+     * บล็อกการทำงาน: เมนูสลับกลับสู่แอดมินในโหมดสวมสิทธิ์ (Impersonate Menu Item)
      * ลำดับการทำงาน:
      * 1. กำหนดสีหลักเป็นสีส้ม Amber #f59e0b ทั้งไอคอนและตัวหนังสือ เพื่อให้คมชัด อ่านง่าย ไม่ซีดเหมือน text-warning
      * 2. เมื่อนำเมาส์ไปชี้ (:hover) จะเปลี่ยนพื้นหลังเป็น #fffbeb (Amber 50) และตัวหนังสือเข้มขึ้นเป็น #d97706
@@ -170,7 +170,7 @@
     }
 
     /* ========================================================
-     * โหมดสวมรอย (Admin Impersonation Pill Badge)
+     * โหมดสวมสิทธิ์ (Admin Impersonation Pill Badge)
      * ออกแบบสไตล์ Minimal Enterprise คลีน สบายตา เข้ากับ Navbar สีขาว
      * ======================================================== */
     .impersonate-badge-nav {
@@ -268,7 +268,63 @@
         box-shadow: 0 2px 5px rgba(234, 88, 12, 0.25);
     }
 
-    .impersonate-btn-return:active {
+    /* ปุ่มกลับเข้าสู่การจัดทำเอกสาร สไตล์เดียวกับปุ่มในภาพตัวอย่าง (สีน้ำเงิน ขอบมน 8px) */
+    .btn-return-workspace {
+        background-color: #2563eb;
+        color: #ffffff !important;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 14px;
+        font-size: 13.5px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+        line-height: 1.35;
+        box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-return-workspace:hover {
+        background-color: #1d4ed8;
+        color: #ffffff !important;
+        transform: translateY(-0.5px);
+        box-shadow: 0 3px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-return-workspace:active {
+        transform: translateY(0);
+    }
+
+    /* ปุ่มเข้าสู่ระบบ สไตล์เดียวกับปุ่มในภาพตัวอย่าง */
+    .btn-nav-login {
+        background-color: #2563eb;
+        color: #ffffff !important;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 16px;
+        font-size: 13.5px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        text-decoration: none;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+        line-height: 1.35;
+        box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-nav-login:hover {
+        background-color: #1d4ed8;
+        color: #ffffff !important;
+        transform: translateY(-0.5px);
+        box-shadow: 0 3px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-nav-login:active {
         transform: translateY(0);
     }
 </style>
@@ -276,14 +332,32 @@
 <nav class="navbar navbar-expand bg-white p-0 pe-4 border-bottom border-slate-200/70 sticky-top"
     style="height: 60px; border-bottom: 1px solid #f1f5f9;">
     <div class="container-fluid p-0 d-flex align-items-center h-100">
-        <!-- กล่องสำหรับปุ่ม toggle sidebar: กว้าง 70px เท่ากับความกว้าง Sidebar ตอนพับ จัดกึ่งกลางตรงเป๊ะระดับพิกเซล -->
-        <div class="d-flex align-items-center justify-content-center" style="width: 70px; height: 60px; flex-shrink: 0;">
-            <button class="btn btn-link border-0 p-0 d-flex align-items-center justify-content-center" type="button"
-                id="sidebarToggleBtn" title="พับ/ขยายเมนู"
-                style="width: 38px; height: 38px; border-radius: 8px; color: #475569; text-decoration: none; transition: background 0.15s ease;">
-                <i class="fas fa-bars" id="toggleIcon"></i>
-            </button>
-        </div>
+        @php
+            $isHomePage = request()->is('/');
+            $isLoggedIn = session('logged_in') ? true : false;
+            $userRole = session('role');
+            $backToDashboardUrl = match ($userRole) {
+                'admin' => url('/pc-csmju'),
+                'teacher' => url('/teacher'),
+                'officer' => url('/officer'),
+                'student' => url('/student'),
+                default => url('/login'),
+            };
+        @endphp
+
+        <!-- กล่องสำหรับปุ่ม toggle sidebar: กว้าง 70px (ซ่อนในหน้าแรกสาธารณะ) -->
+        @if (!$isHomePage)
+            <div class="d-flex align-items-center justify-content-center"
+                style="width: 70px; height: 60px; flex-shrink: 0;">
+                <button class="btn btn-link border-0 p-0 d-flex align-items-center justify-content-center" type="button"
+                    id="sidebarToggleBtn" title="พับ/ขยายเมนู"
+                    style="width: 38px; height: 38px; border-radius: 8px; color: #475569; text-decoration: none; transition: background 0.15s ease;">
+                    <i class="fas fa-bars" id="toggleIcon"></i>
+                </button>
+            </div>
+        @else
+            <div class="ps-3 ps-md-4"></div>
+        @endif
 
         <!-- โลโก้ LUMIÈRE -->
         <a class="navbar-brand me-auto ps-2" href="{{ url('/') }}"
@@ -306,129 +380,163 @@
 
         <!-- ส่วนผู้ใช้งาน (Smooth Custom Dropdown สวยและสมูตแบบเดียวกับ custom_select) -->
         <div class="ms-auto d-flex align-items-center pe-2 gap-2">
-            {{-- ป้ายแจ้งเตือนเมื่ออยู่ในโหมดสวมรอย (User Impersonation Pill Badge) ภายใน Navbar --}}
-            @if (session()->has('impersonator_admin'))
-                @php
-                    $adminOrig = session('impersonator_admin');
-                    $currentRoleCode = session('role');
-                    $currentRoleLabel = match ($currentRoleCode) {
-                        'teacher' => 'อาจารย์',
-                        'officer' => 'เจ้าหน้าที่',
-                        'student' => 'นักศึกษา',
-                        'admin' => 'ผู้ดูแลระบบ',
-                        default => $currentRoleCode,
-                    };
-                @endphp
-                <!-- ก้อนแสดงสถานะการสวมรอยใน Navbar (Responsive รองรับทั้งมือถือ แท็บเล็ต เดสก์ท็อป) -->
-                <div class="impersonate-badge-nav">
-                    <span class="impersonate-live-dot" title="กำลังใช้งานในโหมดสวมรอย"></span>
-                    <span class="impersonate-text d-none d-md-inline-flex">
-                        <span>สวมรอย:</span>
-                        <span class="impersonate-name" title="{{ session('name') }}">{{ session('name') }}</span>
-                        <span class="impersonate-role-pill">{{ $currentRoleLabel }}</span>
-                    </span>
-                    <a href="{{ route('admin.stop_impersonate') }}" class="impersonate-btn-return"
-                        title="สลับกลับสู่บัญชีแอดมิน (เดิม: {{ $adminOrig['name'] ?? 'Admin' }})">
-                        <i class="fas fa-sign-out-alt"></i>
-                        <span>กลับสู่แอดมิน</span>
+            @if ($isLoggedIn)
+                {{-- ถ้าอยู่ในหน้าแรกสาธารณะ: แสดงปุ่ม "กลับเข้าสู่การจัดทำเอกสาร" สไตล์เดียวกับปุ่มสลับกลับสู่แอดมิน --}}
+                @if ($isHomePage)
+                    <a href="{{ $backToDashboardUrl }}" class="btn-return-workspace"
+                        title="กลับไปยังหน้าจัดการเอกสารและโครงงาน">
+                        <i class="fas fa-file-signature"></i>
+                        <span>กลับเข้าสู่การจัดทำเอกสาร</span>
                     </a>
-                </div>
-            @endif
+                @endif
 
-            {{-- กล่องกระดิ่งแจ้งเตือนบน Navbar (แสดงเฉพาะ student, teacher, officer / ซ่อนสำหรับแอดมิน) --}}
-            @if (session('role') !== 'admin')
-                @include('theme.boxnotify')
-            @endif
-
-            <div class="user-profile-wrapper" id="userProfileWrapper">
-                <div class="user-profile-trigger" id="userProfileTrigger" tabindex="0" role="button"
-                    title="เมนูผู้ใช้งาน">
-                    <div class="user-avatar-circle">
-                        @if (!empty($navUserPic) && file_exists(public_path($navUserPic)))
-                            <img src="{{ asset($navUserPic) }}" alt="Avatar" class="w-100 h-100"
-                                style="object-fit: cover;">
-                        @else
-                            <i class="fa-solid fa-user"></i>
-                        @endif
+                {{-- ป้ายแจ้งเตือนเมื่ออยู่ในโหมดสวมสิทธิ์ (User Impersonation Pill Badge) ภายใน Navbar --}}
+                @if (session()->has('impersonator_admin') && session('role') !== 'admin')
+                    @php
+                        $adminOrig = session('impersonator_admin');
+                        $currentRoleCode = session('role');
+                        $currentRoleLabel = match ($currentRoleCode) {
+                            'teacher' => 'อาจารย์',
+                            'officer' => 'เจ้าหน้าที่',
+                            'student' => 'นักศึกษา',
+                            'admin' => 'ผู้ดูแลระบบ',
+                            default => $currentRoleCode,
+                        };
+                    @endphp
+                    <!-- ก้อนแสดงสถานะการสวมสิทธิ์ใน Navbar (Responsive รองรับทั้งมือถือ แท็บเล็ต เดสก์ท็อป) -->
+                    <div class="impersonate-badge-nav">
+                        <span class="impersonate-live-dot" title="กำลังใช้งานในโหมดสวมสิทธิ์"></span>
+                        <span class="impersonate-text d-none d-md-inline-flex">
+                            <span>สวมสิทธิ์:</span>
+                            <span class="impersonate-name" title="{{ session('name') }}">{{ session('name') }}</span>
+                            <span class="impersonate-role-pill">{{ $currentRoleLabel }}</span>
+                        </span>
+                        <a href="{{ route('admin.stop_impersonate') }}" class="impersonate-btn-return"
+                            title="สลับกลับสู่บัญชีแอดมิน (เดิม: {{ $adminOrig['name'] ?? 'Admin' }})">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>กลับสู่แอดมิน</span>
+                        </a>
                     </div>
-                    <span class="fw-semibold text-slate-800 text-truncate" style="max-width: 140px;">
-                        {{ session('username') ?? 'Admin' }}
-                    </span>
-                    <i class="fas fa-chevron-down user-profile-arrow ms-1"></i>
-                </div>
+                @else
+                    @php
+                        if (session()->has('impersonator_admin') && session('role') === 'admin') {
+                            session()->forget('impersonator_admin');
+                        }
+                    @endphp
+                @endif
 
-                <ul class="user-profile-menu">
-                    <li class="user-profile-header">
-                        <div class="d-flex align-items-center gap-2">
-                            <div class="user-avatar-circle">
-                                @if (!empty($navUserPic) && file_exists(public_path($navUserPic)))
-                                    <img src="{{ asset($navUserPic) }}" alt="Avatar"
-                                        class="w-100 h-100 view-image-trigger"
-                                        style="object-fit: cover; cursor: pointer;" title="คลิกเพื่อดูรูปขนาดใหญ่">
-                                @else
-                                    <i class="fa-solid fa-user"></i>
-                                @endif
-                            </div>
+                {{-- ปุ่มสลับโหมด อาจารย์ <-> แอดมิน สำหรับอาจารย์ที่ได้รับสิทธิ์ is_admin --}}
+                @if (session('base_role') === 'teacher' && session('is_admin') && !session()->has('impersonator_admin') && !$isHomePage)
+                    <a href="{{ route('role.switch_mode') }}"
+                        class="btn btn-sm rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs fw-medium"
+                        style="font-size: 12px; {{ session('role') === 'admin' ? 'background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;' : 'background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;' }}"
+                        title="{{ session('role') === 'admin' ? 'สลับกลับไปใช้งานโหมดอาจารย์' : 'สลับไปใช้งานโหมดผู้ดูแลระบบ (Admin)' }}">
+                        <i class="fas {{ session('role') === 'admin' ? 'fa-chalkboard-teacher' : 'fa-user-shield' }}"></i>
+                        <span class="d-none d-sm-inline">{{ session('role') === 'admin' ? 'สลับเป็นอาจารย์' : 'สลับเป็นแอดมิน' }}</span>
+                    </a>
+                @endif
 
-                            <div class="text-truncate">
-                                <div class="fw-bold text-dark text-truncate" style="font-size: 14px;">
-                                    {{ session('username') ?? 'Admin' }}
+                {{-- กล่องกระดิ่งแจ้งเตือนบน Navbar (แสดงเฉพาะ student, teacher, officer / ซ่อนสำหรับแอดมิน และซ่อนในหน้าแรก) --}}
+                @if (session('role') !== 'admin' && !$isHomePage)
+                    @include('theme.boxnotify')
+                @endif
+
+                <div class="user-profile-wrapper" id="userProfileWrapper">
+                    <div class="user-profile-trigger" id="userProfileTrigger" tabindex="0" role="button"
+                        title="เมนูผู้ใช้งาน">
+                        <div class="user-avatar-circle">
+                            @if (!empty($navUserPic) && file_exists(public_path($navUserPic)))
+                                <img src="{{ asset($navUserPic) }}" alt="Avatar" class="w-100 h-100"
+                                    style="object-fit: cover;">
+                            @else
+                                <i class="fa-solid fa-user"></i>
+                            @endif
+                        </div>
+                        <span class="fw-semibold text-slate-800 text-truncate" style="max-width: 140px;">
+                            {{ session('name') ?? (session('username') ?? 'Admin') }}
+                        </span>
+                        <i class="fas fa-chevron-down user-profile-arrow ms-1"></i>
+                    </div>
+
+                    <ul class="user-profile-menu">
+                        <li class="user-profile-header">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="user-avatar-circle">
+                                    @if (!empty($navUserPic) && file_exists(public_path($navUserPic)))
+                                        <img src="{{ asset($navUserPic) }}" alt="Avatar"
+                                            class="w-100 h-100 view-image-trigger"
+                                            style="object-fit: cover; cursor: pointer;" title="คลิกเพื่อดูรูปขนาดใหญ่">
+                                    @else
+                                        <i class="fa-solid fa-user"></i>
+                                    @endif
+                                </div>
+
+                                <div class="text-truncate">
+                                    <div class="fw-bold text-dark text-truncate" style="font-size: 14px;">
+                                        {{ session('name') ?? (session('username') ?? 'Admin') }}
+                                    </div>
+                                    <div class="text-muted text-truncate" style="font-size: 11.5px;">
+                                        {{ session('email') ?? '-' }}
+                                    </div>
                                 </div>
                             </div>
-                            <span class="text-muted text-nowrap flex-shrink-0 ms-auto"
-                                style="font-size: 10px; opacity: 0.85;">
-                                @if (session('role'))
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle"
-                                        style="font-size: 10.5px; font-weight: 500;">
-                                        <i class="fas fa-shield-halved"></i>
-                                    </span>
-                                @endif
-                            </span>
-                        </div>
-                    </li>
+                        </li>
 
-                    <li>
-                        @if (session('role') === 'admin')
-                            <a class="user-profile-item" href="{{ url('#') }}">
-                                <i class="fas fa-database text-primary" style="width: 18px;"></i>
-                                <span>ฐานข้อมูล</span>
-                            </a>
+                        <li>
+                            @if ($isHomePage)
+                                <a class="user-profile-item" href="{{ $backToDashboardUrl }}">
+                                    <i class="fas fa-file-signature text-primary" style="width: 18px;"></i>
+                                    <span>กลับเข้าสู่การจัดทำเอกสาร</span>
+                                </a>
+                            @endif
+                            {{-- ก่อนหน้า: แสดงเมนูโปรไฟล์ของแอดมิน/ผู้ใช้ใน Navbar --}}
+                            {{-- ทำงาน: แสดงปุ่ม "ฐานข้อมูล" เฉพาะผู้ดูแลระบบ (Admin) เปิดไปยัง http://localhost:8082/ ในแท็บใหม่ --}}
+                            {{-- ถัดไป: แสดงปุ่ม "แก้ไขบัญชีผู้ใช้" เพื่อเปิด Modal แก้ไขข้อมูลส่วนตัว --}}
+                            @if (session('role') === 'admin' && !session()->has('impersonator_admin'))
+                                <a class="user-profile-item" href="{{ env('DB_ADMIN_URL', 'http://localhost:8082/') }}"
+                                    target="_blank" rel="noopener noreferrer">
+                                    <i class="fas fa-database text-primary" style="width: 18px;"></i>
+                                    <span>ฐานข้อมูล</span>
+                                </a>
+                            @endif
                             <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal"
                                 data-bs-target="#modalEditProfile">
                                 <i class="fas fa-sliders-h text-primary" style="width: 18px;"></i>
                                 <span>แก้ไขบัญชีผู้ใช้</span>
                             </a>
+                        </li>
+                        @if (session()->has('impersonator_admin'))
+                            {{-- ในโหมดสวมสิทธิ์: ซ่อนปุ่มออกจากระบบถาวร และแสดงเฉพาะปุ่มสลับกลับสู่แอดมิน เพื่อความปลอดภัยและไม่ให้ Log สับสน --}}
+                            <li class="user-menu-divider"></li>
+                            <li>
+                                <a class="user-profile-item impersonate-item fw-semibold"
+                                    href="{{ route('admin.stop_impersonate') }}">
+                                    <i class="fas fa-user-shield" style="width: 18px;"></i>
+                                    <span>สลับกลับสู่แอดมิน</span>
+                                </a>
+                            </li>
                         @else
-                            <a class="user-profile-item" href="javascript:void(0)" data-bs-toggle="modal"
-                                data-bs-target="#modalEditProfile">
-                                <i class="fas fa-sliders-h text-primary" style="width: 18px;"></i>
-                                <span>แก้ไขบัญชีผู้ใช้</span>
-                            </a>
+                            {{-- ในโหมดใช้งานปกติทั่วไป: แสดงปุ่มออกจากระบบตามปกติ --}}
+                            <li class="user-menu-divider"></li>
+                            <li>
+                                <a class="user-profile-item logout-item" href="javascript:void(0)"
+                                    data-bs-toggle="modal" data-bs-target="#modalLogout">
+                                    <i class="fas fa-arrow-right-from-bracket" style="width: 18px;"></i>
+                                    <span>ออกจากระบบ</span>
+                                </a>
+                            </li>
                         @endif
-                    </li>
-                    @if (session()->has('impersonator_admin'))
-                        {{-- ในโหมดสวมรอย: ซ่อนปุ่มออกจากระบบถาวร และแสดงเฉพาะปุ่มสลับกลับสู่แอดมิน เพื่อความปลอดภัยและไม่ให้ Log สับสน --}}
-                        <li class="user-menu-divider"></li>
-                        <li>
-                            <a class="user-profile-item impersonate-item fw-semibold" href="{{ route('admin.stop_impersonate') }}">
-                                <i class="fas fa-user-shield" style="width: 18px;"></i>
-                                <span>สลับกลับสู่แอดมิน</span>
-                            </a>
-                        </li>
-                    @else
-                        {{-- ในโหมดใช้งานปกติทั่วไป: แสดงปุ่มออกจากระบบตามปกติ --}}
-                        <li class="user-menu-divider"></li>
-                        <li>
-                            <a class="user-profile-item logout-item" href="javascript:void(0)" data-bs-toggle="modal"
-                                data-bs-target="#modalLogout">
-                                <i class="fas fa-arrow-right-from-bracket" style="width: 18px;"></i>
-                                <span>ออกจากระบบ</span>
-                            </a>
-                        </li>
-                    @endif
-                </ul>
-            </div>
+                    </ul>
+                </div>
+            @else
+                {{-- ถ้ายังไม่ได้เข้าสู่ระบบ: แสดงปุ่ม "เข้าสู่ระบบ (Login)" สไตล์เดียวกับปุ่มในภาพตัวอย่าง --}}
+                <a href="{{ url('/login') }}" class="btn-nav-login" title="เข้าสู่ระบบ CS-DocProject">
+                    <i class="fas fa-sign-in-alt"></i>
+                    <span>เข้าสู่ระบบ</span>
+                </a>
+            @endif
         </div>
+    </div>
     </div>
 </nav>
 

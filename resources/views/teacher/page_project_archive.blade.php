@@ -519,21 +519,16 @@
         }
     }
 
-    /* การ์ดสถิติภาพรวม */
+    /* การ์ดสถิติภาพรวม - แสดงข้อมูลอย่างเดียว ไม่ยกหรือเปลี่ยนสีเมื่อชี้ */
     .stat-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 14px;
         padding: 1.1rem 1.25rem;
         box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.04);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
         display: flex;
         align-items: center;
         justify-content: space-between;
-    }
-    .stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.08);
     }
     .stat-icon-wrap {
         width: 48px;

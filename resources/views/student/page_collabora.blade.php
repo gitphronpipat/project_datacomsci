@@ -889,7 +889,7 @@
                     <i class="fas fa-arrow-left me-1"></i> กลับสู่ปัจจุบัน (v{{ $currentVersion ?? 1 }})
                 </a>
                 @php
-                    $isLockedInCollab = in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved', 'publish']) || in_array($curProjStatus, ['publish', 'success', 'completed']);
+                    $isLockedInCollab = in_array($docInfo['status'] ?? 'draft', ['submitted', 'forwarded_to_officer', 'waiting_exam', 'approved', 'success_approved', 'publish']) || in_array($curProjStatus, ['publish', 'success', 'completed']);
                 @endphp
                 @if(!$isLockedInCollab)
                     <button type="button" 
@@ -926,8 +926,8 @@
                     $sendBtnLabel = 'ส่งตรวจ (รอบ 100%)';
                     $sentBtnLabel = 'ส่งให้อาจารย์แล้ว (รอบ 100%)';
                 } else {
-                    $sendBtnLabel = $isRevisionDoc ? 'ส่งที่แก้ไข' : 'ส่งตรวจ';
-                    $sentBtnLabel = $isRevisionDoc ? 'ส่งที่แก้ไขแล้ว' : 'ส่งให้อาจารย์แล้ว';
+                    $sendBtnLabel = $isRevisionDoc ? 'ส่งตรวจ' : 'ส่งตรวจ';
+                    $sentBtnLabel = $isRevisionDoc ? 'ส่งให้อาจารย์ตรวจแล้ว' : 'ส่งให้อาจารย์ตรวจแล้ว';
                 }
             @endphp
 
@@ -975,11 +975,7 @@
                 <span id="fsText">เต็มจอ</span>
             </button>
 
-            <!-- ปุ่มเปิด-ปิดแถบสไตล์ด่วนฝั่งขวา -->
-            <button id="btnToggleSidebar" class="btn-sidebar-toggle" onclick="toggleSidebar()" title="เปิด/ปิด แถบสไตล์ด่วน">
-                <i class="fas fa-bolt text-warning"></i>
-                <span id="sidebarBtnText">สไตล์ด่วน</span>
-            </button>
+
 
             <!-- [บล็อก: ปุ่มวงกลมเปิดคู่มือการใช้งาน Collabora] -->
             <!-- ก่อนหน้า: ผู้ใช้ต้องการคำแนะนำในการใช้งาน หรือคีย์ลัด หรือวิธีส่งเล่ม -->
@@ -1015,48 +1011,7 @@
             </iframe>
         </div>
 
-        <!-- แถบเครื่องมือรวมฝั่งขวา (Unified Right Workspace Sidebar: ติชม & แก้ไข + สไตล์ด่วน) -->
-        <aside id="custom-sidebar" class="custom-sidebar is-collapsed">
-            <!-- ส่วนหัวแถบสไตล์ด่วน พร้อมปุ่มปิด -->
-            <div class="sidebar-header-unified d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-                <div class="d-flex align-items-center gap-2">
-                    <i class="fas fa-bolt text-warning fs-6"></i>
-                    <span class="fw-bold text-dark" style="font-size: 13.5px;">สไตล์ด่วน (คลิกเดียวติด)</span>
-                </div>
-                <button type="button" class="sidebar-close-btn" onclick="closeRightSidebar()" title="ปิดแถบด้านข้าง">&times;</button>
-            </div>
 
-            <!-- ================= แถบสไตล์ด่วน (คลิกเดียวติด) ================= -->
-            <div id="panelTabStyles" class="sidebar-body">
-                <div class="sidebar-card">
-                    <div class="sidebar-card-title">
-                        <i class="fas fa-magic text-warning"></i> สไตล์มาตรฐานราชการด่วน
-                    </div>
-                    <div class="preset-list">
-                        <button type="button" class="preset-btn" onclick="applyPresetStyle('TH Sarabun New', 18, true, false, 0)">
-                            <span class="preset-name">หัวเรื่องหลัก (บทที่)</span>
-                            <span class="preset-desc">TH Sarabun New 18pt ตัวหนา</span>
-                        </button>
-                        <button type="button" class="preset-btn" onclick="applyPresetStyle('TH Sarabun New', 16, true, false, 0)">
-                            <span class="preset-name">หัวเรื่องรอง (ข้อ 1.1)</span>
-                            <span class="preset-desc">TH Sarabun New 16pt ตัวหนา</span>
-                        </button>
-                        <button type="button" class="preset-btn" onclick="applyPresetStyle('TH Sarabun New', 16, false, false, 1.5, true)">
-                            <span class="preset-name">เนื้อหาปกติ (เยื้องหน้า + ชิดขอบ)</span>
-                            <span class="preset-desc">TH Sarabun New 16pt ปกติ เต็มแนวสองข้าง</span>
-                        </button>
-                        <button type="button" class="preset-btn" onclick="applyPresetStyle(null, null, false, false, 0, true)">
-                            <span class="preset-name">จัดเต็มแนว / ชิดขอบ (Justify)</span>
-                            <span class="preset-desc">จัดกระจายชิดขอบสองข้างแบบไทย</span>
-                        </button>
-                        <button type="button" class="preset-btn" onclick="applyPresetStyle('TH Sarabun New', 14, false, true, 0)">
-                            <span class="preset-name">คำอธิบาย / เชิงอรรถ</span>
-                            <span class="preset-desc">TH Sarabun New 14pt ตัวเอียง</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </aside>
     </div>
 </div>
 
@@ -1180,11 +1135,7 @@
             </div>
 
             <!-- ท้าย Modal -->
-            <div class="modal-footer bg-white py-2.5 px-4 border-top d-flex align-items-center justify-content-between" style="border-color: #e2e8f0 !important;">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
-                    ปิดหน้าต่าง
-                </button>
-
+            <div class="modal-footer bg-white py-2.5 px-4 border-top d-flex align-items-center justify-content-end" style="border-color: #e2e8f0 !important;">
                 <div id="subActionBtnContainer">
                     @if($isFullySubmitted)
                         <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
@@ -1203,7 +1154,7 @@
                             @if(!empty($hasImageWarnings))
                                 <i class="fas fa-exclamation-triangle me-1 text-warning"></i> มีรูปภาพเกิน 5 MB (ส่งไม่ได้)
                             @else
-                                <i class="fas fa-paper-plane me-1"></i> {{ $isPassed50Round ? 'ยืนยันส่งเล่มตรวจ (รอบ 100%)' : ($isRevisionDoc ? 'ยืนยันส่งที่แก้ไข' : 'ยืนยันส่งเล่มตรวจ') }}
+                                <i class="fas fa-paper-plane me-1"></i> {{ $isPassed50Round ? 'ยืนยันส่งเล่มตรวจ (รอบ 100%)' : ($isRevisionDoc ? 'ยืนยันส่งเอกสารที่แก้ไข' : 'ยืนยันส่งเล่มตรวจ') }}
                             @endif
                         </button>
                     @endif
@@ -1218,7 +1169,7 @@
 <!-- ทำงาน: แสดงหน้าต่าง Popup รวบรวมวิธีใช้งาน Collabora, การบันทึกอัตโนมัติ, สไตล์ด่วน, ระบบตรวจเล่ม และคีย์ลัด -->
 <!-- ถัดไป: ผู้ใช้สามารถกดปิดเพื่อกลับไปแก้ไขเอกสารต่อได้ตามปกติ -->
 <div class="modal fade" id="modalCollaboraGuide" tabindex="-1" aria-labelledby="modalCollaboraGuideLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 620px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 680px;">
         <div class="modal-content rounded-4 border-0 shadow overflow-hidden">
             <!-- หัว Modal -->
             <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
@@ -1231,101 +1182,291 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <!-- เนื้อหา Modal -->
-            <div class="modal-body p-4 bg-light" style="max-height: 70vh;">
-                <!-- การ์ด 1: บันทึกอัตโนมัติ -->
-                <div class="bg-white p-3 rounded-3 border mb-3 shadow-2xs">
-                    <div class="d-flex align-items-center gap-2 mb-1.5">
-                        <span class="badge bg-success-subtle text-success p-1.5 rounded-circle d-inline-flex">
-                            <i class="fas fa-cloud-check"></i>
-                        </span>
-                        <strong class="text-dark" style="font-size: 13.5px;">ระบบบันทึกอัตโนมัติ (Auto-Save)</strong>
+            @php
+                // แท็บที่ 1: รายละเอียดการทำงานของระบบเอกสารของเรา
+                $systemGuideItems = [
+                    [
+                        'title' => 'ขั้นตอนการทำงานระบบ — โครงงานทั่วไป (Project : 5 ขั้นตอน)',
+                        'icon' => 'fas fa-project-diagram',
+                        'badge_class' => 'bg-primary-subtle text-primary',
+                        'border_class' => 'border-primary-subtle',
+                        'type' => 'list',
+                        'description' => 'โครงงานทั่วไปมีการสอบ 2 รอบ (สอบ 50% และสอบ 100%) ตามลำดับดังนี้:',
+                        'items' => [
+                            ['label' => '1. เริ่มร่างและส่งเล่ม', 'text' => 'สมาชิกในกลุ่มร่วมกันจัดทำเอกสาร → กดยืนยันส่งเล่มตรวจให้ครบทุกคน (ระบบล็อกไฟล์ชั่วคราว)'],
+                            ['label' => '2. รออาจารย์ที่ปรึกษาตรวจ', 'text' => 'อาจารย์ตรวจและใส่คอมเมนต์ (หากต้องแก้ไข จะส่งกลับมาให้นักศึกษาแก้แล้วส่งใหม่) เมื่อผ่านจะส่งต่อให้เจ้าหน้าที่'],
+                            ['label' => '3. รอเจ้าหน้าที่ตรวจและอนุญาตสอบ 50%', 'text' => 'เจ้าหน้าที่ตรวจสอบเอกสาร เมื่ออนุมัติแล้วจึงจะมีสิทธิ์สอบ 50%'],
+                            ['label' => '4. รอผลสอบและส่งเล่มรอบ 100%', 'text' => 'เมื่อสอบ 50% ผ่าน สถานะจะเปลี่ยนเพื่อเตรียมส่งเล่มรอบ 100% → ผ่านอาจารย์และเจ้าหน้าที่ตรวจ → สอบ 100%'],
+                            ['label' => '5. ผ่านสมบูรณ์และเผยแพร่', 'text' => 'หลังสอบ 100% เสร็จ รอระบบเปลี่ยนสถานะเป็น "ผ่านสมบูรณ์" และรอเจ้าหน้าที่ดำเนินการ "เผยแพร่" เข้าคลัง'],
+                        ],
+                    ],
+                    [
+                        'title' => 'ขั้นตอนการทำงานระบบ — สหกิจศึกษา (Co-op : 4 ขั้นตอน)',
+                        'icon' => 'fas fa-briefcase',
+                        'badge_class' => 'bg-info-subtle text-info',
+                        'border_class' => 'border-info-subtle',
+                        'type' => 'list',
+                        'description' => 'สหกิจศึกษาไม่มีรอบสอบ 50% จะดำเนินการสอบ 100% รอบเดียวตามลำดับดังนี้:',
+                        'items' => [
+                            ['label' => '1. เริ่มร่างและส่งเล่ม', 'text' => 'นักศึกษาจัดทำเอกสาร → กดยืนยันส่งเล่มตรวจ (ระบบล็อกไฟล์ชั่วคราว)'],
+                            ['label' => '2. รออาจารย์ที่ปรึกษาตรวจ', 'text' => 'อาจารย์ตรวจและใส่คอมเมนต์ (หากต้องแก้ไข จะส่งกลับมาให้แก้แล้วส่งใหม่) เมื่อผ่านจะส่งต่อให้เจ้าหน้าที่'],
+                            ['label' => '3. รอเจ้าหน้าที่ตรวจและอนุญาตสอบ 100%', 'text' => 'เจ้าหน้าที่ตรวจสอบเอกสาร เมื่ออนุมัติแล้วจึงจะมีสิทธิ์สอบ 100%'],
+                            ['label' => '4. ผ่านสมบูรณ์และเผยแพร่', 'text' => 'หลังสอบ 100% เสร็จ รอระบบเปลี่ยนสถานะเป็น "ผ่านสมบูรณ์" และรอเจ้าหน้าที่ดำเนินการ "เผยแพร่" เข้าคลัง'],
+                        ],
+                    ],
+                    [
+                        'title' => 'การนำเข้าไฟล์ .odt จากเครื่อง (ในหน้า Dashboard นักศึกษา)',
+                        'icon' => 'fas fa-file-import',
+                        'badge_class' => 'bg-primary-subtle text-primary',
+                        'type' => 'text',
+                        'description' => 'สามารถกดปุ่ม "นำเข้า .odt" ข้างปุ่มดาวน์โหลดในหน้า Dashboard (เฉพาะตอนสถานะแก้ไขได้) เพื่อนำไฟล์ .odt ที่ทำจากเครื่องมาใช้เป็นเอกสารหลักแทน โดยระบบจะสำรองไฟล์เดิมเก็บไว้ในประวัติเป็น "เวอร์ชันก่อนนำไฟล์เข้า" ให้อัตโนมัติ (มีผลกับเพื่อนร่วมกลุ่มทุกคน)',
+                    ],
+                    [
+                        'title' => 'ระบบบันทึกอัตโนมัติ (Auto-Save)',
+                        'icon' => 'fas fa-cloud-check',
+                        'badge_class' => 'bg-success-subtle text-success',
+                        'type' => 'text',
+                        'description' => 'Collabora จะบันทึกการพิมพ์และแก้ไขเอกสารขึ้นสู่เซิร์ฟเวอร์โดยอัตโนมัติทุกครั้ง ไม่จำเป็นต้องกดเซฟบ่อยๆ หรือจะกด Ctrl + S เพื่อบันทึกทันทีก็ได้',
+                    ],
+                    [
+                        'title' => 'พิมพ์และแก้ไขร่วมกันแบบเรียลไทม์ (Real-time Co-editing)',
+                        'icon' => 'fas fa-users',
+                        'badge_class' => 'bg-primary-subtle text-primary',
+                        'type' => 'text',
+                        'description' => 'สมาชิกในกลุ่มโครงงานทุกคนและอาจารย์ที่ปรึกษาใช้ไฟล์เอกสารเดียวกันแบบเรียลไทม์ (เห็นเคอร์เซอร์ของเพื่อนสดๆ) ดังนั้นการแก้ไข ลบข้อความ ยอมรับ/ปฏิเสธรอยแก้ หรือปิดฟังก์ชันใดๆ จะส่งผลต่อเอกสารของเพื่อนร่วมกลุ่มและอาจารย์ทุกคนทันที',
+                    ],
+                    [
+                        'title' => 'แถบ "💬 ติชม & แก้ไข" และขั้นตอนส่งกลับแก้ไขจากอาจารย์',
+                        'icon' => 'fas fa-comment-dots',
+                        'badge_class' => 'bg-danger-subtle text-danger',
+                        'type' => 'text',
+                        'description' => 'เมื่ออาจารย์ตรวจเล่มและส่งกลับแก้ไข นักศึกษาสามารถเปิดดูข้อความสั่งแก้จากแถบด้านบนหรือคอมเมนต์ในเอกสาร เมื่อแก้ไขตรงจุดนั้นเสร็จแล้วให้กดปุ่ม "✓ แก้ไขแล้วส่วนนี้" เพื่อบันทึกสถานะให้อาจารย์ทราบ',
+                    ],
+                    [
+                        'title' => 'การยืนยันส่งเล่มตรวจร่วมกัน (Group Co-Approval)',
+                        'icon' => 'fas fa-file-signature',
+                        'badge_class' => 'bg-info-subtle text-info',
+                        'type' => 'text',
+                        'description' => 'เมื่อเล่มพร้อมส่งตรวจ สมาชิกในกลุ่มทุกคนต้องคลิกปุ่ม "ส่งตรวจ" เพื่อยืนยัน เมื่อครบ 100% ระบบจะสร้างเวอร์ชันสำรองและล็อกเป็นโหมดอ่านอย่างเดียวเพื่อส่งให้อาจารย์ที่ปรึกษา',
+                    ],
+                    [
+                        'title' => 'การใส่รูปภาพความละเอียดสูง (ย่อระดับ Full HD อัตโนมัติ)',
+                        'icon' => 'fas fa-image',
+                        'badge_class' => 'bg-success-subtle text-success',
+                        'type' => 'text',
+                        'description' => 'สามารถแทรกรูปถ่ายจากมือถือหรือภาพแคปหน้าจอขนาดใหญ่ได้ทันทีโดยไม่ต้องลดขนาดเอง ระบบหลังบ้านจะย่อความละเอียดระดับ Full HD (1920px / ~330 DPI บน A4) ให้เองตอนบันทึก โดยขนาดกรอบรูปบนกระดาษยังเท่าเดิม',
+                    ],
+                ];
+
+                // แท็บที่ 2: เครื่องมือ Collabora & คำถามที่พบบ่อย (กดเพื่อขยายดูคำตอบ)
+                $toolFaqItems = [
+                    [
+                        'id' => 'faqRecordMode',
+                        'question' => 'ทำไมพิมพ์แล้วขึ้นขีดเส้นใต้สีๆ หรือกดลบแล้วตัวหนังสือไม่หาย (เป็นเส้นขีดฆ่า)?',
+                        'tag' => 'ฟังก์ชันที่เปิดไว้: Review > Record',
+                        'icon' => 'fas fa-highlighter',
+                        'badge_class' => 'bg-warning-subtle text-warning-emphasis',
+                        'border_class' => 'border-warning-subtle',
+                        'type' => 'list',
+                        'description' => 'ไม่ได้พังครับ! เป็นเพราะระบบเปิดโหมด Record (บันทึกการเปลี่ยนแปลง) ไว้ เพื่อให้อาจารย์และเพื่อนในกลุ่มเห็นประวัติการแก้ทุกจุด:',
+                        'items' => [
+                            ['label' => 'ขีดเส้นใต้สีๆ', 'text' => 'คือข้อความที่ถูกพิมพ์เพิ่มเข้ามาใหม่ (เพื่อนและอาจารย์จะเห็นชื่อผู้แก้และสีแยกตามคน)'],
+                            ['label' => 'เส้นขีดฆ่าสีๆ (ลบไม่หาย)', 'text' => 'คือข้อความที่กดลบไปแล้ว แต่ระบบเก็บประวัติไว้ให้เพื่อนร่วมกลุ่มและอาจารย์ดูย้อนหลัง'],
+                            ['label' => 'ทำยังไงถึงจะหายขาด (มีผลกับทั้งกลุ่ม)', 'text' => 'ไปที่แท็บ Review → กด Accept เพื่อยืนยันการแก้ (คำที่ขีดฆ่าจะหายถาวร) หรือ Reject เพื่อย้อนกลับ ⚠️ ข้อควรระวัง: เมื่อกด Accept/Reject แล้ว เพื่อนร่วมกลุ่มและอาจารย์จะไม่เห็นรอยแก้ไขจุดนั้นอีก ควรตกลงกับเพื่อนก่อนกด'],
+                            ['label' => 'ซ่อนรอยชั่วคราว / ปิด Record', 'text' => 'กดปิดปุ่ม Show เพื่อซ่อนรอยขีดฆ่าบนหน้าจอชั่วคราว (ประวัติยังอยู่ครบ) ⚠️ แต่หากกดปิดปุ่ม Record จะเป็นการปิดบันทึกประวัติของไฟล์นี้ เพื่อนที่เข้ามาแก้ต่อจะไม่มีประวัติรอยแก้ให้ดูเช่นกัน'],
+                        ],
+                    ],
+                    [
+                        'id' => 'faqTocUpdate',
+                        'question' => 'เพิ่มบทใหม่แล้วทำไมไม่ขึ้นในสารบัญ? วิธีอัปเดตสารบัญทำยังไง?',
+                        'tag' => 'Styles & Update Index',
+                        'icon' => 'fas fa-list-ol',
+                        'badge_class' => 'bg-primary-subtle text-primary',
+                        'type' => 'list',
+                        'description' => 'สารบัญอัตโนมัติจะดึงเฉพาะข้อความที่ตั้ง Style เป็น Heading 1–3 เท่านั้น (ไม่ดึงข้อความที่ปรับตัวหนาเอง):',
+                        'items' => [
+                            ['label' => '1. ตั้ง Style หัวข้อ', 'text' => 'คลุมชื่อบทเลือก Heading 1, หัวข้อรองเลือก Heading 2, หัวข้อย่อยเลือก Heading 3 ส่วนเนื้อหาเลือก Text Body'],
+                            ['label' => '2. อัปเดตสารบัญ', 'text' => 'เลื่อนไปหน้าสารบัญ → คลิกขวาลงบนรายการสารบัญ → กด Update Index เลขหน้าและชื่อบทจะอัปเดตทันที'],
+                        ],
+                    ],
+                    [
+                        'id' => 'faqCommentsMenu',
+                        'question' => 'เมนูจุด 3 จุด (⋮) ในกล่องคอมเมนต์ของอาจารย์แต่ละอันทำอะไรได้บ้าง?',
+                        'tag' => 'Comment & Review',
+                        'icon' => 'fas fa-comment-dots',
+                        'badge_class' => 'bg-danger-subtle text-danger',
+                        'type' => 'list',
+                        'description' => 'เมื่ออาจารย์ใส่คอมเมนต์ไว้ด้านขวา นักศึกษาสามารถจัดการได้ดังนี้:',
+                        'items' => [
+                            ['label' => 'Reply / Modify', 'text' => 'ตอบกลับแจ้งอาจารย์ในชุดสนทนาเดียวกัน (เช่น "แก้ไขแล้วครับ") หรือแก้ไขข้อความตัวเอง'],
+                            ['label' => 'Resolve / Resolve Thread', 'text' => 'แนะนำให้กดเมื่อแก้ไขจุดนั้นเสร็จแล้ว เพื่อปิดงานโดยยังเก็บประวัติให้เพื่อนและอาจารย์เห็น ⚠️ ห้ามกด Remove / Remove Thread ลบคอมเมนต์อาจารย์ทิ้ง เพราะจะหายไปจากหน้าจอของเพื่อนร่วมกลุ่มและอาจารย์ทุกคนทันที'],
+                            ['label' => 'Show in navigator', 'text' => 'เปิดแถบ Navigator ด้านข้างเพื่อกระโดดไล่ดูคอมเมนต์ทั้งหมดในเล่มไม่ให้ตกหล่น'],
+                        ],
+                    ],
+                    [
+                        'id' => 'faqExportPdfWord',
+                        'question' => 'ส่งออกเป็น PDF กับดาวน์โหลด .docx (Word) ต่างกันยังไง? ทำไม Word บางบรรทัดช่องไฟเพี้ยน?',
+                        'tag' => 'Export PDF / Word',
+                        'icon' => 'fas fa-file-export',
+                        'badge_class' => 'bg-secondary-subtle text-secondary',
+                        'type' => 'list',
+                        'description' => 'เนื่องจากเอนจิน LibreOffice/Collabora กับ Microsoft Word คำนวณช่องไฟภาษาไทยต่างกัน:',
+                        'items' => [
+                            ['label' => 'Export as PDF (แนะนำที่สุด)', 'text' => 'หน้าตา ฟอนต์ TH Sarabun New และระยะห่างภาษาไทยตรงกับบนเว็บ 100% ใช้สำหรับส่งตรวจและพิมพ์เล่มจริง'],
+                            ['label' => 'ดาวน์โหลด .docx', 'text' => 'ใช้สำหรับนำไปเปิดต่อใน Microsoft Word (หากบางย่อหน้าดูห่าง/ชิดเกินไป สามารถกดจัด Justify ใน Word เพิ่มเติมได้)'],
+                        ],
+                    ],
+                    [
+                        'id' => 'faqShortcuts',
+                        'question' => 'คีย์ลัดแป้นพิมพ์ที่ใช้บ่อยใน Collabora Online มีอะไรบ้าง?',
+                        'tag' => 'Keyboard Shortcuts',
+                        'icon' => 'fas fa-keyboard',
+                        'badge_class' => 'bg-secondary-subtle text-secondary',
+                        'type' => 'shortcuts',
+                        'items' => [
+                            ['label' => 'Ctrl + S', 'text' => 'บันทึกทันที'],
+                            ['label' => 'Ctrl + Z', 'text' => 'ย้อนกลับ (Undo)'],
+                            ['label' => 'Ctrl + Y', 'text' => 'ทำซ้ำ (Redo)'],
+                            ['label' => 'Ctrl + B', 'text' => 'ตัวหนา (Bold)'],
+                            ['label' => 'Ctrl + I', 'text' => 'ตัวเอียง (Italic)'],
+                            ['label' => 'Ctrl + U', 'text' => 'ขีดเส้นใต้'],
+                            ['label' => 'Ctrl + J', 'text' => 'จัดชิดขอบสองข้าง'],
+                        ],
+                    ],
+                ];
+            @endphp
+
+            <!-- แถบค้นหา SearchBox -->
+            <div class="bg-white px-3 px-md-4 pt-2.5 pb-0 border-bottom" style="border-color: #e2e8f0 !important;">
+                <div class="position-relative mb-2">
+                    <div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm w-100"
+                        style="height: 38px; border-color: #cbd5e1 !important; transition: border-color 0.2s, box-shadow 0.2s;">
+                        <div class="position-relative flex-grow-1 h-100 d-flex align-items-center">
+                            <i class="fas fa-search position-absolute top-50 translate-middle-y text-muted"
+                                style="left: 10px; font-size: 12px;"></i>
+                            <input type="text" id="inputCollaboraGuideSearch" autocomplete="off"
+                                class="form-control form-control-sm border-0 shadow-none bg-transparent ps-4 pe-4 h-100"
+                                placeholder="ค้นหาหัวข้อคู่มือ เช่น ลบไม่หาย, สารบัญ, รูปภาพ, คีย์ลัด..."
+                                style="font-size: 13.5px; padding-left: 28px !important;">
+                            <button type="button" id="btnClearCollaboraGuideSearch"
+                                class="btn btn-link position-absolute top-50 translate-middle-y end-0 p-0 pe-2 d-none"
+                                style="border: none; text-decoration: none; z-index: 4; color: #64748b;" title="ล้างคำค้นหา">
+                                <i class="fas fa-times" style="font-size: 13px;"></i>
+                            </button>
+                        </div>
+                        <div style="width: 1px; height: 18px; background-color: #cbd5e1; flex-shrink: 0;"></div>
+                        <label for="checkHighlightCollaboraGuideSearch"
+                            class="d-flex align-items-center user-select-none mb-0 bg-light bg-opacity-50 text-nowrap h-100"
+                            style="cursor: pointer; padding-left: 8px; padding-right: 8px; gap: 5px; border-top-right-radius: 0.5rem; border-bottom-right-radius: 0.5rem;"
+                            title="เปิด/ปิดไฮไลต์คำที่ค้นหาในคู่มือ">
+                            <span class="text-secondary fw-medium" style="font-size: 11.5px;">ไฮไลต์</span>
+                            <input class="form-check-input mt-0" type="checkbox" id="checkHighlightCollaboraGuideSearch" checked
+                                style="cursor: pointer; width: 1.05em; height: 1.05em;">
+                        </label>
                     </div>
-                    <p class="text-secondary small mb-0 ps-4" style="line-height: 1.5;">
-                        Collabora จะบันทึกการพิมพ์และแก้ไขเอกสารขึ้นสู่เซิร์ฟเวอร์โดยอัตโนมัติทุกครั้ง ไม่จำเป็นต้องกดเซฟด้วยตนเอง ระบบพร้อมรองรับการปิดแท็บได้ทันทีหลังพิมพ์เสร็จ
-                    </p>
                 </div>
 
-                <!-- การ์ด 2: พิมพ์ร่วมกันแบบเรียลไทม์ -->
-                <div class="bg-white p-3 rounded-3 border mb-3 shadow-2xs">
-                    <div class="d-flex align-items-center gap-2 mb-1.5">
-                        <span class="badge bg-primary-subtle text-primary p-1.5 rounded-circle d-inline-flex">
-                            <i class="fas fa-users"></i>
-                        </span>
-                        <strong class="text-dark" style="font-size: 13.5px;">พิมพ์และแก้ไขร่วมกันได้พร้อมกัน (Real-time Co-editing)</strong>
+                <!-- แถบแท็บมาตรฐานระบบ (steppage.js) -->
+                <div class="step-tabs mb-0 border-bottom-0">
+                    <button type="button" class="step-btn active" data-step="1">
+                        <i class="fas fa-laptop-code me-1.5"></i> ระบบเอกสารของเรา
+                    </button>
+                    <span class="tab-divider"></span>
+                    <button type="button" class="step-btn" data-step="2">
+                        <i class="fas fa-tools me-1.5"></i> เครื่องมือ &amp; คำถามที่พบบ่อย
+                    </button>
+                </div>
+            </div>
+
+            <!-- เนื้อหา Modal (แบ่งเป็น 2 แท็บตาม steppage.js) -->
+            <div class="modal-body p-3 p-md-4 bg-light" style="max-height: 60vh;">
+                <!-- แท็บที่ 1: ระบบเอกสารของเรา -->
+                <div class="step-pane active" data-step="1">
+                    <div id="collaboraGuideTab1Container" class="row g-3">
+                        @foreach($systemGuideItems as $guide)
+                            <div class="col-12 guide-card-item">
+                                <div class="bg-white p-3 rounded-3 border {{ $guide['border_class'] ?? '' }} shadow-2xs">
+                                    <div class="d-flex align-items-center gap-2 mb-1.5">
+                                        <span class="badge {{ $guide['badge_class'] ?? 'bg-primary-subtle text-primary' }} p-1.5 rounded-circle d-inline-flex flex-shrink-0">
+                                            <i class="{{ $guide['icon'] ?? 'fas fa-info-circle' }}"></i>
+                                        </span>
+                                        <strong class="text-dark" style="font-size: 13.5px;">{{ $guide['title'] ?? '' }}</strong>
+                                    </div>
+                                    <p class="text-secondary small {{ !empty($guide['items']) ? 'mb-2' : 'mb-0' }} ps-4" style="line-height: 1.55;">
+                                        {{ $guide['description'] ?? '' }}
+                                    </p>
+                                    @if(($guide['type'] ?? 'text') === 'list' && !empty($guide['items']))
+                                        <ul class="text-secondary small mb-0 ps-4 ms-2" style="line-height: 1.6;">
+                                            @foreach($guide['items'] as $sub)
+                                                <li class="mb-1">
+                                                    <b class="text-dark">{{ $sub['label'] ?? '' }}:</b> {{ $sub['text'] ?? '' }}
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
-                    <p class="text-secondary small mb-0 ps-4" style="line-height: 1.5;">
-                        สมาชิกในกลุ่มโครงงานทุกคนและอาจารย์ที่ปรึกษาสามารถเปิดเข้าใช้งานเอกสารเดียวกันได้ในเวลาเดียวกัน โดยจะมองเห็นแถบเคอร์เซอร์สีของเพื่อนที่กำลังพิมพ์อยู่แบบสดๆ
-                    </p>
                 </div>
 
-                <!-- การ์ด 3: สไตล์ด่วนราชการ -->
-                <div class="bg-white p-3 rounded-3 border mb-3 shadow-2xs">
-                    <div class="d-flex align-items-center gap-2 mb-1.5">
-                        <span class="badge bg-warning-subtle text-warning-emphasis p-1.5 rounded-circle d-inline-flex">
-                            <i class="fas fa-bolt"></i>
-                        </span>
-                        <strong class="text-dark" style="font-size: 13.5px;">แถบ "⚡ สไตล์ด่วน" (คลิกเดียวติด)</strong>
-                    </div>
-                    <p class="text-secondary small mb-0 ps-4" style="line-height: 1.5;">
-                        ใช้เมาส์ <b>ไฮไลต์คลุมข้อความ</b> ในเอกสาร แล้วคลิกปุ่มสไตล์ที่ต้องการในแถบขวา เช่น <i>หัวเรื่องหลัก (18pt หนา)</i>, <i>หัวเรื่องรอง (16pt หนา)</i> หรือ <i>เนื้อหาปกติ (เยื้องหน้า 1.5 ซม. + ชิดขอบ Justify)</i> เพื่อจัดรูปเล่มให้ถูกระเบียบทันที
-                    </p>
-                </div>
+                <!-- แท็บที่ 2: เครื่องมือ Collabora & คำถามที่พบบ่อย (กดขยายดูคำตอบได้) -->
+                <div class="step-pane" data-step="2" style="display: none;">
+                    <div id="collaboraGuideTab2Container" class="row g-2.5">
+                        @foreach($toolFaqItems as $idx => $faq)
+                            @php $collapseId = $faq['id'] ?? ('guideFaq_' . $idx); @endphp
+                            <div class="col-12 guide-card-item">
+                                <div class="bg-white rounded-3 border {{ $faq['border_class'] ?? '' }} shadow-2xs overflow-hidden">
+                                    <button type="button"
+                                        class="btn w-100 text-start p-3 d-flex align-items-center justify-content-between gap-2 bg-white border-0 shadow-none guide-faq-toggle"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#{{ $collapseId }}"
+                                        aria-expanded="{{ $idx === 0 ? 'true' : 'false' }}"
+                                        aria-controls="{{ $collapseId }}">
+                                        <span class="d-flex align-items-start gap-2">
+                                            <span class="badge {{ $faq['badge_class'] ?? 'bg-primary-subtle text-primary' }} p-1.5 rounded-circle d-inline-flex flex-shrink-0 mt-0.5">
+                                                <i class="{{ $faq['icon'] ?? 'fas fa-question-circle' }}"></i>
+                                            </span>
+                                            <span>
+                                                <strong class="text-dark d-block" style="font-size: 13.5px; line-height: 1.4;">{{ $faq['question'] }}</strong>
+                                                @if(!empty($faq['tag']))
+                                                    <span class="badge bg-light text-secondary border mt-1" style="font-size: 10.5px;">{{ $faq['tag'] }}</span>
+                                                @endif
+                                            </span>
+                                        </span>
+                                        <i class="fas fa-chevron-down text-muted flex-shrink-0" style="font-size: 12px;"></i>
+                                    </button>
 
-                <!-- การ์ด 4: ติชม & ข้อความสั่งแก้ -->
-                <div class="bg-white p-3 rounded-3 border mb-3 shadow-2xs">
-                    <div class="d-flex align-items-center gap-2 mb-1.5">
-                        <span class="badge bg-danger-subtle text-danger p-1.5 rounded-circle d-inline-flex">
-                            <i class="fas fa-comment-dots"></i>
-                        </span>
-                        <strong class="text-dark" style="font-size: 13.5px;">แถบ "💬 ติชม & แก้ไข" จากอาจารย์</strong>
-                    </div>
-                    <p class="text-secondary small mb-0 ps-4" style="line-height: 1.5;">
-                        สามารถคลิกปุ่มด้านบนหรือในแถบขวาเพื่อดูข้อความที่อาจารย์ติชมหรือสั่งแก้ เมื่อนักศึกษาทำการปรับแก้ในเอกสารตรงจุดนั้นเสร็จแล้ว ให้กดปุ่ม <b>"✓ แก้ไขแล้วส่วนนี้"</b> เพื่อบันทึกสถานะให้อาจารย์ทราบ
-                    </p>
-                </div>
+                                    <div id="{{ $collapseId }}" class="collapse {{ $idx === 0 ? 'show' : '' }} guide-faq-collapse">
+                                        <div class="px-3 pb-3 pt-1 border-top" style="border-color: #f1f5f9 !important;">
+                                            @if(!empty($faq['description']))
+                                                <p class="text-secondary small {{ !empty($faq['items']) ? 'mb-2' : 'mb-0' }} ps-4" style="line-height: 1.55;">
+                                                    {{ $faq['description'] }}
+                                                </p>
+                                            @endif
 
-                <!-- การ์ด 5: ยินยอมส่งเล่มตรวจร่วมกัน -->
-                <div class="bg-white p-3 rounded-3 border mb-3 shadow-2xs">
-                    <div class="d-flex align-items-center gap-2 mb-1.5">
-                        <span class="badge bg-info-subtle text-info p-1.5 rounded-circle d-inline-flex">
-                            <i class="fas fa-file-signature"></i>
-                        </span>
-                        <strong class="text-dark" style="font-size: 13.5px;">การยืนยันส่งเล่มตรวจร่วมกัน (Group Co-Approval)</strong>
-                    </div>
-                    <p class="text-secondary small mb-0 ps-4" style="line-height: 1.5;">
-                        เมื่อเล่มพร้อมส่งตรวจ สมาชิกในกลุ่มต้องคลิกปุ่ม <b>"ส่งตรวจ"</b> เพื่อยินยอมส่งเล่ม เมื่อสมาชิกทุกคนกดยืนยันครบแล้ว เล่มจะถูกล็อคเป็นโหมดอ่านอย่างเดียวและส่งถึงอาจารย์ที่ปรึกษาโดยอัตโนมัติ
-                    </p>
-                </div>
-
-                <!-- การ์ด 6: ข้อควรระวังรูปภาพเกิน 5 MB -->
-                <div class="bg-white p-3 rounded-3 border border-warning-subtle mb-3 shadow-2xs">
-                    <div class="d-flex align-items-center gap-2 mb-1.5">
-                        <span class="badge bg-warning text-dark p-1.5 rounded-circle d-inline-flex">
-                            <i class="fas fa-exclamation-triangle"></i>
-                        </span>
-                        <strong class="text-dark" style="font-size: 13.5px;">ข้อควรระวัง: ห้ามแทรกรูปภาพเกิน 5 MB</strong>
-                    </div>
-                    <p class="text-secondary small mb-0 ps-4" style="line-height: 1.5;">
-                        รูปภาพแต่ละรูปที่นำมาวางในเอกสารต้องมีขนาดไฟล์ไม่เกิน <b>5 MB</b> หากระบบตรวจพบรูปภาพขนาดเกิน จะไม่อนุญาตให้กดยืนยันส่งเล่มตรวจเพื่อความเสถียรของไฟล์เอกสาร
-                    </p>
-                </div>
-
-                <!-- การ์ด 7: คีย์ลัดแป้นพิมพ์ -->
-                <div class="bg-white p-3 rounded-3 border shadow-2xs">
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <span class="badge bg-secondary-subtle text-secondary p-1.5 rounded-circle d-inline-flex">
-                            <i class="fas fa-keyboard"></i>
-                        </span>
-                        <strong class="text-dark" style="font-size: 13.5px;">คีย์ลัดที่มีประโยชน์ (Keyboard Shortcuts)</strong>
-                    </div>
-                    <div class="row g-2 ps-4" style="font-size: 12px;">
-                        <div class="col-6 col-md-4"><span class="badge bg-light text-dark border me-1 font-monospace">Ctrl + Z</span> ย้อนกลับ (Undo)</div>
-                        <div class="col-6 col-md-4"><span class="badge bg-light text-dark border me-1 font-monospace">Ctrl + Y</span> ทำซ้ำ (Redo)</div>
-                        <div class="col-6 col-md-4"><span class="badge bg-light text-dark border me-1 font-monospace">Ctrl + B</span> ตัวหนา (Bold)</div>
-                        <div class="col-6 col-md-4"><span class="badge bg-light text-dark border me-1 font-monospace">Ctrl + I</span> ตัวเอียง (Italic)</div>
-                        <div class="col-6 col-md-4"><span class="badge bg-light text-dark border me-1 font-monospace">Ctrl + U</span> ขีดเส้นใต้</div>
-                        <div class="col-6 col-md-4"><span class="badge bg-light text-dark border me-1 font-monospace">Ctrl + J</span> จัดชิดขอบสองข้าง</div>
+                                            @if(($faq['type'] ?? 'list') === 'list' && !empty($faq['items']))
+                                                <ul class="text-secondary small mb-0 ps-4 ms-2" style="line-height: 1.6;">
+                                                    @foreach($faq['items'] as $sub)
+                                                        <li class="mb-1">
+                                                            <b class="text-dark">{{ $sub['label'] ?? '' }}:</b> {{ $sub['text'] ?? '' }}
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            @elseif(($faq['type'] ?? '') === 'shortcuts' && !empty($faq['items']))
+                                                <div class="row g-2 ps-4" style="font-size: 12px;">
+                                                    @foreach($faq['items'] as $sc)
+                                                        <div class="col-6 col-md-4">
+                                                            <span class="badge bg-light text-dark border me-1 font-monospace">{{ $sc['label'] ?? '' }}</span> {{ $sc['text'] ?? '' }}
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
@@ -1984,7 +2125,7 @@
                 } else {
                     const isPassed50Round = {{ ($curProjStatus === 'passed_50') ? 'true' : 'false' }};
                     const isRevision = typeof data.has_revision_history !== 'undefined' ? data.has_revision_history : {{ !empty($isRevisionDoc) ? 'true' : 'false' }};
-                    const confirmLabel = isPassed50Round ? 'ยืนยันส่งเล่มตรวจ (รอบ 100%)' : (isRevision ? 'ยืนยันส่งที่แก้ไข' : 'ยืนยันส่งเล่มตรวจ');
+                    const confirmLabel = isPassed50Round ? 'ยืนยันส่งเล่มตรวจ (รอบ 100%)' : (isRevision ? 'ยืนยันส่เอกสารที่แก้ไข' : 'ยืนยันส่งเล่มตรวจ');
                     btnContainer.innerHTML = `
                         <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-primary rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                             <i class="fas fa-paper-plane me-1"></i> ${confirmLabel}
@@ -2175,6 +2316,65 @@
         })
         .catch(err => {
             alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+        });
+    }
+</script>
+
+{{-- โหลดและผูกระบบค้นหาส่วนกลาง (public/js/searchbox.js) สำหรับ Modal คู่มือ Collabora --}}
+<script src="{{ asset('js/searchbox.js') }}?v={{ time() }}"></script>
+<script>
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: ผูกกล่องค้นหา SearchBox + คำแนะนำเลื่อนลง + แท็บคู่มือ (steppage.js)
+    |--------------------------------------------------------------------------
+    | • ก่อนหน้า: เปิด Modal #modalCollaboraGuide ที่มี 2 แท็บ (ระบบของเรา / เครื่องมือ & FAQ)
+    | • ทำงาน: 1. คลิกช่องค้นหา -> แสดงรายการคำถามยอดฮิตเลื่อนลงมาด้านล่างให้เลือก
+    |          2. พิมพ์หรือเลือกคำค้นหา -> กรองการ์ดทั้ง 2 แท็บด้วย SearchBox และกางคำตอบที่ตรงกันอัตโนมัติ
+    | • ถัดไป: สลับแท็บไปยังแท็บที่พบคำตอบ (หากแท็บปัจจุบันไม่พบ) พร้อมไฮไลต์คำค้นหา
+    */
+    if (window.SearchBox && document.getElementById('inputCollaboraGuideSearch')) {
+        function runGuideFilter(query) {
+            const clean = (query || '').trim();
+
+            // กรองการ์ดในแท็บที่ 1 และแท็บที่ 2 ด้วย SearchBox ส่วนกลาง
+            const count1 = window.SearchBox.filterCards('#collaboraGuideTab1Container', '.guide-card-item', query, {
+                highlightToggle: '#checkHighlightCollaboraGuideSearch',
+                noResultText: 'ไม่พบข้อมูลในแท็บ "ระบบเอกสารของเรา"',
+                noResultSubText: 'ลองสลับไปดูแท็บ "เครื่องมือ & คำถามที่พบบ่อย" หรือค้นหาคำอื่น',
+                notFoundId: 'collaboraGuideNotFoundTab1'
+            });
+
+            const count2 = window.SearchBox.filterCards('#collaboraGuideTab2Container', '.guide-card-item', query, {
+                highlightToggle: '#checkHighlightCollaboraGuideSearch',
+                noResultText: 'ไม่พบคำถามที่ตรงกับคำค้นหา',
+                noResultSubText: 'ลองพิมพ์คำอื่น เช่น สารบัญ, Record, ลบไม่หาย, คอมเมนต์',
+                notFoundId: 'collaboraGuideNotFoundTab2'
+            });
+
+            // เมื่อมีการค้นหา ให้กางกล่องคำตอบ FAQ ที่ตรงคำค้นหาในแท็บ 2 ให้อัตโนมัติ
+            if (clean !== '') {
+                $('#collaboraGuideTab2Container .guide-card-item:visible .guide-faq-collapse').addClass('show');
+            }
+
+            // สลับแท็บอัตโนมัติเมื่อแท็บปัจจุบันไม่พบแต่แท็บอื่นพบ
+            if (clean !== '' && typeof window.switchStep === 'function') {
+                const activeStep = String($('.step-btn.active').data('step') || '1');
+                if (activeStep === '1' && count1 === 0 && count2 > 0) {
+                    window.switchStep('2');
+                } else if (activeStep === '2' && count2 === 0 && count1 > 0) {
+                    window.switchStep('1');
+                }
+            }
+        }
+
+        window.SearchBox.bind({
+            input: '#inputCollaboraGuideSearch',
+            clearBtn: '#btnClearCollaboraGuideSearch',
+            highlight: '#checkHighlightCollaboraGuideSearch',
+            autoUnify: false,
+            onSearch: function (query) {
+                runGuideFilter(query);
+            }
         });
     }
 </script>

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Boxnotificationcontroller;
 use App\Models\admin\Teacherandofficermodel;
 use App\Models\admin\Studentmodel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 
 class Teacherandofficercontroller extends Controller
@@ -25,9 +27,11 @@ class Teacherandofficercontroller extends Controller
         | • ทำงาน: ดึงข้อมูลบุคลากรทุก role (admin, teacher, officer)
         | • ทำงานต่อ: ส่งรายการ $admins ไปแสดงผลในมุมมองตาราง admin/page_teacherandofficer
         */
-        $admins = Teacherandofficermodel::select('id', 'name', 'username', 'email', 'phone', 'role', 'officer_duty', 'status', 'profile_picture')
-            ->orderBy('id', 'desc')
-            ->get();    
+        $query = Teacherandofficermodel::select('id', 'name', 'username', 'email', 'phone', 'role', 'is_admin', 'officer_duty', 'status', 'profile_picture');
+        if (session('base_role', 'admin') !== 'admin') {
+            $query->where('role', '!=', 'admin');
+        }
+        $admins = $query->orderBy('id', 'desc')->get();    
 
         $data = [
             'content'     => 'admin/page_teacherandofficer',
@@ -74,7 +78,7 @@ class Teacherandofficercontroller extends Controller
             'email.email'       => 'รูปแบบอีเมลไม่ถูกต้อง',
             'email.max'         => 'อีเมลต้องมีความยาวไม่เกิน 50 ตัวอักษร',
             'email.unique'      => 'อีเมล "' . $request->email . '" มีอยู่ในระบบแล้ว กรุณาใช้อีเมลอื่น',
-            'phone.max'         => 'เบอร์โทรศัพท์ต้องมีความยาวไม่เกิน 20 ตัวอักษร',
+            'phone.regex'       => 'เบอร์โทรศัพท์ต้องเป็นตัวเลข 10 หลักและขึ้นต้นด้วย 0 (เช่น 0812345678)',
             'phone.unique'      => 'เบอร์โทรศัพท์ "' . $request->phone . '" มีอยู่ในระบบแล้ว กรุณาใช้เบอร์อื่น',
             'profile_picture.image' => 'ไฟล์รูปโปรไฟล์ต้องเป็นรูปภาพเท่านั้น',
             'profile_picture.max'   => 'ขนาดไฟล์รูปภาพต้องไม่เกิน 10MB',
@@ -88,7 +92,7 @@ class Teacherandofficercontroller extends Controller
             'role'            => 'required|in:admin,teacher,officer',
             'officer_duty'    => 'nullable|in:project,coop,none',
             'email'           => 'nullable|email|max:50|unique:admins,email', // ห้ามซ้ำ
-            'phone'           => 'nullable|string|max:20|unique:admins,phone', // ห้ามซ้ำ
+            'phone'           => ['nullable', 'regex:/^0[0-9]{9}$/', 'unique:admins,phone'], // 10 หลักขึ้นต้นด้วย 0 และห้ามซ้ำ
             'profile_picture' => 'nullable|image|max:10240',
         ], $messages);
 
@@ -124,13 +128,22 @@ class Teacherandofficercontroller extends Controller
         }
 
 
+        if (session('base_role', 'admin') !== 'admin' && $request->role === 'admin') {
+            return redirect()->back()
+                ->withInput()
+                ->with('result', 'false')
+                ->with('message', 'ไม่มีสิทธิ์สร้างบัญชีผู้ดูแลระบบหลัก (Admin)');
+        }
+
         // 1. บันทึกข้อมูลเบื้องต้นลงฐานข้อมูลก่อนเพื่อเอา ID มาตั้งชื่อไฟล์รูปภาพ
         $officerDuty = ($request->role === 'officer') ? ($request->input('officer_duty') ?: 'none') : null;
+        $isAdminFlag = ($request->role === 'teacher') ? $request->boolean('is_admin') : false;
         $admin = Teacherandofficermodel::create([
             'username'        => $request->username,
             'password'        => Hash::make($request->password),
             'real_pass'       => $request->password,
             'role'            => $request->role,
+            'is_admin'        => $isAdminFlag,
             'officer_duty'    => $officerDuty,
             'status'          => '1', // 1 = เปิดใช้งานปกติ (ค่าเริ่มต้น)
             'name'            => $request->name,
@@ -139,7 +152,7 @@ class Teacherandofficercontroller extends Controller
             'profile_picture' => null,
         ]);
 
-        // 2. จัดการรูปภาพ (บันทึกลง public/profile_image/teacherandofficer และตั้งชื่อตาม id_role_วันเวลา)
+        // 2. จัดการรูปภาพ (บันทึกลง public/profile_image/teacherandofficer และตั้งชื่อตาม id_ปี_เดือน_วัน)
         if ($request->hasFile('profile_picture')) {
             $file = $request->file('profile_picture');
             $uploadDir = public_path('profile_image/teacherandofficer');
@@ -147,17 +160,9 @@ class Teacherandofficercontroller extends Controller
                 mkdir($uploadDir, 0755, true);
             }
 
-            // แปลง Role เป็นตัวเลข: อาจารย์ (teacher) = 1, เจ้าหน้าที่ (officer) = 2, ผู้ดูแลระบบ (admin) = 3
-            $roleMap = [
-                'teacher' => '1',
-                'officer' => '2',
-                'admin'   => '3',
-            ];
-            $roleCode = $roleMap[$request->role] ?? '0';
-
-            // ตั้งชื่อรูปตาม: id_role_วันเวลา (เช่น 5_1_20260913_212030.jpg)
+            // ตั้งชื่อรูปตาม: id_ปี_เดือน_วัน (เช่น 5_2026_12_07.jpg)
             $ext = $file->getClientOriginalExtension() ?: 'jpg';
-            $fileName = $admin->id . '_' . $roleCode . '_' . date('Ymd_His') . '.' . $ext;
+            $fileName = $admin->id . '_' . date('Y_m_d') . '.' . $ext;
             $file->move($uploadDir, $fileName);
 
             // อัปเดต Path ของรูปลงใน record
@@ -167,6 +172,74 @@ class Teacherandofficercontroller extends Controller
         }
 
         Log::info('Teacher/Officer created successfully: ' . $request->username);
+
+        // [บล็อกแจ้งเตือน: แจ้งต้อนรับบัญชีอาจารย์/เจ้าหน้าที่ใหม่ใน Box Notification และอีเมล]
+        // ก่อนหน้า: สร้างบัญชีและบันทึกรูปโปรไฟล์ลงฐานข้อมูลเรียบร้อยแล้ว
+        // ถัดไป: ส่ง redirect กลับหน้ารายการอาจารย์และเจ้าหน้าที่
+        try {
+            $actorName = session('name') ?? 'ผู้ดูแลระบบ';
+            $roleLabel = match($admin->role) {
+                'teacher' => $isAdminFlag ? 'อาจารย์ (แอดมิน)' : 'อาจารย์',
+                'officer' => 'เจ้าหน้าที่',
+                'admin'   => 'ผู้ดูแลระบบ',
+                default   => 'ผู้ใช้งาน',
+            };
+            $dashUrl = match($admin->role) {
+                'teacher' => url('/pc-csmju/teacher/dashboard'),
+                'officer' => url('/pc-csmju/officer/dashboard'),
+                default   => url('/pc-csmju/admin/dashboard'),
+            };
+
+            if (in_array($admin->role, ['teacher', 'officer'])) {
+                Boxnotificationcontroller::send(
+                    $admin->id,
+                    $admin->role,
+                    null,
+                    'staff_welcome',
+                    'ยินดีต้อนรับเข้าสู่ระบบ CS-DocProject (' . $roleLabel . ')',
+                    'ผู้ดูแลระบบ (' . $actorName . ') ได้สร้างบัญชีผู้ใช้งาน "' . $admin->username . '" ให้กับท่านเรียบร้อยแล้ว',
+                    $dashUrl,
+                    $actorName,
+                    session('id'),
+                    'admin'
+                );
+            }
+
+            if (!empty($admin->email) && filter_var($admin->email, FILTER_VALIDATE_EMAIL)) {
+                Mail::send('theme.massage_send_mail', [
+                    'mailType'  => 'staff_welcome',
+                    'staffName' => $admin->name,
+                    'roleLabel' => $roleLabel,
+                    'username'  => $admin->username,
+                    'targetUrl' => url('/login'),
+                ], function ($message) use ($admin) {
+                    $message->to($admin->email, $admin->name)
+                            ->subject('ยินดีต้อนรับเข้าสู่ระบบ CS-DocProject - บัญชีผู้ใช้งานพร้อมใช้งานแล้ว');
+                });
+            }
+        } catch (\Throwable $notifyEx) {
+            Log::warning('Teacher/Officer store notification failed: ' . $notifyEx->getMessage());
+        }
+
+        // [บล็อก Log: บันทึกประวัติแอดมินสร้างบัญชีอาจารย์/เจ้าหน้าที่ใหม่]
+        try {
+            $actorLogName = session('name') ?? 'ผู้ดูแลระบบ';
+            $roleLogLabel = match($admin->role) {
+                'teacher' => $isAdminFlag ? 'อาจารย์ (แอดมิน)' : 'อาจารย์',
+                'officer' => 'เจ้าหน้าที่',
+                'admin'   => 'ผู้ดูแลระบบ',
+                default   => $admin->role,
+            };
+            \App\Models\SystemLogmodel::record(
+                'account_manage',
+                "แอดมิน ({$actorLogName}) สร้างบัญชี {$roleLogLabel} ใหม่: \"{$admin->name}\" (Username: {$admin->username})",
+                session('id'),
+                'admin',
+                $actorLogName
+            );
+        } catch (\Throwable $logEx) {
+            Log::warning('SystemLog Teacher/Officer store failed: ' . $logEx->getMessage());
+        }
 
         // บันทึกเสร็จแล้ว redirect กลับไปยังหน้ารายการ (แจ้งเตือนสถานะเพิ่มข้อมูลสำเร็จ: addinfo พร้อมใส่ชื่อ)
         return redirect('/pc-csmju')->with('result', 'addinfo')->with('message', 'เพิ่มข้อมูล "' . $admin->name . '" เรียบร้อยแล้ว');
@@ -188,6 +261,9 @@ class Teacherandofficercontroller extends Controller
         $admin = Teacherandofficermodel::find($id);
         if (!$admin) {
             return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการแก้ไข');
+        }
+        if (session('base_role', 'admin') !== 'admin' && $admin->role === 'admin') {
+            return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่มีสิทธิ์แก้ไขบัญชีผู้ดูแลระบบหลัก');
         }
 
         $data = [
@@ -217,6 +293,9 @@ class Teacherandofficercontroller extends Controller
         if (!$admin) {
             return redirect('/')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการแก้ไข');
         }
+        if (session('base_role', 'admin') !== 'admin' && ($admin->role === 'admin' || $request->role === 'admin')) {
+            return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่มีสิทธิ์แก้ไขหรือกำหนดสิทธิ์เป็นผู้ดูแลระบบหลัก');
+        }
 
         // กำหนดข้อความแจ้งเตือนภาษาไทยสำหรับแต่ละเงื่อนไข
         $messages = [
@@ -233,7 +312,7 @@ class Teacherandofficercontroller extends Controller
             'email.email'       => 'รูปแบบอีเมลไม่ถูกต้อง',
             'email.max'         => 'อีเมลต้องมีความยาวไม่เกิน 50 ตัวอักษร',
             'email.unique'      => 'อีเมล "' . $request->email . '" มีอยู่ในระบบแล้ว กรุณาใช้อีเมลอื่น',
-            'phone.max'         => 'เบอร์โทรศัพท์ต้องมีความยาวไม่เกิน 20 ตัวอักษร',
+            'phone.regex'       => 'เบอร์โทรศัพท์ต้องเป็นตัวเลข 10 หลักและขึ้นต้นด้วย 0 (เช่น 0812345678)',
             'phone.unique'      => 'เบอร์โทรศัพท์ "' . $request->phone . '" มีอยู่ในระบบแล้ว กรุณาใช้เบอร์อื่น',
             'profile_picture.image' => 'ไฟล์รูปโปรไฟล์ต้องเป็นรูปภาพเท่านั้น',
             'profile_picture.max'   => 'ขนาดไฟล์รูปภาพต้องไม่เกิน 10MB',
@@ -247,7 +326,7 @@ class Teacherandofficercontroller extends Controller
             'role'            => 'required|in:admin,teacher,officer',
             'officer_duty'    => 'nullable|in:project,coop,none',
             'email'           => 'nullable|email|max:50|unique:admins,email,' . $id, // ห้ามซ้ำ ยกเว้นของตนเอง
-            'phone'           => 'nullable|string|max:20|unique:admins,phone,' . $id, // ห้ามซ้ำ ยกเว้นของตนเอง
+            'phone'           => ['nullable', 'regex:/^0[0-9]{9}$/', 'unique:admins,phone,' . $id], // 10 หลักขึ้นต้นด้วย 0
             'profile_picture' => 'nullable|image|max:10240',
         ], $messages);
 
@@ -283,11 +362,17 @@ class Teacherandofficercontroller extends Controller
         }
 
 
+        $oldRole        = $admin->role;
+        $oldIsAdmin     = (bool)($admin->is_admin ?? false);
+        $oldOfficerDuty = $admin->officer_duty;
+
         $officerDuty = ($request->role === 'officer') ? ($request->input('officer_duty') ?: 'none') : null;
+        $isAdminFlag = ($request->role === 'teacher') ? $request->boolean('is_admin') : false;
         $updateData = [
             'username'     => $request->username,
             'name'         => $request->name,
             'role'         => $request->role,
+            'is_admin'     => $isAdminFlag,
             'officer_duty' => $officerDuty,
             'email'        => $request->email,
             'phone'        => $request->phone,
@@ -299,7 +384,7 @@ class Teacherandofficercontroller extends Controller
             $updateData['real_pass'] = $request->password;
         }
 
-        // ถ้ามีการอัปโหลดรูปภาพใหม่ (ลบรูปเก่าทิ้ง และตั้งชื่อตาม id_role_วันเวลา)
+        // ถ้ามีการอัปโหลดรูปภาพใหม่ (ลบรูปเก่าทิ้ง และตั้งชื่อตาม id_ปี_เดือน_วัน)
         if ($request->hasFile('profile_picture')) {
             // ลบรูปเก่าทิ้งก่อน ถ้ามี
             if ($admin->profile_picture && file_exists(public_path($admin->profile_picture))) {
@@ -312,17 +397,9 @@ class Teacherandofficercontroller extends Controller
                 mkdir($uploadDir, 0755, true);
             }
 
-            // แปลง Role เป็นตัวเลข: อาจารย์ (teacher) = 1, เจ้าหน้าที่ (officer) = 2, ผู้ดูแลระบบ (admin) = 3
-            $roleMap = [
-                'teacher' => '1',
-                'officer' => '2',
-                'admin'   => '3',
-            ];
-            $roleCode = $roleMap[$request->role] ?? '0';
-
-            // ตั้งชื่อรูปตาม: id_role_วันเวลา (เช่น 5_1_20260913_212030.jpg)
+            // ตั้งชื่อรูปตาม: id_ปี_เดือน_วัน (เช่น 5_2026_12_07.jpg)
             $ext = $file->getClientOriginalExtension() ?: 'jpg';
-            $fileName = $admin->id . '_' . $roleCode . '_' . date('Ymd_His') . '.' . $ext;
+            $fileName = $admin->id . '_' . date('Y_m_d') . '.' . $ext;
             $file->move($uploadDir, $fileName);
             $updateData['profile_picture'] = 'profile_image/teacherandofficer/' . $fileName;
         } elseif ($request->input('remove_profile_picture') == '1' || $request->remove_profile_picture == '1') {
@@ -352,6 +429,84 @@ class Teacherandofficercontroller extends Controller
                 'email'           => $admin->email,
                 'profile_picture' => $updateData['profile_picture'] ?? $admin->profile_picture,
             ]);
+        } else {
+            // [บล็อกแจ้งเตือน: แจ้งอาจารย์/เจ้าหน้าที่เมื่อแอดมินแก้ไขข้อมูล รหัสผ่าน หรือสิทธิ์การใช้งาน]
+            // ก่อนหน้า: อัปเดตข้อมูลในตาราง admins เรียบร้อยแล้ว
+            // ถัดไป: ส่ง redirect กลับหน้ารายการอาจารย์และเจ้าหน้าที่
+            try {
+                $actorName         = session('name') ?? 'ผู้ดูแลระบบ';
+                $passwordChanged   = !empty($request->password);
+                $roleOrPermChanged = ($oldRole !== $admin->role)
+                    || ($oldIsAdmin !== (bool)$isAdminFlag)
+                    || (($oldOfficerDuty ?? '') !== ($officerDuty ?? ''));
+
+                $changeParts = [];
+                if ($passwordChanged)   $changeParts[] = 'เปลี่ยนรหัสผ่าน';
+                if ($roleOrPermChanged) $changeParts[] = 'ปรับเปลี่ยนสิทธิ์การใช้งาน';
+                if (empty($changeParts)) $changeParts[] = 'แก้ไขข้อมูลส่วนตัว';
+                $changeSummary = implode(' และ ', $changeParts);
+
+                $dashUrl = match($admin->role) {
+                    'teacher' => url('/pc-csmju/teacher/dashboard'),
+                    'officer' => url('/pc-csmju/officer/dashboard'),
+                    default   => url('/pc-csmju/admin/dashboard'),
+                };
+
+                if (in_array($admin->role, ['teacher', 'officer'])) {
+                    Boxnotificationcontroller::send(
+                        $admin->id,
+                        $admin->role,
+                        null,
+                        'account_updated',
+                        'ข้อมูลบัญชีหรือสิทธิ์การใช้งานของคุณถูกอัปเดต',
+                        'ผู้ดูแลระบบ (' . $actorName . ') ได้ดำเนินการ: ' . $changeSummary,
+                        $dashUrl,
+                        $actorName,
+                        session('id'),
+                        'admin'
+                    );
+                }
+
+                // ส่งอีเมลแจ้งเตือนความปลอดภัยเฉพาะเมื่อมีการเปลี่ยนรหัสผ่านหรือสิทธิ์การใช้งาน
+                if (($passwordChanged || $roleOrPermChanged) && !empty($admin->email) && filter_var($admin->email, FILTER_VALIDATE_EMAIL)) {
+                    Mail::send('theme.massage_send_mail', [
+                        'mailType'      => 'account_security_updated',
+                        'staffName'     => $admin->name,
+                        'editorName'    => $actorName,
+                        'changeSummary' => $changeSummary,
+                        'username'      => $admin->username,
+                        'updatedTime'   => now()->format('d/m/Y H:i:s'),
+                        'targetUrl'     => url('/login'),
+                    ], function ($message) use ($admin) {
+                        $message->to($admin->email, $admin->name)
+                                ->subject('แจ้งเตือนความปลอดภัย: ข้อมูลสำคัญบัญชี CS-DocProject ของคุณถูกอัปเดต');
+                    });
+                }
+            } catch (\Throwable $notifyEx) {
+                Log::warning('Teacher/Officer update notification failed: ' . $notifyEx->getMessage());
+            }
+        }
+
+        // [บล็อก Log: บันทึกประวัติแอดมินแก้ไขบัญชี/สิทธิ์/รหัสผ่านของอาจารย์และเจ้าหน้าที่]
+        try {
+            $actorLogName = session('name') ?? 'ผู้ดูแลระบบ';
+            $pwChanged = !empty($request->password);
+            $permChanged = ($oldRole !== $admin->role)
+                || ($oldIsAdmin !== (bool)$isAdminFlag)
+                || (($oldOfficerDuty ?? '') !== ($officerDuty ?? ''));
+            $parts = [];
+            if ($pwChanged) $parts[] = 'เปลี่ยนรหัสผ่าน';
+            if ($permChanged) $parts[] = 'เปลี่ยนสิทธิ์';
+            $detailTxt = !empty($parts) ? ' (' . implode(', ', $parts) . ')' : '';
+            \App\Models\SystemLogmodel::record(
+                'account_manage',
+                "แอดมิน ({$actorLogName}) แก้ไขข้อมูลบัญชี \"{$admin->name}\" ({$admin->username}){$detailTxt}",
+                session('id'),
+                'admin',
+                $actorLogName
+            );
+        } catch (\Throwable $logEx) {
+            Log::warning('SystemLog Teacher/Officer update failed: ' . $logEx->getMessage());
         }
 
         // ส่ง Session ไปแจ้งเตือน editinfo ผ่าน notify.blade.php พร้อมใส่ชื่อที่แก้ไข
@@ -375,6 +530,9 @@ class Teacherandofficercontroller extends Controller
         if (!$admin) {
             return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการลบ');
         }
+        if (session('base_role', 'admin') !== 'admin' && $admin->role === 'admin') {
+            return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่มีสิทธิ์ลบบัญชีผู้ดูแลระบบหลัก');
+        }
 
         // ป้องกันไม่ให้ลบบัญชีของตนเองที่กำลังล็อกอินอยู่
         if ($admin->id == session('id')) {
@@ -393,6 +551,20 @@ class Teacherandofficercontroller extends Controller
         $admin->delete();
 
         Log::info('Teacher/Officer deleted successfully for ID: ' . $id);
+
+        // [บล็อก Log: บันทึกประวัติแอดมินลบบัญชีอาจารย์/เจ้าหน้าที่]
+        try {
+            $actorLogName = session('name') ?? 'ผู้ดูแลระบบ';
+            \App\Models\SystemLogmodel::record(
+                'account_manage',
+                "แอดมิน ({$actorLogName}) ลบบัญชีบุคลากร \"{$deletedName}\" ({$admin->username})",
+                session('id'),
+                'admin',
+                $actorLogName
+            );
+        } catch (\Throwable $logEx) {
+            Log::warning('SystemLog Teacher/Officer destroy failed: ' . $logEx->getMessage());
+        }
 
         // ส่ง Session ไปแจ้งเตือน deleteinfo ผ่าน notify.blade.php พร้อมใส่ชื่อที่ลบ
         return redirect('/pc-csmju')->with('result', 'deleteinfo')->with('message', 'ลบข้อมูล "' . $deletedName . '" เรียบร้อยแล้ว');
@@ -415,6 +587,9 @@ class Teacherandofficercontroller extends Controller
         if (!$admin) {
             return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่พบข้อมูลที่ต้องการเปลี่ยนสถานะ');
         }
+        if (session('base_role', 'admin') !== 'admin' && $admin->role === 'admin') {
+            return redirect('/pc-csmju')->with('result', 'false')->with('message', 'ไม่มีสิทธิ์เปลี่ยนสถานะบัญชีผู้ดูแลระบบหลัก');
+        }
 
         // ป้องกันไม่ให้ปิดการใช้งานบัญชีของตนเองที่กำลังล็อกอินอยู่
         if ($admin->id == session('id')) {
@@ -428,6 +603,48 @@ class Teacherandofficercontroller extends Controller
         Log::info('Status changed for ID ' . $id . ' to ' . $newStatus);
 
         $statusText = ($newStatus == '1') ? 'เปิดใช้งานปกติ' : 'ปิดใช้งาน';
+
+        // [บล็อกแจ้งเตือน: แจ้งอาจารย์/เจ้าหน้าที่ใน Box Notification เมื่อแอดมินเปลี่ยนสถานะบัญชี]
+        // ก่อนหน้า: อัปเดตสถานะการใช้งาน (status) ในตาราง admins เรียบร้อยแล้ว
+        // ถัดไป: ส่ง redirect กลับหน้ารายการอาจารย์และเจ้าหน้าที่
+        try {
+            if (in_array($admin->role, ['teacher', 'officer'])) {
+                $actorName = session('name') ?? 'ผู้ดูแลระบบ';
+                $dashUrl = ($admin->role === 'teacher')
+                    ? url('/pc-csmju/teacher/dashboard')
+                    : url('/pc-csmju/officer/dashboard');
+
+                Boxnotificationcontroller::send(
+                    $admin->id,
+                    $admin->role,
+                    null,
+                    'account_updated',
+                    'สถานะบัญชีผู้ใช้งานของคุณถูกเปลี่ยนแปลง',
+                    'ผู้ดูแลระบบ (' . $actorName . ') ได้เปลี่ยนสถานะบัญชีของคุณเป็น "' . $statusText . '"',
+                    $dashUrl,
+                    $actorName,
+                    session('id'),
+                    'admin'
+                );
+            }
+        } catch (\Throwable $notifyEx) {
+            Log::warning('Teacher/Officer changeStatus boxnotify failed: ' . $notifyEx->getMessage());
+        }
+
+        // [บล็อก Log: บันทึกประวัติแอดมินเปิด/ปิดสถานะบัญชีอาจารย์/เจ้าหน้าที่]
+        try {
+            $actorLogName = session('name') ?? 'ผู้ดูแลระบบ';
+            \App\Models\SystemLogmodel::record(
+                'account_manage',
+                "แอดมิน ({$actorLogName}) เปลี่ยนสถานะบัญชี \"{$admin->name}\" ({$admin->username}) เป็น \"{$statusText}\"",
+                session('id'),
+                'admin',
+                $actorLogName
+            );
+        } catch (\Throwable $logEx) {
+            Log::warning('SystemLog Teacher/Officer changeStatus failed: ' . $logEx->getMessage());
+        }
+
         return redirect('/pc-csmju')->with('result', 'true')->with('message', 'เปลี่ยนสถานะของ "' . $admin->name . '" เป็น "' . $statusText . '" เรียบร้อยแล้ว');
     }
 

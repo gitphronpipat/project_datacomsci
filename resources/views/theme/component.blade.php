@@ -311,7 +311,7 @@
 
         /*
         |--------------------------------------------------------------------------
-        | [บล็อกสไตล์: ปุ่มสวมรอย/เข้าสู่ระบบสีฟ้าเฉพาะในตาราง]
+        | [บล็อกสไตล์: ปุ่มสวมสิทธิ์/เข้าสู่ระบบสีฟ้าเฉพาะในตาราง]
         |--------------------------------------------------------------------------
         | • ทำงาน: สไตล์แบบ Minimalist พื้นหลังขาว ขอบฟ้า ไอคอนฟ้า ขนาด 32x32px
         |         ให้มีสไตล์เข้าชุดกับปุ่มแก้ไขสีส้ม (.btn-warning) และปุ่มลบสีแดง (.btn-danger)
@@ -523,7 +523,15 @@
         .table-row-inactive td {
             color: #64748b !important;
         }
-        /* 1. คำอธิบายใต้หัวข้อหน้า: สีเทากลาง Zinc นุ่มตา */
+        /* 1. หัวข้อหลักและคำอธิบายใต้หัวข้อหน้า (.page-heading h3 / p) ใช้เป็นมาตรฐานทุกหน้า */
+        .page-heading h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+        }
         .page-heading p {
             color: #71717a !important;
             font-size: 13.5px !important;
@@ -990,12 +998,38 @@
             align-items: center;
             gap: 5px;
         }
-        .stat-footer-bar .badge {
+        .stat-footer-bar .badge,
+        .badge[class*="stat-pill-"] {
             font-size: 0.72rem;
             font-weight: 500;
-            padding: 0.25rem 0.55rem;
+            padding: 0.35rem 0.55rem;
             border-radius: 6px;
+            color: #334155 !important;
         }
+
+        /* =========================================================
+           ธีมพื้นหลัง + ขอบบาง + สีไอคอนส่วนกลางสำหรับ .badge (.stat-pill-*)
+           =========================================================
+           • ก่อนหน้า: ใช้คู่กับคลาส .badge เดิมของระบบ (ตัวหนังสือคงสี #334155 เหมือนเดิมทุกหน้า)
+           • การทำงาน: กำหนดเฉพาะสีพื้นหลังพาสเทล, เส้นขอบ 1px และสีไอคอน <i>
+           • ถัดไป: เรียกใช้ได้ทุกหน้า เช่น <span class="badge stat-pill-danger"><i class="..."></i> ...</span>
+        */
+        .stat-pill-danger      { background-color: #fff1f2 !important; border: 1px solid #fecdd3 !important; }
+        .stat-pill-danger i    { color: #e11d48 !important; }
+        .stat-pill-warning     { background-color: #fffbeb !important; border: 1px solid #fde68a !important; }
+        .stat-pill-warning i   { color: #d97706 !important; }
+        .stat-pill-success     { background-color: #f0fdf4 !important; border: 1px solid #bbf7d0 !important; }
+        .stat-pill-success i   { color: #16a34a !important; }
+        .stat-pill-info        { background-color: #f0f9ff !important; border: 1px solid #bae6fd !important; }
+        .stat-pill-info i      { color: #0284c7 !important; }
+        .stat-pill-primary     { background-color: #eff6ff !important; border: 1px solid #dbeafe !important; }
+        .stat-pill-primary i   { color: #2563eb !important; }
+        .stat-pill-secondary   { background-color: #f8fafc !important; border: 1px solid #cbd5e1 !important; }
+        .stat-pill-secondary i { color: #64748b !important; }
+        .stat-pill-purple      { background-color: #faf5ff !important; border: 1px solid #e9d5ff !important; }
+        .stat-pill-purple i    { color: #a855f7 !important; }
+        .stat-pill-teal        { background-color: #f0fdfa !important; border: 1px solid #99f6e4 !important; }
+        .stat-pill-teal i      { color: #14b8a6 !important; }
 
         /* =========================================================
            ปุ่มตัวกรองสไตล์ Pill / Capsule ส่วนกลาง (Filter Pill Buttons)

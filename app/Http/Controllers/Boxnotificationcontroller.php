@@ -131,13 +131,28 @@ class Boxnotificationcontroller extends Controller
         // 2. ดึงข้อมูลสดจากขั้นตอนของโครงงาน (Live Project Workflow Sync)
         // เพื่อให้โครงงานที่นักศึกษาส่งมาแล้ว ปรากฏขึ้นในกระดิ่งทันทีโดยไม่ต้องรอกดใหม่
         if ($role === 'teacher') {
-            // [กรณีอาจารย์: ดึงโครงงานที่ท่านเป็นประธาน หรือ กรรมการ]
+            // [กรณีอาจารย์: ดึงโครงงานที่ท่านเป็นประธาน, กรรมการ หรือ ที่ปรึกษาพิเศษ]
+            // • ก่อนหน้า: ตรวจสอบจากคอลัมน์ประธานและกรรมการ 1-2 เท่านั้น
+            // • การทำงาน: รวม project_id จาก project_special_advisors เพื่อให้กระดิ่งซิงค์ข้อมูลสดครบทุกคน
+            $specialProjectIds = [];
+            if (\Illuminate\Support\Facades\Schema::hasTable('project_special_advisors')) {
+                $qSpec = DB::table('project_special_advisors')->where('admin_id', $userId);
+                $teacherName = session('name');
+                if (!empty($teacherName)) {
+                    $qSpec->orWhere('name', $teacherName);
+                }
+                $specialProjectIds = $qSpec->pluck('project_id')->toArray();
+            }
+
             $projects = DB::table('projects')
                 ->join('documents', 'projects.id', '=', 'documents.project_id')
-                ->where(function ($q) use ($userId) {
+                ->where(function ($q) use ($userId, $specialProjectIds) {
                     $q->where('projects.advisor_president_id', $userId)
                       ->orWhere('projects.advisor_committee_1_id', $userId)
                       ->orWhere('projects.advisor_committee_2_id', $userId);
+                    if (!empty($specialProjectIds)) {
+                        $q->orWhereIn('projects.id', $specialProjectIds);
+                    }
                 })
                 ->select(
                     'projects.id',
@@ -384,13 +399,14 @@ class Boxnotificationcontroller extends Controller
             }
         }
 
-        // De-duplicate: ป้องกันข้อมูลซ้ำซ้อนกัน โดยให้แต่ละโครงงานแสดงรายการแจ้งเตือนล่าสุดเพียง 1 รายการต่อประเภท
+        // [บล็อก: ป้องกันเฉพาะ ID ซ้ำซ้อน โดยยังคงเก็บประวัติแจ้งเตือนเก่าและใหม่แยกกันทุกครั้ง]
+        // • ก่อนหน้า: รวมรายการจากตาราง boxnotifications และ Live Sync
+        // • ทำงาน: ตรวจสอบซ้ำด้วย $n['id'] เท่านั้น (ไม่ยุบรวมตาม project_id + type) เพื่อให้อันเก่าไม่หายเมื่อมีแจ้งเตือนใหม่
+        // • ถัดไป: ส่งรายการทั้งหมดกลับไปแสดงที่กล่องแจ้งเตือน
         $uniqueNotifications = [];
         $seenKeys = [];
         foreach ($notifications as $n) {
-            $pId = $n['project_id'] ?? null;
-            $tKey = $n['type'] ?? '';
-            $dedupKey = ($pId && $tKey) ? ($pId . '_' . $tKey) : $n['id'];
+            $dedupKey = (string)($n['id'] ?? uniqid('notif_', true));
             if (!isset($seenKeys[$dedupKey])) {
                 $seenKeys[$dedupKey] = true;
                 $uniqueNotifications[] = $n;

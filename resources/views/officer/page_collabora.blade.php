@@ -477,13 +477,12 @@
 
             <h4 class="fw-bold text-dark mb-2">เลือกโครงงานที่ต้องการตรวจเอกสาร</h4>
             <p class="text-muted small mx-auto mb-4" style="max-width: 520px; line-height: 1.6;">
-                กรุณาเลือกโครงงานประเภท{{ $dutyLabel ?? 'โครงงาน' }}ในความรับผิดชอบของท่าน เพื่อเปิดอ่านและตรวจเล่มเอกสาร Word แบบเรียลไทม์
+                กรุณาเลือกโครงงานประเภท{{ $dutyLabel ?? 'โครงงาน' }}ในความรับผิดชอบของท่าน เพื่อเปิดอ่านและตรวจเล่มเอกสารแบบเรียลไทม์
             </p>
 
             <div class="card border-0 shadow-sm p-3 p-md-4 rounded-4 mx-auto mb-4 text-start" style="max-width: 620px; background: #f8fafc; border: 1px solid #e2e8f0 !important;">
                 <label class="form-label fw-semibold text-secondary small mb-2 d-flex align-items-center justify-content-between">
                     <span><i class="fas fa-folder-open text-primary me-1"></i> โครงงานในความรับผิดชอบ ({{ $officerProjects->count() }} โครงงาน)</span>
-                    <span class="text-muted small" style="font-size: 11px;">คลิกเพื่อเลือก</span>
                 </label>
 
                 {{-- กล่อง Dropdown แบบ Smooth Select (custom-select-smooth) --}}
@@ -494,9 +493,13 @@
                             @php
                                 $docStatus = $op->document->status ?? 'none';
                                 $statusLabel = 'ยังไม่สร้างไฟล์';
-                                if ($docStatus === 'forwarded_to_officer') {
+                                if ($op->status_project === 'publish') {
+                                    $statusLabel = 'เผยแพร่แล้ว';
+                                } elseif ($docStatus === 'forwarded_to_officer') {
                                     $statusLabel = 'ส่งต่อให้ตรวจแล้ว';
-                                } elseif ($docStatus === 'approved' || $op->status_project === 'success') {
+                                } elseif ($docStatus === 'waiting_exam') {
+                                    $statusLabel = ($op->type === 'coop') ? 'รอสอบสหกิจ' : (($op->status_project === 'wait') ? 'รอสอบ 50%' : 'รอสอบ 100%');
+                                } elseif (in_array($docStatus, ['approved', 'success_approved']) || $op->status_project === 'success') {
                                     $statusLabel = 'ผ่านโครงงานแล้ว';
                                 } elseif ($docStatus === 'submitted') {
                                     $statusLabel = 'รออาจารย์ตรวจ';
@@ -517,10 +520,7 @@
                     </select>
                 </div>
 
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top">
-                    <span class="text-muted small" style="font-size: 11.5px;">
-                        <i class="fas fa-mouse-pointer text-primary me-1"></i> เลือกโครงงานเพื่อเข้าสู่หน้าตรวจทันที
-                    </span>
+                <div class="d-flex align-items-center justify-content-end flex-wrap gap-2 pt-2 border-top">
                     <a href="{{ route('officer.index') }}" class="btn btn-sm btn-link text-decoration-none text-secondary p-0" style="font-size: 12.5px;">
                         <i class="fas fa-arrow-left me-1"></i> กลับหน้าหลัก Dashboard
                     </a>
@@ -565,7 +565,7 @@
 
                 <h4 class="fw-bold text-dark mb-2">เอกสารของนักศึกษากลุ่มนี้ยังไม่ถูกสร้าง</h4>
                 <p class="text-muted small mx-auto mb-4" style="max-width: 520px; line-height: 1.6;">
-                    นักศึกษากลุ่มนี้ยังไม่ได้เข้าสู่ระบบเพื่อสร้างเล่มโครงงาน จึงยังไม่มีไฟล์เอกสาร Word ให้เปิดตรวจ 
+                    นักศึกษากลุ่มนี้ยังไม่ได้เข้าสู่ระบบเพื่อสร้างเล่มโครงงาน จึงยังไม่มีไฟล์เอกสารให้เปิดตรวจ 
                     กรุณารอให้นักศึกษาเข้าสู่ระบบเพื่อเริ่มจัดทำเล่มโครงงาน
                 </p>
 
@@ -643,8 +643,8 @@
                                 <i class="fas fa-edit me-1 text-primary"></i> โหมดตรวจและแก้ไข
                             </span>
                             @if($project->type === 'coop')
-                                <span class="badge rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-2xs" style="background-color: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; font-size: 11px;" title="โครงงานสหกิจศึกษา">
-                                    <i class="fas fa-building"></i> สหกิจศึกษา
+                                <span class="badge rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-2xs" style="background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; font-size: 11px;" title="โครงงานสหกิจศึกษา">
+                                    <i class="fas fa-building" style="color: #16a34a;"></i> สหกิจศึกษา
                                 </span>
                             @elseif($project->status_project === 'passed_50')
                                 <span class="badge rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-2xs" style="background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11px;" title="โครงงานอยู่ในขั้นตอนรอบตรวจสอบ 100%">
@@ -675,6 +675,22 @@
                             <i class="fas fa-arrow-left me-1"></i> กลับสู่เวอร์ชันล่าสุด (v{{ $currentVersion ?? 1 }})
                         </a>
                     @else
+                        @php
+                            // ก่อนหน้า: รับค่า $docRecord, $docStatus และ $hasRevisionHistory จาก officer/Collaboracontroller
+                            // ทำงาน: ตรวจสอบว่าเอกสารอยู่ในสถานะ draft ที่มีคำสั่งแก้ไขค้างอยู่ (เจ้าหน้าที่หรืออาจารย์ตีกลับ) หรือไม่
+                            // ถัดไป: นำตัวแปร $isWaitingStudentRevision ไปแสดงป้ายสถานะ "รอนักศึกษาส่งเอกสารที่แก้ไข" ทั้งบนหัวหน้าและใน Modal
+                            $rawRevReqs = !empty($docRecord->revision_requests) ? json_decode($docRecord->revision_requests, true) : [];
+                            $hasPendingRevision = false;
+                            if (is_array($rawRevReqs)) {
+                                foreach ($rawRevReqs as $revItem) {
+                                    if (empty($revItem['resolved'])) {
+                                        $hasPendingRevision = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            $isWaitingStudentRevision = ($docStatus === 'draft' && ($hasPendingRevision || !empty($hasRevisionHistory)));
+                        @endphp
                         {{-- ป้ายแสดงสถานะการส่งตรวจ --}}
                         @if($project->status_project === 'publish')
                             <span class="badge text-white px-3 py-1.5 rounded-pill shadow-2xs d-inline-flex align-items-center gap-1.5" style="font-size: 12px; background: linear-gradient(135deg, #059669, #10b981);">
@@ -700,9 +716,17 @@
                                 <i class="fas fa-globe"></i>
                                 <span>เผยแพร่</span>
                             </button>
+                        @elseif($isWaitingExam)
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1.5 rounded-pill" style="font-size: 12px;">
+                                <i class="fas fa-calendar-check me-1"></i> {{ $currentStageLabel ?? 'รอสอบ' }}
+                            </span>
                         @elseif($isForwardedToOfficer)
                             <span class="badge bg-info-subtle text-info border border-info px-3 py-1.5 rounded-pill" style="font-size: 12px;">
                                 <i class="fas fa-paper-plane me-1"></i> อาจารย์ส่งต่อให้ตรวจ ({{ !empty($isCoop) ? 'สหกิจ' : ($project->status_project === 'wait' ? 'รอบ 50%' : 'รอบ 100%') }})
+                            </span>
+                        @elseif($isWaitingStudentRevision)
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="ส่งกลับให้นักศึกษาแก้ไขเอกสารแล้ว กำลังรอนักศึกษาส่งเอกสารที่แก้ไข">
+                                <i class="fas fa-edit me-1"></i> รอนักศึกษาส่งเอกสารที่แก้ไข
                             </span>
                         @elseif($project->status_project === 'passed_50' && $docStatus === 'draft')
                             <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;">
@@ -722,7 +746,7 @@
                             {{-- ปุ่มอนุมัติขั้นตอนโครงงานสำหรับเจ้าหน้าที่ (เมื่อมีเล่มส่งต่อมาให้ตรวจ) --}}
                             <button type="button" 
                                     id="btnShowOfficerApproval"
-                                    class="btn btn-sm btn-outline-primary text-primary border-primary rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
+                                    class="btn btn-sm btn-outline-primary text-primary border-primary rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
                                     style="height: 32px; font-size: 12.5px; background: #ffffff;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalOfficerApproval"
@@ -734,7 +758,7 @@
                             {{-- ปุ่มขอยกเลิกการอนุมัติ (เมื่ออนุมัติเสร็จแล้วและต้องการยกเลิกกรณีกดผิดพลาด) --}}
                             <button type="button" 
                                     id="btnRevokeOfficerApproval"
-                                    class="btn btn-sm btn-outline-danger rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
+                                    class="btn btn-sm btn-outline-danger rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
                                     style="height: 32px; font-size: 12.5px; background: #ffffff;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalConfirmRevokeApproval"
@@ -743,11 +767,11 @@
                                 <span>ยกเลิกการอนุมัติ</span>
                             </button>
                         @else
-                            {{-- ปุ่มดูสถานะขั้นตอน (กรณีรอส่งต่อ หรือยังไม่ถึงขั้นตอน) - ซ่อนหากผ่านโครงงานสมบูรณ์แล้วเพื่อไม่ให้ป้ายสถานะและปุ่มซ้ำซ้อนกัน --}}
-                            @if($project->status_project !== 'success')
+                            {{-- ปุ่มดูสถานะขั้นตอน (กรณีรอส่งต่อ หรือยังไม่ถึงขั้นตอน) - ซ่อนหากผ่านสมบูรณ์หรือเผยแพร่แล้ว --}}
+                            @if(!in_array($project->status_project, ['success', 'publish']))
                                 <button type="button" 
                                         id="btnShowOfficerApproval"
-                                        class="btn btn-sm btn-outline-secondary text-secondary border-secondary rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
+                                        class="btn btn-sm btn-outline-secondary text-secondary border-secondary rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
                                         style="height: 32px; font-size: 12.5px; background: #ffffff;"
                                         data-bs-toggle="modal" 
                                         data-bs-target="#modalOfficerApproval"
@@ -758,16 +782,18 @@
                             @endif
                         @endif
 
-                        {{-- ปุ่มเปิดแผงติชมและข้อเสนอแนะการตรวจเล่ม (Right Workspace Sidebar แบบเดียวกับอาจารย์และนักศึกษา) --}}
-                        <button type="button" 
-                                id="btnOfficerComments"
-                                class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
-                                style="height: 32px; font-size: 12.5px; border-color: #cbd5e1; background: #ffffff;"
-                                onclick="toggleOfficerCommentsSidebar()"
-                                title="เปิด/ปิด แผงติชมและข้อเสนอแนะ">
-                            <i class="fas fa-comment-dots text-primary"></i>
-                            <span>ติชม & แก้ไข</span>
-                        </button>
+                        {{-- ปุ่มวงกลมสีส้ม: จัดการสถานะโครงงานต่อ (แสดงหลังสอบ 50% หรือ 100% เสร็จแล้ว ก่อนเผยแพร่) --}}
+                        @if(in_array($project->status_project, ['passed_50', 'success'], true) && empty($isSnapshotVersion))
+                            <button type="button"
+                                    id="btnOfficerProjectDecision"
+                                    class="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs flex-shrink-0"
+                                    style="width: 32px; height: 32px; padding: 0; background-color: #f97316; border-color: #ea580c; color: #ffffff;"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalOfficerProjectDecision"
+                                    title="กำหนดสถานะโครงงานต่อ (ล้างสถานะเริ่มใหม่ / ยกเลิกโครงงาน)">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
+                        @endif
 
                         {{-- ปุ่มสลับโหมดเต็มหน้าจอ (สไตล์เดียวกับฝั่งอาจารย์) --}}
                         <button type="button" 
@@ -782,101 +808,11 @@
                 </div>
             </div>
 
-            {{-- กรอบแสดงเนื้อหาเอกสาร Collabora Online พร้อมแผงติชมฝั่งขวา (Right Workspace Sidebar) --}}
+            {{-- กรอบแสดงเนื้อหาเอกสาร Collabora Online (เต็มพื้นที่ ไม่แสดงแผงติชมฝั่งขวา) --}}
             <div class="officer-editor-container" id="officerEditorViewport">
-                <div class="officer-frame-wrapper">
+                <div class="officer-frame-wrapper" style="width: 100%;">
                     <iframe src="{{ $actionUrl }}" class="officer-collabora-frame" id="collaboraIframe" title="Collabora Online Document Editor" allow="clipboard-read; clipboard-write"></iframe>
                 </div>
-
-                @if(isset($project))
-                <!-- แถบเครื่องมือรวมฝั่งขวา: ติชม & แก้ไขเล่มโครงงาน (Right Workspace Sidebar แบบเดียวกับอาจารย์และนักศึกษา) -->
-                <aside id="customOfficerSidebar" class="custom-officer-sidebar is-collapsed">
-                    <!-- ส่วนหัวแถบด้านขวา -->
-                    <div class="sidebar-header-unified">
-                        <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-comment-dots text-primary"></i>
-                            <span class="fw-bold text-dark" style="font-size: 13.5px;">ติชม & แก้ไขเล่มโครงงาน</span>
-                        </div>
-                        <button type="button" class="sidebar-close-btn" onclick="toggleOfficerCommentsSidebar(false)" title="ปิดแถบด้านข้าง">&times;</button>
-                    </div>
-
-                    <!-- แถบฟิลเตอร์แบบ Chips สไตล์มินิมอล -->
-                    <div class="comments-filter-bar">
-                        <button type="button" class="filter-chip active" id="btnFilterAll" onclick="window.CommentDoc.setFilter('all', this)">
-                            <span>ทั้งหมด</span>
-                            <span class="chip-count" id="tabCountAll">0</span>
-                        </button>
-                        <button type="button" class="filter-chip chip-pending" id="btnFilterPending" onclick="window.CommentDoc.setFilter('pending', this)">
-                            <span class="chip-dot dot-pending"></span>
-                            <span>รอแก้ไข</span>
-                            <span class="chip-count" id="tabCountPending">0</span>
-                        </button>
-                        <button type="button" class="filter-chip chip-resolved" id="btnFilterResolved" onclick="window.CommentDoc.setFilter('resolved', this)">
-                            <span class="chip-dot dot-resolved"></span>
-                            <span>แก้แล้ว</span>
-                            <span class="chip-count" id="tabCountResolved">0</span>
-                        </button>
-                        <button type="button" class="filter-chip chip-feedback" id="btnFilterFeedback" onclick="window.CommentDoc.setFilter('feedback', this)">
-                            <span>ความเห็น</span>
-                            <span class="chip-count" id="tabCountFeedback">0</span>
-                        </button>
-                    </div>
-
-                    <!-- ส่วนเนื้อหารายการคอมเมนต์ (Comments Stream) -->
-                    <div class="sidebar-body p-2.5 overflow-y-auto flex-grow-1" id="commentsStreamContainer" style="overflow-y: auto;">
-                        <div class="text-center py-5 text-muted" id="commentsLoadingState">
-                            <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
-                            <div class="small">กำลังโหลดข้อมูล...</div>
-                        </div>
-                    </div>
-
-                    <!-- ส่วนท้าย: กล่องพิมพ์ข้อเสนอแนะใหม่สำหรับเจ้าหน้าที่ -->
-                    <div class="sidebar-footer-form">
-                        <form id="formAddMainComment" onsubmit="return false;">
-                            <label class="form-label small fw-semibold text-dark mb-1 d-flex align-items-center justify-content-between" style="font-size: 11.5px;">
-                                <span><i class="fas fa-pen text-primary me-1"></i>เพิ่มรายการติชม / สั่งแก้ไข</span>
-                                <span class="text-muted" style="font-size: 10.5px;">ส่งให้นักศึกษาแก้ไข</span>
-                            </label>
-
-                            @php
-                                $isStageApprovedByOfficer = (!empty($canRevoke) || (isset($project) && $project->status_project === 'success') || ($docStatus ?? '') === 'approved');
-                            @endphp
-                            <!-- ตัวเลือกประเภท: 1) ส่งให้กลับไปแก้ 2) ความคิดเห็น/ติชม -->
-                            <div class="mb-1.5 p-1.5 rounded-3 bg-light border d-flex gap-2.5 align-items-center flex-wrap" style="font-size: 11px;">
-                                <div class="form-check m-0">
-                                    <input class="form-check-input" type="radio" name="commentType" id="typeRevisionRequest" value="revision_request" {{ $isStageApprovedByOfficer ? 'disabled' : 'checked' }} style="cursor: {{ $isStageApprovedByOfficer ? 'not-allowed' : 'pointer' }};" title="{{ $isStageApprovedByOfficer ? 'ท่านได้อนุมัติขั้นตอนนี้แล้ว ต้องกดยกเลิกการอนุมัติก่อน จึงจะสั่งส่งกลับไปแก้ได้' : '' }}">
-                                    <label class="form-check-label small fw-semibold {{ $isStageApprovedByOfficer ? 'text-muted opacity-50' : 'text-danger' }} user-select-none" for="typeRevisionRequest" style="cursor: {{ $isStageApprovedByOfficer ? 'not-allowed' : 'pointer' }}; font-size: 11px;">
-                                        <i class="fas fa-exclamation-circle me-0.5"></i>ส่งให้กลับไปแก้
-                                    </label>
-                                </div>
-                                <div class="form-check m-0">
-                                    <input class="form-check-input" type="radio" name="commentType" id="typeFeedback" value="feedback" {{ $isStageApprovedByOfficer ? 'checked' : '' }} style="cursor: pointer;">
-                                    <label class="form-check-label small fw-semibold text-secondary user-select-none" for="typeFeedback" style="cursor: pointer; font-size: 11px;">
-                                        <i class="fas fa-comment-dots me-0.5"></i>ความคิดเห็น / ติชม
-                                    </label>
-                                </div>
-                                @if($isStageApprovedByOfficer)
-                                    <div class="w-100 text-danger" style="font-size: 10px;">
-                                        <i class="fas fa-lock me-1"></i>อนุมัติขั้นตอนนี้แล้ว (ต้องกดยกเลิกการอนุมัติก่อน จึงจะสั่งส่งกลับไปแก้ได้)
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div class="mb-1.5">
-                                <textarea class="form-control" id="inputNewCommentMessage" rows="3" placeholder="พิมพ์ข้อความติชม หรือระบุจุดที่ต้องปรับแก้ในเล่ม..." style="font-size: 12px; border-radius: 8px; resize: none;" required></textarea>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted small" style="font-size: 10.5px;">  
-                                    <i class="fas fa-info-circle me-0.5"></i> แก้ไข/ลบย้อนหลังได้
-                                </span>
-                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" id="btnSubmitNewComment" style="font-size: 12px; height: 30px;">
-                                    <i class="fas fa-paper-plane me-1"></i> บันทึกข้อความ
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </aside>
-                @endif
             </div>
         </div>
     @endif
@@ -930,14 +866,29 @@
                 @elseif(!empty($canApprove))
                     <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-primary-subtle text-primary border border-primary-subtle">
                         <div class="d-flex align-items-center gap-2">
-                            <i class="fas fa-clipboard-check fs-4 text-primary"></i>
+                            <i class="fas {{ !empty($isWaitingExam) ? 'fa-calendar-check' : 'fa-clipboard-check' }} fs-4 text-primary"></i>
                             <div>
-                                <div class="fw-bold small">อาจารย์ส่งต่อมายังเจ้าหน้าที่แล้ว (พร้อมอนุมัติ)</div>
+                                <div class="fw-bold small">
+                                    {{ !empty($isWaitingExam) ? 'เอกสารผ่านแล้ว — อยู่ในขั้นยืนยันผลสอบ' : 'อาจารย์ส่งต่อมายังเจ้าหน้าที่แล้ว (ตรวจเอกสารรอบที่ 1)' }}
+                                </div>
                                 <div style="font-size: 11px;">ขั้นตอนปัจจุบัน: <strong>{{ $currentStageLabel ?? '-' }}</strong></div>
                             </div>
                         </div>
                         <span class="badge bg-primary rounded-pill px-2.5 py-1" style="font-size: 11.5px;">
                             {{ !empty($isCoop) ? 'รอบสหกิจศึกษา' : ($project->status_project === 'wait' ? 'รอบ 50%' : 'รอบ 100%') }}
+                        </span>
+                    </div>
+                @elseif(!empty($isWaitingStudentRevision))
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-warning-subtle text-warning-emphasis border border-warning">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fas fa-edit fs-4 text-warning"></i>
+                            <div>
+                                <div class="fw-bold small">รอนักศึกษาส่งเอกสารที่แก้ไข</div>
+                                <div style="font-size: 11px;">ส่งกลับให้นักศึกษาแก้ไขเอกสารแล้ว รอนักศึกษาแก้ไขและส่งกลับเข้ามาใหม่</div>
+                            </div>
+                        </div>
+                        <span class="badge bg-warning text-dark rounded-pill px-2.5 py-1" style="font-size: 11.5px;">
+                            รอแก้ไข
                         </span>
                     </div>
                 @else
@@ -1058,8 +1009,10 @@
                     <div class="alert alert-light border rounded-3 p-2.5 mb-0 d-flex align-items-start gap-2" style="font-size: 11.5px; background: #f8fafc;">
                         <i class="fas fa-info-circle text-primary mt-0.5"></i>
                         <div class="text-muted" style="line-height: 1.45;">
-                            เมื่อกดปุ่ม <strong>"ยืนยัน{{ $approveBtnLabel ?? 'อนุมัติผ่านโครงงาน' }}"</strong> ระบบจะปรับสถานะโครงงานเป็น 
-                            @if(!empty($isCoop))
+                            เมื่อกดปุ่ม <strong>"ยืนยัน{{ $approveBtnLabel ?? 'อนุมัติผ่านโครงงาน' }}"</strong> ระบบจะปรับสถานะเป็น 
+                            @if(empty($isWaitingExam))
+                                <strong class="text-dark">{{ $currentStageLabel ?? 'รอสอบ' }}</strong> (รอเจ้าหน้าที่กดยืนยันผลสอบหลังสอบเสร็จอีกครั้ง)
+                            @elseif(!empty($isCoop))
                                 <strong class="text-dark">ผ่านโครงงานแล้ว (success)</strong>
                             @elseif($project->status_project === 'wait')
                                 <strong class="text-dark">ผ่านการสอบก้าวหน้า 50% (passed_50)</strong> เพื่อให้นักศึกษาจัดทำรอบ 100% ต่อไป
@@ -1072,11 +1025,21 @@
                 @endif
             </div>
 
-            {{-- ส่วนท้าย Modal --}}
+            {{-- ส่วนท้าย Modal (ปิดด้วยปุ่มกากบาทด้านบน) --}}
             <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-between align-items-center">
-                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal">
-                    ปิดหน้าต่าง
-                </button>
+                <div>
+                    @if(!empty($canApprove) && (!empty($project) && $project->status_project !== 'success'))
+                        <button type="button"
+                                id="btnModalOfficerRevision"
+                                class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                style="font-size: 12.5px; background: #ffffff;"
+                                onclick="confirmOfficerRevision()"
+                                title="ส่งเล่มโครงงานให้นักศึกษาแก้ไขเอกสาร">
+                            <i class="fas fa-undo-alt me-1"></i>
+                            <span>ส่งให้นักศึกษาแก้ไขเอกสาร</span>
+                        </button>
+                    @endif
+                </div>
 
                 @if(!empty($canApprove))
                     <button type="button" 
@@ -1102,9 +1065,13 @@
                     <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
                         <i class="fas fa-award me-1"></i> ผ่านโครงงานสมบูรณ์แล้ว
                     </span>
+                @elseif(!empty($isWaitingStudentRevision))
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
+                        <i class="fas fa-edit me-1"></i> รอนักศึกษาส่งเอกสารที่แก้ไข
+                    </span>
                 @else
                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
-                        <i class="fas fa-hourglass-start me-1"></i> รออาจารย์ส่งต่อ
+                        <i class="fas fa-hourglass-start me-1"></i> รออาจารย์ส่งต่อเอกสารสอบ 100%
                     </span>
                 @endif
             </div>
@@ -1173,7 +1140,7 @@
                     {{-- Modal Footer --}}
                     <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center">
                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-4" data-bs-dismiss="modal">
-                            ไม่ยกเลิก (ปิดหน้าต่าง)
+                            ไม่ยกเลิก
                         </button>
                         <button type="button" 
                                 id="btnConfirmRevokeStage" 
@@ -1207,44 +1174,6 @@
             }
         });
     });
-    /*
-    |--------------------------------------------------------------------------
-    | ก้อนที่ 0.5: เปิด/ปิดแผงติชมและข้อเสนอแนะด้านขวา (Right Workspace Sidebar)
-    |--------------------------------------------------------------------------
-    | • ทำงานก่อน: เจ้าหน้าที่คลิกปุ่ม "ติชม & แก้ไข" หรือคลิกปุ่มกากบาทปิดแถบ
-    | • ทำงาน: สลับคลาส is-collapsed บนแถบ aside #customOfficerSidebar แสดงผลเคียงข้างกรอบ Collabora
-    |          พร้อมเรียก CommentDoc.fetchComments() เพื่อดึงรายการข้อความล่าสุด
-    | • ทำงานต่อ: ทริกเกอร์ window.resize เพื่อปรับขนาดกรอบ Collabora ให้พอดีหน้าจอ
-    */
-    function toggleOfficerCommentsSidebar(forceOpen = null) {
-        const sidebar = document.getElementById('customOfficerSidebar');
-        const btn = document.getElementById('btnOfficerComments');
-        if (!sidebar) return;
-
-        const isCurrentlyOpen = !sidebar.classList.contains('is-collapsed');
-        let shouldOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
-
-        if (shouldOpen) {
-            sidebar.classList.remove('is-collapsed');
-            if (btn) {
-                btn.classList.add('btn-primary', 'text-white');
-                btn.classList.remove('btn-outline-secondary');
-            }
-            if (window.CommentDoc && typeof window.CommentDoc.fetchComments === 'function') {
-                window.CommentDoc.fetchComments();
-            }
-        } else {
-            sidebar.classList.add('is-collapsed');
-            if (btn) {
-                btn.classList.remove('btn-primary', 'text-white');
-                btn.classList.add('btn-outline-secondary');
-            }
-        }
-
-        setTimeout(() => {
-            window.dispatchEvent(new Event('resize'));
-        }, 150);
-    }
 
     /*
     |--------------------------------------------------------------------------
@@ -1429,66 +1358,58 @@
     |--------------------------------------------------------------------------
     | ระบบเผยแพร่โครงงานสู่สาธารณะ (Publish Project) สำหรับ เจ้าหน้าที่
     |--------------------------------------------------------------------------
-    | • ทำงานก่อน: เจ้าหน้าที่คลิกปุ่ม "เผยแพร่" บน Header Bar
-    | • ทำงาน: แสดง SweetAlert2 ยืนยัน และส่ง AJAX POST ไปยัง route officer.document.publish
-    | • ทำงานต่อ: แจ้งเตือนสำเร็จและรีโหลดหน้าจอเพื่อเปลี่ยนสถานะเป็น publish
+    | • ก่อนหน้า: เจ้าหน้าที่คลิกปุ่ม "เผยแพร่" บน Header Bar
+    | • การทำงาน: เปิด Modal ยืนยันมาตรฐานระบบ (window.showConfirmActionModal) แล้วยิง POST ไปยัง officer.document.publish
+    | • ทำงานต่อ: แจ้งเตือนด้วย iziToast และรีโหลดหน้าจอ
     */
-    function confirmPublishProject(projectId, projectTitle) {
-        Swal.fire({
-            title: 'ยืนยันการเผยแพร่โครงงาน?',
-            html: `<div class="text-secondary small mt-2" style="font-size: 13.5px; line-height: 1.6;">
-                    คุณต้องการเผยแพร่โครงงาน <b>"${projectTitle}"</b> สู่สาธารณะ/คลังโครงงาน ใช่หรือไม่?<br>
-                    <span class="text-primary mt-1 d-inline-block"><i class="fas fa-info-circle me-1"></i> เมื่อเผยแพร่แล้ว สถานะโครงงานจะเปลี่ยนเป็น <b>publish</b></span>
-                   </div>`,
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonText: '<i class="fas fa-globe me-1"></i> ยืนยันเผยแพร่',
-            cancelButtonText: 'ยกเลิก',
-            confirmButtonColor: '#2563eb',
-            cancelButtonColor: '#94a3b8',
-            reverseButtons: true,
-            showLoaderOnConfirm: true,
-            preConfirm: () => {
-                return fetch('{{ route("officer.document.publish") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({ project_id: projectId })
-                })
-                .then(async res => {
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) throw new Error(data.message || 'เครือข่ายขัดข้อง (' + res.status + ')');
-                    return data;
-                })
-                .catch(err => {
-                    Swal.showValidationMessage('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้: ' + err.message);
-                });
+    function runOfficerPublishFetch(url, projectId, successTitle) {
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
             },
-            allowOutsideClick: () => !Swal.isLoading()
-        }).then((result) => {
-            if (result.isConfirmed && result.value) {
-                const data = result.value;
-                if (data.success) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'เผยแพร่สำเร็จ!',
-                        text: data.message,
-                        timer: 1200,
-                        showConfirmButton: false,
-                        timerProgressBar: true
-                    }).then(() => location.reload());
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'เกิดข้อผิดพลาด',
-                        text: data.message || 'เกิดข้อผิดพลาด'
-                    });
+            body: JSON.stringify({ project_id: projectId })
+        })
+        .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'เครือข่ายขัดข้อง (' + res.status + ')');
+            return data;
+        })
+        .then(data => {
+            if (data.success) {
+                if (typeof iziToast !== 'undefined') {
+                    iziToast.success({ title: successTitle, message: data.message || '', position: 'topRight' });
                 }
+                setTimeout(() => location.reload(), 800);
+            } else if (typeof iziToast !== 'undefined') {
+                iziToast.error({ title: 'เกิดข้อผิดพลาด', message: data.message || 'ไม่สามารถดำเนินการได้', position: 'topRight' });
+            }
+        })
+        .catch(err => {
+            if (typeof iziToast !== 'undefined') {
+                iziToast.error({ title: 'เชื่อมต่อไม่สำเร็จ', message: err.message, position: 'topRight' });
             }
         });
+    }
+
+    function confirmPublishProject(projectId, projectTitle) {
+        if (typeof window.showConfirmActionModal === 'function') {
+            window.showConfirmActionModal({
+                title: 'ยืนยันการเผยแพร่โครงงาน?',
+                message: 'คุณต้องการเผยแพร่โครงงาน <b class="text-dark">"' + projectTitle + '"</b> สู่สาธารณะ/คลังโครงงาน ใช่หรือไม่?<br><span class="text-primary small mt-2 d-inline-block"><i class="fas fa-info-circle me-1"></i>เมื่อเผยแพร่แล้ว สถานะโครงงานจะเปลี่ยนเป็น <b>publish</b></span>',
+                btnText: '<i class="fas fa-globe me-1"></i> ยืนยันเผยแพร่',
+                btnClass: 'btn-primary',
+                iconClass: 'fas fa-globe',
+                iconBoxClass: 'bg-primary-subtle text-primary',
+                onConfirm: function() {
+                    runOfficerPublishFetch('{{ route("officer.document.publish") }}', projectId, 'เผยแพร่สำเร็จ!');
+                }
+            });
+        } else if (confirm('ต้องการเผยแพร่โครงงาน "' + projectTitle + '" สู่สาธารณะใช่หรือไม่?')) {
+            runOfficerPublishFetch('{{ route("officer.document.publish") }}', projectId, 'เผยแพร่สำเร็จ!');
+        }
     }
 
     /*
@@ -1497,84 +1418,228 @@
     |--------------------------------------------------------------------------
     */
     function confirmUnpublishProject(projectId) {
-        Swal.fire({
-            title: 'ยกเลิกการเผยแพร่โครงงาน?',
-            html: `<div class="text-secondary small mt-2" style="font-size: 13.5px; line-height: 1.6;">
-                    คุณต้องการยกเลิกการเผยแพร่โครงงานนี้ใช่หรือไม่?<br>
-                    สถานะโครงงานจะถูกย้อนกลับมาเป็น <b>ผ่านสมบูรณ์ (success)</b>
-                   </div>`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: '<i class="fas fa-undo me-1"></i> ยืนยันยกเลิกเผยแพร่',
-            cancelButtonText: 'ปิด',
-            confirmButtonColor: '#dc2626',
-            cancelButtonColor: '#94a3b8',
-            reverseButtons: true,
-            showLoaderOnConfirm: true,
-            preConfirm: () => {
-                return fetch('{{ route("officer.document.unpublish") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({ project_id: projectId })
-                })
-                .then(async res => {
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) throw new Error(data.message || 'เครือข่ายขัดข้อง (' + res.status + ')');
-                    return data;
-                })
-                .catch(err => {
-                    Swal.showValidationMessage('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้: ' + err.message);
-                });
+        if (typeof window.showConfirmActionModal === 'function') {
+            window.showConfirmActionModal({
+                title: 'ยกเลิกการเผยแพร่โครงงาน?',
+                message: 'คุณต้องการยกเลิกการเผยแพร่โครงงานนี้ใช่หรือไม่?<br><span class="text-danger small mt-2 d-inline-block">สถานะโครงงานจะถูกย้อนกลับมาเป็น <b>ผ่านสมบูรณ์ (success)</b></span>',
+                btnText: '<i class="fas fa-undo me-1"></i> ยืนยันยกเลิกเผยแพร่',
+                btnClass: 'btn-danger',
+                iconClass: 'fas fa-undo',
+                iconBoxClass: 'bg-danger-subtle text-danger',
+                onConfirm: function() {
+                    runOfficerPublishFetch('{{ route("officer.document.unpublish") }}', projectId, 'ยกเลิกเผยแพร่สำเร็จ!');
+                }
+            });
+        } else if (confirm('ต้องการยกเลิกการเผยแพร่โครงงานนี้ใช่หรือไม่?')) {
+            runOfficerPublishFetch('{{ route("officer.document.unpublish") }}', projectId, 'ยกเลิกเผยแพร่สำเร็จ!');
+        }
+    }
+</script>
+<script>
+    /*
+    |--------------------------------------------------------------------------
+    | ก้อนที่ 3: ยืนยันและส่งคำสั่งตีกลับไปให้นักศึกษาแก้ไข (Officer Return Revision)
+    |--------------------------------------------------------------------------
+    | • ก่อนหน้า: เจ้าหน้าที่คลิกปุ่ม "ตีกลับไปหานศ." บนแถบ Header ด้านบน
+    | • การทำงาน: เปิด Modal ยืนยัน (window.showConfirmActionModal) แล้วยิง AJAX ไปยัง /collabora/comments (action: request_revision)
+    | • ทำงานต่อ: รีโหลดหน้าเมื่อสำเร็จเพื่อให้สถานะเอกสารอัปเดตและแจ้งเตือนนักศึกษา
+    */
+    function confirmOfficerRevision() {
+        const projectTitle = @json($project->title_th ?? ($project->title_en ?? 'โครงงาน'));
+        const officerModalEl = document.getElementById('modalOfficerApproval');
+        if (officerModalEl && (officerModalEl.classList.contains('show') || $(officerModalEl).is(':visible'))) {
+            const inst = bootstrap.Modal.getInstance(officerModalEl);
+            if (inst) inst.hide();
+        }
+        if (typeof window.showConfirmActionModal === 'function') {
+            window.showConfirmActionModal({
+                title: 'ยืนยันการส่งให้นักศึกษาแก้ไขเอกสาร?',
+                message: 'คุณต้องการส่งโครงงาน <b class="text-dark" style="font-size: 14.5px;">"' + projectTitle + '"</b> ให้นักศึกษาแก้ไขเอกสารใช่หรือไม่?<br><span class="text-danger small mt-2 d-inline-block"><i class="fas fa-exclamation-triangle me-1"></i>เอกสารจะถูกปลดล็อกให้นักศึกษาแก้ไข และต้องส่งตรวจใหม่อีกครั้ง</span>',
+                btnText: '<i class="fas fa-undo-alt me-1"></i> ส่งให้นักศึกษาแก้ไข',
+                btnClass: 'btn-danger',
+                iconClass: 'fas fa-undo-alt',
+                iconBoxClass: 'bg-danger-subtle text-danger',
+                onConfirm: function() {
+                    executeOfficerRevision();
+                }
+            });
+        } else if (confirm('ต้องการส่งโครงงาน "' + projectTitle + '" ให้นักศึกษาแก้ไขเอกสารใช่หรือไม่?')) {
+            executeOfficerRevision();
+        }
+    }
+
+    function executeOfficerRevision() {
+        const btn = $('#btnModalOfficerRevision');
+        const origHtml = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> กำลังตีกลับ...');
+
+        $.ajax({
+            url: '{{ url("/collabora/comments") }}',
+            type: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
-            allowOutsideClick: () => !Swal.isLoading()
-        }).then((result) => {
-            if (result.isConfirmed && result.value) {
-                const data = result.value;
-                if (data.success) {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'ยกเลิกเผยแพร่สำเร็จ!',
-                        text: data.message,
-                        timer: 1200,
-                        showConfirmButton: false,
-                        timerProgressBar: true
-                    }).then(() => location.reload());
+            data: {
+                action: 'request_revision',
+                project_id: {{ isset($project) ? $project->id : 'null' }},
+                reason: 'เจ้าหน้าที่ตีกลับไปให้นักศึกษาแก้ไข'
+            },
+            success: function(res) {
+                if (res.success) {
+                    if (typeof iziToast !== 'undefined') {
+                        iziToast.success({
+                            title: 'สำเร็จ',
+                            message: res.message || 'ตีกลับเล่มโครงงานไปให้นักศึกษาแก้ไขเรียบร้อยแล้ว',
+                            position: 'topRight'
+                        });
+                    }
+                    setTimeout(() => window.location.reload(), 800);
                 } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'เกิดข้อผิดพลาด',
-                        text: data.message || 'เกิดข้อผิดพลาด'
+                    btn.prop('disabled', false).html(origHtml);
+                    if (typeof iziToast !== 'undefined') {
+                        iziToast.error({
+                            title: 'เกิดข้อผิดพลาด',
+                            message: res.message || 'ไม่สามารถตีกลับเอกสารได้',
+                            position: 'topRight'
+                        });
+                    }
+                }
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false).html(origHtml);
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+                if (typeof iziToast !== 'undefined') {
+                    iziToast.error({
+                        title: 'เชื่อมต่อไม่สำเร็จ',
+                        message: msg,
+                        position: 'topRight'
                     });
                 }
             }
         });
     }
-</script>
-{{-- โหลด SweetAlert2 สำหรับเจ้าหน้าที่ --}}
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-{{-- โหลดโมดูลระบบข้อเสนอแนะและการตรวจเล่มส่วนกลาง (BackToEdit & Comment Module) --}}
-<script src="{{ asset('js/backtoedit_and_commentdoc.js') }}?v={{ time() }}"></script>
-<script>
     /*
     |--------------------------------------------------------------------------
-    | ก้อนที่ 3: เชื่อมต่อระบบข้อเสนอแนะและการตรวจเล่มส่วนกลาง (CommentDoc Module)
+    | ก้อนที่ 4: ยืนยันล้างสถานะโครงงานเริ่มใหม่ หรือ ยกเลิกโครงงาน (Officer Decision)
     |--------------------------------------------------------------------------
-    | • ทำงานก่อน: หน้าเว็บและ commentdoc.js โหลดเสร็จสมบูรณ์
-    | • ทำงาน: กำหนดค่า projectId, endpoint และ token ให้ CommentDoc เริ่มต้นทำงานสำหรับเจ้าหน้าที่
-    | • ทำงานต่อ: ผูก Event ของ Offcanvas เพื่อให้เจ้าหน้าที่พิมพ์คอมเมนต์และกด "ส่งกลับไปแก้ไข" ได้
+    | • ก่อนหน้า: เจ้าหน้าที่คลิกปุ่มใน Modal #modalOfficerProjectDecision (โหมด 'reset' หรือ 'cancel')
+    | • การทำงาน: ปิด Modal ทางเลือก แล้วเปิด window.showConfirmActionModal ยืนยันก่อนยิงไปที่ officer.document.reset_or_cancel
+    | • ทำงานต่อ: แจ้งเตือนด้วย iziToast และรีโหลดหน้าเพื่ออัปเดตสถานะล่าสุด
     */
-    $(document).ready(function() {
-        if (window.CommentDoc && {{ isset($project) ? 'true' : 'false' }}) {
-            window.CommentDoc.init({
-                projectId: {{ isset($project) ? $project->id : 'null' }},
-                endpoint: '{{ url("/collabora/comments") }}',
-                csrfToken: '{{ csrf_token() }}'
-            });
+    function confirmResetOrCancelProject(mode) {
+        const decisionModalEl = document.getElementById('modalOfficerProjectDecision');
+        if (decisionModalEl && (decisionModalEl.classList.contains('show') || $(decisionModalEl).is(':visible'))) {
+            const inst = bootstrap.Modal.getInstance(decisionModalEl);
+            if (inst) inst.hide();
         }
-    });
+
+        const isReset = (mode === 'reset');
+        const projectTitle = @json($project->title_th ?? ($project->title_en ?? 'โครงงาน'));
+
+        const title = isReset
+            ? 'ยืนยันล้างสถานะโครงงานเพื่อเริ่มใหม่?'
+            : 'ยืนยันยกเลิกโครงงานนี้?';
+        const message = isReset
+            ? 'คุณต้องการล้างสถานะโครงงาน <b class="text-dark">"' + projectTitle + '"</b> กลับไปเริ่มต้นใหม่ใช่หรือไม่?<br><span class="text-warning-emphasis small mt-2 d-inline-block"><i class="fas fa-info-circle me-1"></i>ระบบจะรีเซ็ตกลับเป็นรอส่งตรวจให้อาจารย์และสอบใหม่ตั้งแต่ต้น <b>แต่ไฟล์เอกสารเดิมจะยังคงอยู่ครบ</b></span>'
+            : 'คุณต้องการยกเลิกโครงงาน <b class="text-dark">"' + projectTitle + '"</b> ใช่หรือไม่?<br><span class="text-danger small mt-2 d-inline-block"><i class="fas fa-exclamation-triangle me-1"></i>โครงงานนี้จะถูกปรับสถานะเป็น <b>ยกเลิก (cancel)</b> ทันที</span>';
+
+        if (typeof window.showConfirmActionModal === 'function') {
+            window.showConfirmActionModal({
+                title: title,
+                message: message,
+                btnText: isReset ? '<i class="fas fa-sync-alt me-1"></i> ยืนยันล้างสถานะเริ่มใหม่' : '<i class="fas fa-ban me-1"></i> ยืนยันยกเลิกโครงงาน',
+                btnClass: isReset ? 'btn-warning text-dark' : 'btn-danger',
+                iconClass: isReset ? 'fas fa-sync-alt' : 'fas fa-ban',
+                iconBoxClass: isReset ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger',
+                onConfirm: function() {
+                    executeResetOrCancelProject(mode);
+                }
+            });
+        } else if (confirm(title)) {
+            executeResetOrCancelProject(mode);
+        }
+    }
+
+    function executeResetOrCancelProject(mode) {
+        fetch('{{ route("officer.document.reset_or_cancel") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                project_id: {{ isset($project) ? $project->id : 'null' }},
+                mode: mode
+            })
+        })
+        .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'เครือข่ายขัดข้อง (' + res.status + ')');
+            return data;
+        })
+        .then(data => {
+            if (data.success) {
+                if (typeof iziToast !== 'undefined') {
+                    iziToast.success({ title: 'สำเร็จ', message: data.message || '', position: 'topRight' });
+                }
+                setTimeout(() => window.location.reload(), 800);
+            } else if (typeof iziToast !== 'undefined') {
+                iziToast.error({ title: 'เกิดข้อผิดพลาด', message: data.message || 'ไม่สามารถดำเนินการได้', position: 'topRight' });
+            }
+        })
+        .catch(err => {
+            if (typeof iziToast !== 'undefined') {
+                iziToast.error({ title: 'เชื่อมต่อไม่สำเร็จ', message: err.message, position: 'topRight' });
+            }
+        });
+    }
 </script>
+
+@if(isset($project) && in_array($project->status_project, ['passed_50', 'success'], true) && empty($isSnapshotVersion))
+{{-- Modal จัดการสถานะโครงงานต่อ (ล้างสถานะเริ่มใหม่ / ยกเลิกโครงงาน) --}}
+<div class="modal fade" id="modalOfficerProjectDecision" tabindex="-1" aria-hidden="true" style="z-index: 100045;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-light py-3 px-4 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; background: #ffedd5; color: #ea580c;">
+                        <i class="fas fa-sliders-h"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0">จัดการการดำเนินโครงงานต่อ</h6>
+                        <small class="text-muted" style="font-size: 11.5px;">เลือกรูปแบบการดำเนินการสำหรับโครงงานนี้</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4 d-flex flex-column gap-3">
+                <div class="p-3 rounded-3 border bg-white shadow-2xs">
+                    <div class="fw-bold text-dark mb-1" style="font-size: 13.5px;">
+                        <i class="fas fa-sync-alt text-warning me-1.5"></i>1. ล้างสถานะโครงงานนี้ (ทำต่อ / เริ่มใหม่)
+                    </div>
+                    <p class="text-muted small mb-2.5" style="font-size: 12px; line-height: 1.55;">
+                        นักศึกษายังใช้หัวข้อโครงงานเดิม แต่ต้องกลับไปเริ่มขั้นตอนใหม่ตั้งแต่ส่งเล่มให้อาจารย์ตรวจและสอบใหม่ (ระบบจะไม่ลบไฟล์เอกสารเดิม)
+                    </p>
+                    <button type="button" class="btn btn-sm btn-warning text-dark fw-semibold rounded-3 px-3 w-100" onclick="confirmResetOrCancelProject('reset')">
+                        <i class="fas fa-sync-alt me-1"></i> ล้างสถานะโครงงานนี้
+                    </button>
+                </div>
+
+                <div class="p-3 rounded-3 border border-danger-subtle bg-danger-subtle bg-opacity-10">
+                    <div class="fw-bold text-danger mb-1" style="font-size: 13.5px;">
+                        <i class="fas fa-ban me-1.5"></i>2. ยกเลิกโครงงานนี้
+                    </div>
+                    <p class="text-muted small mb-2.5" style="font-size: 12px; line-height: 1.55;">
+                        โครงงานนี้จะถูกยกเลิกถาวร (`cancel`) และสมาชิกในกลุ่มจะถูกปรับสถานะเป็นยกเลิกโครงงาน
+                    </p>
+                    <button type="button" class="btn btn-sm btn-danger fw-semibold rounded-3 px-3 w-100" onclick="confirmResetOrCancelProject('cancel')">
+                        <i class="fas fa-ban me-1"></i> ยกเลิกโครงงานนี้
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif

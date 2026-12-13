@@ -388,8 +388,10 @@
     // ==============================================================================
 
     /**
-     * เติมตัวเลือกรายชื่อนักศึกษาในระบบลงใน Dropdown เพิ่มสมาชิก (#selectAddProjectMember)
-     * แสดงเฉพาะนักศึกษาที่ยังไม่มีโครงงานเท่านั้น (ไม่มีดาว และไม่แสดงนักศึกษาคนอื่นๆ)
+     * [บล็อก: เติมตัวเลือกรายชื่อนักศึกษาลงใน Dropdown เพิ่มสมาชิก (#selectAddProjectMember)]
+     * • ก่อนหน้า: เปิด Modal แก้ไขกลุ่มโครงงาน หรือมีการเพิ่ม/ปลดสมาชิกในกลุ่ม
+     * • การทำงาน: ดึงรายชื่อนักศึกษาที่ยังไม่มีกลุ่ม (!project_id หรือ no_project) รวมถึงผู้ที่โครงงานเดิมถูกยกเลิก (cancelled / cancel) และผู้ที่ถูกปลดออกในรอบนี้ โดยไม่ให้ซ้ำกับสมาชิกปัจจุบัน
+     * • ถัดไป: รีเฟรช Custom Select Smooth เพื่อให้กดเลือกเพิ่มเข้ากลุ่มได้ทันที
      */
     function populateAddMemberDropdown() {
         const $select = $('#selectAddProjectMember');
@@ -403,26 +405,44 @@
         });
 
         const students = window.ALL_STUDENTS || [];
-        $select.empty().append('<option value="">เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม</option>');
+        $select.empty().append('<option value="">เลือกนักศึกษาที่ไม่มีกลุ่ม / ยกเลิกโครงงานเข้ากลุ่ม</option>');
+
+        let countAvailable = 0;
+        const addedOptionIds = {};
 
         if (Array.isArray(students)) {
-            let countAvailable = 0;
             students.forEach(function (s) {
                 const sid = String(s.student_id || '');
                 const sname = s.name || '';
                 if (!sid || currentMemberIds.includes(sid)) return;
 
-                // ตรวจสอบว่าไม่มีโครงงานเท่านั้น (project_id ว่าง หรือ status_student เป็น no_project)
+                // รองรับทั้งคนที่ยังไม่มีโครงงาน, คนที่เพิ่งถูกปลดออก (no_project), และคนที่โครงงานเดิมถูกยกเลิก (cancelled / cancel)
                 const isNoProject = !s.project_id || s.project_id === 'null' || s.project_id === '' || s.status_student === 'no_project';
-                if (isNoProject) {
+                const isCancelled = (s.status_student === 'cancelled' || s.project_status === 'cancel');
+
+                if (isNoProject || isCancelled) {
                     countAvailable++;
-                    $select.append(`<option value="${s.student_id}" data-name="${s.name}">${s.student_id} - ${s.name}</option>`);
+                    addedOptionIds[sid] = true;
+                    const tagLabel = isCancelled ? ' [โครงงานเดิมยกเลิก]' : ' [ไม่มีกลุ่ม]';
+                    $select.append(`<option value="${s.student_id}" data-name="${sname}">${s.student_id} - ${sname}${tagLabel}</option>`);
                 }
             });
+        }
 
-            if (countAvailable === 0) {
-                $select.append('<option value="" disabled>(ไม่มีนักศึกษาที่ยังไม่มีโครงงาน)</option>');
-            }
+        // เผื่อกรณีเพิ่งกดปลดสมาชิกใน Modal แต่ยังไม่บันทึก (ให้เลือกกลับมาใน Dropdown ได้ด้วย)
+        if (Array.isArray(window.removedProjectMembers)) {
+            window.removedProjectMembers.forEach(function (rm) {
+                const sid = String(rm.student_id || '');
+                const sname = rm.name || sid;
+                if (!sid || currentMemberIds.includes(sid) || addedOptionIds[sid]) return;
+                countAvailable++;
+                addedOptionIds[sid] = true;
+                $select.append(`<option value="${sid}" data-name="${sname}">${sid} - ${sname} [ไม่มีกลุ่ม/ถูกปลด]</option>`);
+            });
+        }
+
+        if (countAvailable === 0) {
+            $select.append('<option value="" disabled>(ไม่มีนักศึกษาที่ยังไม่มีกลุ่มหรือยกเลิกโครงงาน)</option>');
         }
 
         // ลบ Custom Select Wrapper เก่าที่แคชรายการเดิมไว้ทิ้ง แล้วสร้างเมนูตัวเลือกสดใหม่ทันที
@@ -506,7 +526,7 @@
                 <div id="removedMembersNoticeBox" class="d-none mb-3 pt-2">
                     <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
                         <span class="small fw-semibold text-secondary" style="font-size: 13px;">
-                            นักศึกษาที่ถูกปลดออกจากโครงงานนี้ (สถานะ: ไม่มีโครงงาน):
+                            <i class="fas fa-history me-1 text-secondary"></i>ประวัติสมาชิกที่เคยถูกปลดออกจากโครงงานนี้:
                         </span>
                         <span class="badge bg-secondary" id="removedMembersCountBadge" style="font-size: 11px;">0 คน</span>
                     </div>
@@ -647,10 +667,35 @@
     }
 
     /**
+     * อัปเดตสถานะปุ่มปลดสมาชิกตามสถานะโครงงานที่เลือก
+     */
+    function updateRemoveButtonsStateByStatus() {
+        const isCancel = ($('#editProjectStatus').val() === 'cancel');
+        const $removeBtns = $('#projectMembersContainer .btn-member-remove');
+        if (isCancel) {
+            $removeBtns.addClass('opacity-50').attr('title', 'ไม่สามารถปลดสมาชิกออกจากโครงงานที่ยกเลิกได้ (ต้องปรับสถานะโครงงานเป็นสถานะอื่นก่อน)');
+        } else {
+            $removeBtns.removeClass('opacity-50').attr('title', 'ปลดออกจากกลุ่ม');
+        }
+    }
+
+    /**
      * ปลดนักศึกษาออกจากกลุ่มใน Modal
      * หมายเหตุ: ยังไม่เปลี่ยนสถานะจริงในฐานข้อมูลหรือระบบ จนกว่าจะกดปุ่ม 'บันทึกการแก้ไข'
      */
     function removeProjectMemberRow(btn) {
+        // [บล็อก: ป้องกันการปลดสมาชิกออกจากโครงงานที่ยกเลิก]
+        const currentProjectStatus = $('#editProjectStatus').val();
+        if (currentProjectStatus === 'cancel') {
+            const warningMsg = 'ไม่สามารถปลดนักศึกษาออกจากโครงงานที่ถูกยกเลิกได้ เว้นแต่จะปรับสถานะโครงงานเป็นสถานะอื่นก่อน';
+            if (typeof iziToast !== 'undefined') {
+                iziToast.warning({ title: 'ไม่อนุญาต', message: warningMsg, position: 'topRight' });
+            } else {
+                alert(warningMsg);
+            }
+            return;
+        }
+
         const $row = $(btn).closest('.project-member-row');
         const removedSid = $row.attr('data-student-id');
         const removedName = $row.find('.member-name').text().trim() || $row.find('strong').text().trim() || removedSid;
@@ -692,16 +737,27 @@
     function syncProjectStatusOptions(type) {
         const isCoop = (type === 'coop');
         const $optPassed50 = $('#optPassed50');
+        const $select = $('#editProjectStatus');
+
         if (isCoop) {
-            $optPassed50.prop('disabled', true).hide();
-            if ($('#editProjectStatus').val() === 'passed_50') {
-                $('#editProjectStatus').val('wait');
+            // รีเซ็ตค่าก่อน disabled เพื่อไม่ให้ค่าค้างเป็น passed_50
+            if ($select.val() === 'passed_50' || $optPassed50.is(':selected')) {
+                $select.val('wait');
             }
+            $optPassed50.prop('disabled', true).hide();
         } else {
             $optPassed50.prop('disabled', false).show();
         }
-        if (typeof syncCustomSelect === 'function') {
-            syncCustomSelect($('#editProjectStatus'));
+
+        // ซ่อน/แสดงตัวเลือก passed_50 ในเมนู Custom Select Dropdown (สลับ d-none/d-flex)
+        const $wrapper = $select.next('.custom-select-wrapper');
+        if ($wrapper.length > 0) {
+            const $customOpt = $wrapper.find('.custom-select-option[data-val="passed_50"]');
+            $customOpt.toggleClass('d-none', isCoop).toggleClass('d-flex', !isCoop);
+        }
+
+        if (window.syncCustomSelect) {
+            window.syncCustomSelect($select);
         }
     }
 
@@ -731,6 +787,7 @@
         $('#editProjectNo').val(p.project_no !== undefined && p.project_no !== null ? p.project_no : '');
         syncProjectStatusOptions(pType);
         const pStatus = p.status_project || p.status || 'wait';
+        $('#modalEditProject').data('original-status', pStatus);
         $('#editProjectStatus').val(pStatus);
         if (typeof syncCustomSelect === 'function') {
             syncCustomSelect($('#editProjectStatus'));
@@ -778,12 +835,23 @@
             $('#editProjectCompanyContainer').addClass('d-none');
         }
 
-        // รีเซ็ตกล่องแจ้งเตือนนักศึกษาที่ถูกปลดออก
+        // โหลดประวัติสมาชิกที่เคยถูกปลดออก (former_members) มาแสดงในกล่องประวัติทันที
         resetRemovedMembersBox();
+        if (Array.isArray(p.former_members) && p.former_members.length > 0) {
+            window.removedProjectMembers = p.former_members.map(function (fm) {
+                return {
+                    student_id: fm.student_id || '',
+                    name: fm.name || fm.student_id || '-',
+                    removed_at: fm.removed_at || ''
+                };
+            }).filter(function (fm) { return fm.student_id !== ''; });
+        }
 
-        // โหลดสมาชิกปัจจุบันในกลุ่มก่อน แล้วจึงเติมตัวเลือกใน Dropdown
+        // โหลดสมาชิกปัจจุบันในกลุ่มก่อน แล้วจึงเติมตัวเลือกใน Dropdown และกล่องประวัติ
         renderProjectMembers(p.members || []);
+        renderRemovedMembersBox();
         populateAddMemberDropdown();
+        updateRemoveButtonsStateByStatus();
 
         // ซิงค์ Custom Select ใน Modal ทั้งหมด
         if (window.initCustomSelectSmooth) {
@@ -847,6 +915,20 @@
                 projectMembers.push({ student_id: sid, name: sname });
             }
         });
+
+        // [บล็อก: ป้องกันการปลดสมาชิกออกจากโครงงานที่ยกเลิก]
+        const origStatus = $('#modalEditProject').data('original-status') || '';
+        if (origStatus === 'cancel' && newStatus === 'cancel') {
+            if (window.removedProjectMembers && window.removedProjectMembers.length > 0) {
+                const warningMsg = 'ไม่สามารถปลดนักศึกษาออกจากโครงงานที่ถูกยกเลิกได้ เว้นแต่จะปรับสถานะโครงงานเป็นสถานะอื่นก่อน';
+                if (typeof iziToast !== 'undefined') {
+                    iziToast.warning({ title: 'ไม่อนุญาต', message: warningMsg, position: 'topRight' });
+                } else {
+                    alert(warningMsg);
+                }
+                return;
+            }
+        }
 
         const projectData = {
             id: rawIdx,
@@ -936,6 +1018,15 @@
                     if (studentObj) {
                         studentObj.type = newType;
                         studentObj.project_no = newProjectNo;
+                        if (newStatus === 'success') {
+                            if (studentObj.status_student !== 'missing') {
+                                studentObj.status_student = 'passed';
+                            }
+                        } else if (newStatus === 'cancel') {
+                            studentObj.status_student = 'cancelled';
+                        } else if (studentObj.status_student === 'cancelled') {
+                            studentObj.status_student = 'doing';
+                        }
                         studentObj.is_edited = true;
                     }
                 });
@@ -1018,8 +1109,6 @@
         $('#editStudentId').val(s.student_id || '');
         $('#editStudentNickname').val(s.nickname || '');
         $('#editStudentName').val(s.name || '');
-        $('#editStudentType').val(s.type || 'project');
-        $('#editStudentProjectNo').val(s.project_no !== undefined && s.project_no !== null ? s.project_no : '');
         $('#editStudentStatus').val(s.status_student || 'doing');
         $('#editStudentEmail').val(s.email || '');
         $('#editStudentPhone').val(s.phone || '');
@@ -1046,8 +1135,6 @@
         const newId = $('#editStudentId').val().trim();
         const newNickname = $('#editStudentNickname').val().trim();
         const newName = $('#editStudentName').val().trim();
-        const newType = $('#editStudentType').val();
-        const newProjectNo = $('#editStudentProjectNo').val().trim();
         const newStatus = $('#editStudentStatus').val();
         const newEmail = $('#editStudentEmail').val().trim();
         const newPhone = $('#editStudentPhone').val().trim();
@@ -1069,8 +1156,6 @@
             student_id: newId,
             nickname: newNickname,
             name: newName,
-            type: newType,
-            project_no: newProjectNo || null,
             status_student: newStatus,
             email: newEmail,
             phone: newPhone,
@@ -1210,6 +1295,16 @@
                     }
                 }
 
+                let formerMembersList = [];
+                const rawFormerMembers = $btn.attr('data-former-members');
+                if (rawFormerMembers) {
+                    try {
+                        formerMembersList = JSON.parse(rawFormerMembers);
+                    } catch (e) {
+                        formerMembersList = [];
+                    }
+                }
+
                 projectData = {
                     id: $btn.attr('data-id'),
                     type: $btn.attr('data-type') || 'project',
@@ -1219,6 +1314,7 @@
                     company_name: $btn.attr('data-company') || '',
                     remark: $btn.attr('data-remark') || '',
                     members: membersList,
+                    former_members: formerMembersList,
                     advisor_president: $btn.attr('data-advisor-president') || '',
                     advisor_president_id: $btn.attr('data-advisor-president-id') || null,
                     advisor_committee_1: $btn.attr('data-advisor-committee1') || '',
@@ -1295,6 +1391,10 @@
                 $('#editProjectAdvisorSpecial').val(val);
                 $('#editProjectAdvisorSpecialId').val(id);
             }
+        });
+
+        $(document).on('change', '#editProjectStatus', function () {
+            updateRemoveButtonsStateByStatus();
         });
 
         $(document).on('input', '#editProjectAdvisorPresident', function () {

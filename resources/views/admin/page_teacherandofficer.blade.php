@@ -48,10 +48,11 @@
         <div class="row">
             <div class="page-heading mb-3 py-2">
                 <div class="row align-items-center">
-                    <div class="col-6">
+                    <div class="col-12 col-md-7 mb-2 mb-md-0">
                         <h3 class="m-0"><i class="fas fa-user-shield me-2"></i>จัดการข้อมูลอาจารย์และเจ้าหน้าที่</h3>
+                        <p class="m-0 mt-1">จัดการบัญชีผู้ใช้ กำหนดสิทธิ์หน้าที่ และสถานะการใช้งานของอาจารย์และเจ้าหน้าที่ในระบบ</p>
                     </div>
-                    <div class="col-6 text-end">
+                    <div class="col-12 col-md-5 text-md-end text-start">
                         <a href="{{ url('pc-csmju/admin/create') }}" class="btn btn-primary">
                             <i class="fas fa-plus"></i> เพิ่มข้อมูลอาจารย์&เจ้าหน้าที่
                         </a>
@@ -93,6 +94,7 @@
                                                 $role = is_object($a) ? $a->role : $a['role'];
                                                 $status = is_object($a) ? $a->status : $a['status'];
                                                 $duty = is_object($a) ? ($a->officer_duty ?? 'none') : ($a['officer_duty'] ?? 'none');
+                                                $isTeacherAdmin = is_object($a) ? !empty($a->is_admin) : !empty($a['is_admin']);
                                                 $profile_picture = is_object($a)
                                                     ? $a->profile_picture ?? null
                                                     : $a['profile_picture'] ?? null;
@@ -133,7 +135,7 @@
                                                     @if ($role === 'admin')
                                                         ผู้ดูแลระบบ
                                                     @elseif ($role === 'teacher')
-                                                        อาจารย์
+                                                        {{ $isTeacherAdmin ? 'อาจารย์ (แอดมิน)' : 'อาจารย์' }}
                                                     @elseif ($role === 'officer')
                                                         <div>เจ้าหน้าที่</div>
                                                         @if ($duty === 'project')
@@ -185,12 +187,14 @@
                                                 </td>
                                                 <td class="text-center">
                                                     <div class="btn-group" role="group">
-                                                        {{-- เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์) จะไม่มีปุ่มสวมรอยเข้าสู่ระบบ --}}
-                                                        @if($id != session('id') && !($role === 'officer' && ($duty === 'none' || empty($duty))))
+                                                        {{-- บัญชีแอดมิน และเจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์) จะไม่มีปุ่มสวมสิทธิ์เข้าสู่ระบบ --}}
+                                                        @if($id != session('id') && $role !== 'admin' && !($role === 'officer' && ($duty === 'none' || empty($duty))))
+                                                            {{-- ก่อนหน้า: ปุ่มสวมสิทธิ์เข้าใช้งานในฐานะอาจารย์/เจ้าหน้าที่ --}}
+                                                            {{-- ทำงาน: เปลี่ยนไอคอนเป็นรูปคนสวมสิทธิ์ (fa-user-secret) --}}
                                                             <a href="{{ route('admin.impersonate', ['type' => 'admin_user', 'id' => $id]) }}"
                                                                 class="btn btn-tranfrom btn-sm" 
                                                                 title="เข้าใช้งานในฐานะ {{ $name }}">
-                                                                <i class="fas fa-sign-in-alt"></i>
+                                                                <i class="fas fa-user-secret"></i>
                                                             </a>
                                                         @endif
                                                         <a href="{{ url('pc-csmju/admin/edit/' . $id) }}"

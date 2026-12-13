@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Boxnotificationcontroller;
 use App\Models\admin\Studentmodel;
 use App\Models\Authmodel;
 use Illuminate\Http\Request;
@@ -11,6 +12,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Database\Schema\Blueprint;
 
 class Studentandprojectcontroller extends Controller
 {
@@ -27,20 +31,25 @@ class Studentandprojectcontroller extends Controller
                 ->get();
 
             if (Schema::hasTable('project_members') && Schema::hasTable('projects')) {
+                // ดึงโครงงานของนักศึกษาโดยเรียงตามปีและ ID เพื่อให้ keyBy เก็บโครงงานล่าสุดเสมอ
                 $studentProjectsMap = DB::table('project_members')
                     ->join('projects', 'project_members.project_id', '=', 'projects.id')
-                    ->select('project_members.student_id', 'projects.id as project_id', 'projects.type')
+                    ->orderBy('projects.project_year', 'asc')
+                    ->orderBy('projects.id', 'asc')
+                    ->select('project_members.student_id', 'projects.id as project_id', 'projects.type', 'projects.status_project')
                     ->get()
                     ->keyBy('student_id');
 
                 foreach ($students as $s) {
                     $sid = $s->student_id;
-                    if (isset($studentProjectsMap[$sid])) {
+                    if (isset($studentProjectsMap[$sid]) && ($s->status_student ?? '') !== 'no_project') {
                         $s->project_type = $studentProjectsMap[$sid]->type;
                         $s->project_id = $studentProjectsMap[$sid]->project_id;
+                        $s->project_status = $studentProjectsMap[$sid]->status_project ?? null;
                     } else {
                         $s->project_type = 'project';
                         $s->project_id = null;
+                        $s->project_status = null;
                     }
                 }
             }
@@ -93,6 +102,10 @@ class Studentandprojectcontroller extends Controller
                     $p->special_advisors = [];
                 }
 
+                // ดึงประวัติสมาชิกที่เคยถูกปลดออกจากกลุ่ม (former_members JSON)
+                $decodedFormer = !empty($p->former_members) ? json_decode($p->former_members, true) : [];
+                $p->former_members_list = is_array($decodedFormer) ? $decodedFormer : [];
+
                 /*
                 |--------------------------------------------------------------------------
                 | ตรวจสอบว่าโครงงานนี้มีเอกสารเล่มโครงงานที่สร้างไว้แล้วหรือไม่
@@ -121,8 +134,11 @@ class Studentandprojectcontroller extends Controller
                     $targetDir = public_path("document/student/{$type}/{$year}/{$groupFolder}");
 
                     if (is_dir($targetDir)) {
-                        $docxFiles = glob($targetDir . '/*.docx');
-                        $p->has_document = !empty($docxFiles);
+                        $docFiles = array_merge(
+                            glob($targetDir . '/*.odt') ?: [],
+                            glob($targetDir . '/*.docx') ?: []
+                        );
+                        $p->has_document = !empty($docFiles);
                     } else {
                         $p->has_document = false;
                     }
@@ -177,17 +193,38 @@ class Studentandprojectcontroller extends Controller
         if (Schema::hasTable('projects')) {
             $yearsFromDb = DB::table('projects')
                 ->whereNotNull('project_year')
+                ->where('project_year', '>', 0)
                 ->distinct()
                 ->pluck('project_year')
+                ->map(fn($y) => trim((string)$y))
+                ->filter(fn($y) => !empty($y) && is_numeric($y))
+                ->unique()
                 ->toArray();
 
-            $existingYears = array_unique(array_merge([$currentYear, $currentYear - 1, $currentYear - 2, $currentYear - 3], $yearsFromDb));
+            // ดึงเฉพาะปีที่มีข้อมูลโครงงานอยู่ในระบบจริง ไม่ใส่ปีสุ่มจำลองย้อนหลัง
+            $existingYears = !empty($yearsFromDb) ? $yearsFromDb : [(string)$currentYear];
             rsort($existingYears);
 
-            // ดึงโครงการเดิมในระบบ พร้อมนับจำนวนสมาชิกและชื่อสมาชิกสำหรับพรีวิว
+            // สำหรับเปิดกลุ่มใหม่ อนุญาตให้เลือกปีปัจจุบันหรือปีที่มีในระบบ
+            $newProjectYears = array_unique(array_merge([(string)$currentYear], $existingYears));
+            rsort($newProjectYears);
+
+            // [บล็อก: ดึงโครงการเดิมในระบบ พร้อมนับจำนวนสมาชิกและชื่อสมาชิกสำหรับพรีวิว]
+            // ทำงานก่อน: ดึงปีการศึกษาที่มีในระบบ
+            // ทำงานต่อ: ส่งไปยังหน้าเพิ่มข้อมูลนักศึกษา (page_studentandproject_add)
             $existingProjects = DB::table('projects')
-                ->select('id', 'title_th', 'title_en', 'type', 'project_year', 'company_name')
-                ->orderBy('id', 'desc')
+                ->leftJoin('admins as adv_pres', 'projects.advisor_president_id', '=', 'adv_pres.id')
+                ->select(
+                    'projects.id',
+                    'projects.title_th',
+                    'projects.title_en',
+                    'projects.type',
+                    'projects.project_year',
+                    'projects.status_project',
+                    'projects.company_name',
+                    'adv_pres.name as advisor_name'
+                )
+                ->orderBy('projects.id', 'desc')
                 ->get();
 
             if (Schema::hasTable('project_members')) {
@@ -204,13 +241,87 @@ class Studentandprojectcontroller extends Controller
 
                 foreach ($existingProjects as $p) {
                     $p->member_count = $memberCounts[$p->id] ?? 0;
+                    $p->members_count = $p->member_count;
+                    $p->project_name_th = $p->title_th;
+                    $p->project_name_en = $p->title_en;
                     $p->member_names = isset($membersByProject[$p->id]) 
                         ? $membersByProject[$p->id]->pluck('name')->filter()->toArray() 
                         : [];
                 }
             }
         } else {
-            $existingYears = [$currentYear, $currentYear - 1, $currentYear - 2, $currentYear - 3];
+            $existingYears = [(string)$currentYear];
+            $newProjectYears = [(string)$currentYear];
+        }
+
+        // [บล็อก: ดึงรายชื่อนักศึกษาเดิมเพื่อนำเข้ากลุ่มโครงงาน (แท็บที่ 3)]
+        // เงื่อนไขการกรอง: เฉพาะ 1) คนที่ไม่มีโครงงาน 2) คนที่ขาดการติดต่อ 3) คนที่ยกเลิกโครงงาน
+        // นักศึกษาที่มีโครงงาน Active อยู่แล้ว (wait, passed_50, success) และไม่ได้ขาดการติดต่อ จะไม่แสดงในนี้
+        $availableExistingStudents = collect([]);
+        if (Schema::hasTable('student')) {
+            // 1. ดึง ID ของนักศึกษาที่มีโครงงาน Active อยู่ในระบบ
+            $activeStudentIds = [];
+            $cancelledProjectStudentIds = [];
+
+            if (Schema::hasTable('project_members') && Schema::hasTable('projects')) {
+                $activeStudentIds = DB::table('project_members')
+                    ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                    ->where('projects.status_project', '!=', 'cancel')
+                    ->pluck('project_members.student_id')
+                    ->unique()
+                    ->toArray();
+
+                $cancelledProjectStudentIds = DB::table('project_members')
+                    ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                    ->where('projects.status_project', '=', 'cancel')
+                    ->pluck('project_members.student_id')
+                    ->unique()
+                    ->toArray();
+            }
+
+            // 2. ดึงนักศึกษาที่เข้าเกณฑ์:
+            //    - สถานะ 'missing' (ขาดการติดต่อ)
+            //    - สถานะ 'cancelled' (ยกเลิกโครงงาน)
+            //    - สถานะ 'no_project' (ยังไม่มีโครงงาน)
+            //    - หรือนักศึกษาที่ไม่มีโครงงาน Active อยู่เลย (not in activeStudentIds)
+            $studentsQuery = DB::table('student')
+                ->where('student.status', 1)
+                ->where(function ($q) use ($activeStudentIds) {
+                    $q->whereIn('student.status_student', ['missing', 'cancelled', 'no_project']);
+                    if (!empty($activeStudentIds)) {
+                        $q->orWhereNotIn('student.student_id', $activeStudentIds);
+                    }
+                })
+                ->select(
+                    'student.id',
+                    'student.student_id',
+                    'student.name',
+                    'student.nickname',
+                    'student.email',
+                    'student.phone',
+                    'student.status_student'
+                )
+                ->orderBy('student.student_id', 'asc')
+                ->get();
+
+            // 3. กำหนด display status ให้ถูกต้องและชัดเจน
+            $availableExistingStudents = $studentsQuery->map(function ($st) use ($activeStudentIds, $cancelledProjectStudentIds) {
+                $hasActive = in_array($st->student_id, $activeStudentIds);
+                $hasCancelled = in_array($st->student_id, $cancelledProjectStudentIds);
+
+                if ($st->status_student === 'missing') {
+                    $st->computed_status = 'missing';
+                    $st->computed_status_text = 'ขาดการติดต่อ';
+                } elseif ($st->status_student === 'cancelled' || ($hasCancelled && !$hasActive)) {
+                    $st->computed_status = 'cancelled';
+                    $st->computed_status_text = 'ยกเลิกโครงงาน';
+                } else {
+                    $st->computed_status = 'no_project';
+                    $st->computed_status_text = 'ยังไม่มีโครงงาน';
+                }
+
+                return $st;
+            });
         }
 
         /*
@@ -220,14 +331,16 @@ class Studentandprojectcontroller extends Controller
         | • ทำงานก่อน: ดึงข้อมูลอาจารย์และปีการศึกษา
         | • ทำงาน: กำหนด View ให้ตรงกับไฟล์ page_studentandproject_add.blade.php
         | • ทำงานต่อ: เรนเดอร์หน้าจอผ่าน layout admin/index
-        */
+        | */
         $data = [
             'content'          => 'admin/page_studentandproject_add',
             'active_menu'      => 'page_student',
             'teachers'         => $teachers,
             'currentYear'      => $currentYear,
             'existingYears'    => array_values($existingYears),
+            'newProjectYears'   => array_values($newProjectYears ?? $existingYears),
             'existingProjects' => $existingProjects,
+            'availableExistingStudents' => $availableExistingStudents,
         ];
         Log::info('Studentandprojectcontroller create method called');
 
@@ -239,19 +352,16 @@ class Studentandprojectcontroller extends Controller
      */
     public function store(Request $request)
     {
-        // หากผู้ใช้ไม่ได้กรอก Password ให้ดึงจากรหัสนักศึกษาให้อัตโนมัติ
-        $isDefaultPassword = empty($request->password) || $request->password === $request->student_id;
-        if (empty($request->password) && !empty($request->student_id)) {
-            $request->merge(['password' => $request->student_id]);
+        // [บล็อก: กำหนดอีเมลเฉพาะรหัส 6604101356, 6604101349 หากยังไม่มีอีเมล (ตามนโยบายทดสอบ)]
+        $autoEmailStudents = ['6604101356', '6604101349'];
+        if (in_array(trim($request->student_id), $autoEmailStudents) && empty($request->email)) {
+            $request->merge(['email' => 'MJU' . trim($request->student_id) . '@mju.ac.th']);
         }
 
         $messages = [
             'student_id.required'           => 'กรุณากรอกรหัสนักศึกษา',
             'student_id.max'                => 'รหัสนักศึกษาต้องมีความยาวไม่เกิน 15 ตัวอักษร',
             'student_id.unique'             => 'รหัสนักศึกษา "' . $request->student_id . '" มีอยู่ในระบบแล้ว',
-            'password.required'             => 'กรุณากรอกรหัสผ่าน',
-            'password.min'                  => 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
-            'password.regex'                => 'รหัสผ่านต้องมีตัวเลข (0-9) และอักขระพิเศษอย่างน้อยอย่างละ 1 ตัว (เช่น @, #, $, !, _)',
             'name.required'                 => 'กรุณากรอกชื่อ-นามสกุล',
             'name.max'                      => 'ชื่อ-นามสกุล ต้องมีความยาวไม่เกิน 255 ตัวอักษร',
             'nickname.max'                  => 'ชื่อเล่น ต้องมีความยาวไม่เกิน 30 ตัวอักษร',
@@ -266,12 +376,9 @@ class Studentandprojectcontroller extends Controller
             'new_project_year.required'     => 'กรุณาเลือกปีที่ทำโครงงาน',
         ];
 
-        // หากเป็นรหัสผ่านที่แอดมินกำหนดเองใหม่ (ไม่ใช่รหัสนักศึกษาเริ่มต้น) ต้องมีความปลอดภัยตามเงื่อนไข
-        $passwordRule = $isDefaultPassword ? 'nullable|string' : ['required', 'string', 'min:8', 'regex:/[0-9]/', 'regex:/[\W_]/'];
-
         $rules = [
             'student_id'      => 'required|string|max:15|unique:student,student_id',
-            'password'        => $passwordRule,
+            'password'        => 'nullable|string',
             'name'            => 'required|string|max:255',
             'nickname'        => 'nullable|string|max:30',
             'email'           => 'nullable|email|max:100|unique:student,email',
@@ -280,8 +387,8 @@ class Studentandprojectcontroller extends Controller
             'profile_picture' => 'nullable|image|max:10240',
         ];
 
-        // ตรวจสอบความถูกต้องของข้อมูล (นักศึกษาทุกคนต้องสังกัดโครงงาน)
-        $statusStudent = in_array($request->status_student, ['doing', 'passed', 'missing']) ? $request->status_student : 'doing';
+        // ตรวจสอบความถูกต้องของข้อมูล (นักศึกษาต้องสังกัดโครงงาน สามารถเข้ากลุ่มเดิมหรือเปิดกลุ่มใหม่ได้ทุกสถานะ)
+        $statusStudent = in_array($request->status_student, ['doing', 'passed', 'missing', 'cancelled', 'no_project']) ? $request->status_student : 'doing';
         $projectMode   = $request->project_mode ?: 'join_existing';
 
         if ($projectMode === 'join_existing') {
@@ -309,6 +416,59 @@ class Studentandprojectcontroller extends Controller
                 ->with('message', $errors->first());
         }
 
+        // [บล็อก: ตรวจสอบความถูกต้องของคณะกรรมการที่ปรึกษา (ห้ามเลือกอาจารย์คนเดียวกัน)]
+        // ทำงานก่อน: การตรวจสอบ Validate กฎพื้นฐานของฟอร์ม
+        // ทำงานต่อ: ตรวจสอบความสอดคล้องระหว่างสถานะนักศึกษาและสถานะโครงงาน
+        if ($projectMode === 'create_new') {
+            $presId = $request->new_advisor_president_id;
+            $com1Id = $request->new_advisor_committee_1_id;
+            $com2Id = $request->new_advisor_committee_2_id;
+
+            if (!empty($presId) && ($presId == $com1Id || $presId == $com2Id)) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'warning')
+                    ->with('message', 'อาจารย์ที่ปรึกษาประธานและอาจารย์กรรมการต้องไม่เป็นบุคคลเดียวกัน');
+            }
+            if (!empty($com1Id) && !empty($com2Id) && ($com1Id == $com2Id)) {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'warning')
+                    ->with('message', 'อาจารย์กรรมการ 1 และอาจารย์กรรมการ 2 ต้องไม่เป็นบุคคลเดียวกัน');
+            }
+        }
+
+        // [บล็อก: ตรวจสอบความสอดคล้องระหว่างสถานะนักศึกษาและสถานะโครงงาน]
+        // ทำงานก่อน: ตรวจสอบอาจารย์ที่ปรึกษา
+        // ทำงานต่อ: ตรวจสอบอีเมลซ้ำกับตาราง admins
+        if ($statusStudent === 'passed') {
+            if ($projectMode === 'create_new') {
+                return redirect()->back()
+                    ->withInput()
+                    ->with('result', 'warning')
+                    ->with('message', 'นักศึกษาที่ผ่านโครงงานแล้ว ไม่สามารถสร้างกลุ่มโครงงานใหม่เพื่อเริ่มต้นทำได้');
+            }
+            if ($projectMode === 'join_existing' && !empty($request->existing_project_id)) {
+                $targetProj = DB::table('projects')->where('id', $request->existing_project_id)->first();
+                if ($targetProj && !in_array($targetProj->status_project ?? '', ['success', 'completed', 'publish'])) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->with('result', 'warning')
+                        ->with('message', 'นักศึกษาที่ผ่านโครงงานแล้ว สามารถเข้าร่วมได้เฉพาะกลุ่มโครงงานที่ผ่านแล้ว (เสร็จสิ้น) เท่านั้น');
+                }
+            }
+        } elseif ($statusStudent === 'doing') {
+            if ($projectMode === 'join_existing' && !empty($request->existing_project_id)) {
+                $targetProj = DB::table('projects')->where('id', $request->existing_project_id)->first();
+                if ($targetProj && in_array($targetProj->status_project ?? '', ['success', 'completed', 'publish', 'cancel'])) {
+                    return redirect()->back()
+                        ->withInput()
+                        ->with('result', 'warning')
+                        ->with('message', 'นักศึกษาที่กำลังทำโครงงาน ไม่สามารถเข้าร่วมกลุ่มโครงงานที่เสร็จสิ้นหรือยกเลิกไปแล้วได้');
+                }
+            }
+        }
+
         // ตรวจสอบอีเมลซ้ำกับตาราง admins (อาจารย์/เจ้าหน้าที่/แอดมิน)
         if (!empty($request->email)) {
             $cleanedEmail = strtolower(trim($request->email));
@@ -334,18 +494,19 @@ class Studentandprojectcontroller extends Controller
                 mkdir($uploadDir, 0755, true);
             }
             $ext = $file->getClientOriginalExtension() ?: 'jpg';
-            // รูปแบบชื่อไฟล์: {รหัสนักศึกษา}_{วันที่}_{เวลา}.ext (เช่น 6604101356_20261013_033330.jpg)
-            $fileName = $request->student_id . '_' . date('Ymd_His') . '.' . $ext;
+            // รูปแบบชื่อไฟล์: {รหัสนักศึกษา}_{ปี}_{เดือน}_{วัน}.ext (เช่น 6604101356_2026_12_07.jpg)
+            $fileName = $request->student_id . '_' . date('Y_m_d') . '.' . $ext;
             $file->move($uploadDir, $fileName);
             $profilePath = "profile_image/student/{$year}/" . $fileName;
         }
 
-        $finalPassword = !empty($request->password) ? $request->password : $request->student_id;
-
+        // [ชั่วคราวสำหรับทดสอบระบบ] ใช้รหัสนักศึกษาเป็นรหัสผ่านเริ่มต้นก่อน เพื่อให้ล็อกอินเทสได้ทันที
+        // เมื่อใช้งานจริง ให้สลับคอมเมนต์กลับไปใช้ Hash::make(Str::random(40)) ด้านล่างแทน
         $studentData = [
             'student_id'      => $request->student_id,
-            'password'        => Hash::make($finalPassword),
-            'real_pass'       => $finalPassword,
+            'password'        => Hash::make(trim($request->student_id)),
+            // 'password'        => Hash::make(Str::random(40)),
+            'real_pass'       => null,
             'status'          => 1,
             'name'            => $request->name,
             'email'           => $request->email,
@@ -363,18 +524,24 @@ class Studentandprojectcontroller extends Controller
             $studentData['status_student'] = $statusStudent;
         }
 
-        $student = DB::transaction(function () use ($request, $studentData) {
+        $student = DB::transaction(function () use ($request, $studentData, $projectMode, $statusStudent) {
             $newStudent = Studentmodel::create($studentData);
 
-            // จัดการความสัมพันธ์กลุ่มโครงงาน (นักศึกษาทุกคนต้องสังกัดกลุ่มโครงงานเสมอ)
-            $projectMode = $request->project_mode ?: 'join_existing';
-
+            // จัดการความสัมพันธ์กลุ่มโครงงาน
             if ($projectMode === 'join_existing' && !empty($request->existing_project_id)) {
                 if (Schema::hasTable('project_members')) {
                     DB::table('project_members')->updateOrInsert(
                         ['project_id' => $request->existing_project_id, 'student_id' => $request->student_id],
                         ['joined_at' => now()]
                     );
+                }
+
+                // [บล็อก: ซิงค์สถานะเมื่อเข้ากลุ่มที่เสร็จแล้ว]
+                // ถ้านักศึกษาถูกเพิ่มเข้าไปในโครงงานที่เสร็จแล้ว (success) สถานะจะเปลี่ยนเป็น 'passed' ด้วย
+                // ยกเว้นนักศึกษาที่สถานะเป็น 'missing' (ขาดการติดต่อ) จะไม่เปลี่ยนเด็ดขาด
+                $targetProj = DB::table('projects')->where('id', $request->existing_project_id)->first();
+                if ($targetProj && ($targetProj->status_project ?? '') === 'success' && $statusStudent !== 'missing') {
+                    Studentmodel::where('student_id', $request->student_id)->update(['status_student' => 'passed']);
                 }
             } elseif ($projectMode === 'create_new') {
                 if (Schema::hasTable('projects')) {
@@ -396,11 +563,53 @@ class Studentandprojectcontroller extends Controller
                     if (Schema::hasColumn('projects', 'advisor_committee_2_id')) {
                         $projectInsertData['advisor_committee_2_id'] = $request->new_advisor_committee_2_id ?: null;
                     }
-                    $specAdvisorVal = $request->new_advisor_special ?: null;
-                    $specAdvisorAdminId = is_numeric($specAdvisorVal) ? intval($specAdvisorVal) : null;
+
+                    // [บล็อก: จัดการอาจารย์ที่ปรึกษาพิเศษแบบหลายท่าน]
+                    // ก่อนหน้า: ผู้ใช้อาจระบุที่ปรึกษาพิเศษ 1 ท่าน หรือหลายท่านผ่านฟอร์มไดนามิก
+                    // การทำงาน: รวบรวมรายชื่อและ ID ที่ปรึกษาพิเศษทั้งหมด บันทึกลงตาราง project_special_advisors
+                    //          และอัปเดต advisor_special ในตาราง projects
+                    // ถัดไป: นำ newProjectId ไปบันทึกความสัมพันธ์สมาชิกในกลุ่ม (project_members)
+                    $saNames = $request->input('new_special_advisor_name', []);
+                    $saIds   = $request->input('new_special_advisor_id', []);
+                    $saRoles = $request->input('new_special_advisor_role', []);
+
+                    $firstSpecialAdminId = null;
+                    $collectedSpecialAdvisors = [];
+
+                    if (is_array($saNames) && !empty($saNames)) {
+                        foreach ($saNames as $k => $rawName) {
+                            $cleanName = trim($rawName ?? '');
+                            if (empty($cleanName) || $cleanName === '-' || $cleanName === 'ไม่มี') continue;
+
+                            $adminIdVal = !empty($saIds[$k]) && is_numeric($saIds[$k]) ? intval($saIds[$k]) : null;
+                            if (!$adminIdVal) {
+                                $adminIdVal = $this->findAdminIdByName($cleanName, ['teacher', 'officer']);
+                            }
+                            if (!$firstSpecialAdminId && $adminIdVal) {
+                                $firstSpecialAdminId = $adminIdVal;
+                            }
+                            $collectedSpecialAdvisors[] = [
+                                'admin_id' => $adminIdVal ?: null,
+                                'name'     => $cleanName,
+                            ];
+                        }
+                    } elseif (!empty($request->new_advisor_special)) {
+                        $singleVal = $request->new_advisor_special;
+                        $singleId = is_numeric($singleVal) ? intval($singleVal) : null;
+                        $singleName = $singleVal;
+                        if ($singleId) {
+                            $firstSpecialAdminId = $singleId;
+                            $adminObj = DB::table('admins')->where('id', $singleId)->first();
+                            if ($adminObj) $singleName = $adminObj->name;
+                        }
+                        $collectedSpecialAdvisors[] = [
+                            'admin_id' => $singleId ?: null,
+                            'name'     => $singleName,
+                        ];
+                    }
 
                     if (Schema::hasColumn('projects', 'advisor_special')) {
-                        $projectInsertData['advisor_special'] = $specAdvisorAdminId;
+                        $projectInsertData['advisor_special'] = $firstSpecialAdminId;
                     }
                     if (Schema::hasColumn('projects', 'remark')) {
                         $projectInsertData['remark'] = $request->new_project_remark ?: null;
@@ -409,21 +618,16 @@ class Studentandprojectcontroller extends Controller
                     $newProjectId = DB::table('projects')->insertGetId($projectInsertData);
 
                     // บันทึกลงตาราง project_special_advisors
-                    if (Schema::hasTable('project_special_advisors') && !empty($specAdvisorVal)) {
-                        $saName = $specAdvisorVal;
-                        if ($specAdvisorAdminId) {
-                            $adminObj = DB::table('admins')->where('id', $specAdvisorAdminId)->first();
-                            if ($adminObj) {
-                                $saName = $adminObj->name;
-                            }
+                    if (Schema::hasTable('project_special_advisors') && !empty($collectedSpecialAdvisors)) {
+                        foreach ($collectedSpecialAdvisors as $saItem) {
+                            DB::table('project_special_advisors')->insert([
+                                'project_id' => $newProjectId,
+                                'admin_id'   => $saItem['admin_id'],
+                                'name'       => $saItem['name'],
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
                         }
-                        DB::table('project_special_advisors')->insert([
-                            'project_id' => $newProjectId,
-                            'admin_id'   => $specAdvisorAdminId,
-                            'name'       => $saName,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]);
                     }
 
                     if (Schema::hasTable('project_members')) {
@@ -439,7 +643,234 @@ class Studentandprojectcontroller extends Controller
             return $newStudent;
         });
 
-        return redirect('/pc-csmju/admin/student')->with('result', 'true')->with('message', 'เพิ่มข้อมูลนักศึกษา "' . $student->name . '" (' . $student->student_id . ') เรียบร้อยแล้ว');
+        // [บล็อก: ส่งอีเมลแจ้งเตือนให้นักศึกษาเข้าไปตั้งรหัสผ่านด้วยตนเอง (แท็บ 2)]
+        $mailSent = false;
+        if (!empty($student->email)) {
+            $projTitle = null;
+            if (!empty($request->new_project_title_th)) {
+                $projTitle = $request->new_project_title_th;
+            } elseif (!empty($request->existing_project_id)) {
+                $projTitle = DB::table('projects')->where('id', $request->existing_project_id)->value('title_th');
+            }
+            $mailSent = $this->sendSetPasswordNotification($student, $projTitle);
+        }
+
+        $successMsg = 'เพิ่มข้อมูลโครงงานและนักศึกษา "' . $student->name . '" (' . $student->student_id . ') เรียบร้อยแล้ว';
+        if ($mailSent) {
+            $successMsg .= ' และระบบได้ส่งอีเมลแจ้งเตือนสำหรับกำหนดรหัสผ่านไปยัง ' . $student->email . ' เรียบร้อยแล้ว';
+        }
+
+        // [บล็อก Log: บันทึกประวัติแอดมินเพิ่มนักศึกษา/โครงงานใหม่]
+        try {
+            $adminName = session('name') ?? 'ผู้ดูแลระบบ';
+            \App\Models\SystemLogmodel::record(
+                'project_manage',
+                "แอดมิน ({$adminName}) เพิ่มนักศึกษา \"{$student->name}\" ({$student->student_id})" . (!empty($request->new_project_title_th) ? " พร้อมโครงงาน \"{$request->new_project_title_th}\"" : ''),
+                session('id'),
+                'admin',
+                $adminName
+            );
+        } catch (\Throwable $logEx) {
+            Log::warning('SystemLog store failed: ' . $logEx->getMessage());
+        }
+
+        return redirect('/pc-csmju/admin/student')->with('result', 'true')->with('message', $successMsg);
+    }
+
+    /** 
+     * [บล็อก: ฟังก์ชันบันทึกการสร้างกลุ่มโครงงานใหม่และดึงนักศึกษาเก่าเข้ากลุ่ม (แท็บ 3)]
+     * ก่อนหน้า: แอดมินกรอกข้อมูลโครงงานและเลือกดึงนักศึกษา (missing / cancelled) ในแท็บ 3
+     * การทำงาน: ตรวจสอบความถูกต้อง, บันทึกโครงงานลง projects, บันทึกที่ปรึกษาพิเศษ, เชื่อมโยง student_id ใน project_members และปรับสถานะนักศึกษา
+     * ถัดไป: Redirect กลับหน้ารายการนักศึกษา (/pc-csmju/admin/student) พร้อมแจ้งเตือนผลสำเร็จ
+     */
+    public function storeExistingStudentProject(Request $request)
+    {
+        $request->validate([
+            'new_project_title_th' => 'required',
+            'member_student_ids'   => 'required|array|min:1',
+        ], [
+            'new_project_title_th.required' => 'กรุณาระบุชื่อโครงงาน (ภาษาไทย)',
+            'member_student_ids.required'   => 'กรุณาเลือกนักศึกษาเพื่อเพิ่มเข้ากลุ่มอย่างน้อย 1 คน',
+            'member_student_ids.min'        => 'กรุณาเลือกนักศึกษาเพื่อเพิ่มเข้ากลุ่มอย่างน้อย 1 คน',
+        ]);
+
+        $memberStudentIds = $request->input('member_student_ids', []);
+        if (empty($memberStudentIds)) {
+            return redirect()->back()
+                ->withInput()
+                ->with('result', 'warning')
+                ->with('message', 'กรุณาเลือกนักศึกษาเพื่อเพิ่มเข้ากลุ่มอย่างน้อย 1 คน');
+        }
+
+        DB::beginTransaction();
+        try {
+            $projectType = $request->new_project_type ?: 'project';
+            $projectStatus = $request->new_project_status ?: 'wait';
+            // สหกิจศึกษาไม่มีสอบก้าวหน้า 50%: ป้องกันข้อมูลผิดพลาดฝั่งหลังบ้าน
+            if ($projectType === 'coop' && $projectStatus === 'passed_50') {
+                $projectStatus = 'wait';
+            }
+            $projectYear = $request->new_project_year ?: (date('Y') + 543);
+
+            $projectInsertData = [
+                'type'                 => $projectType,
+                'title_th'             => trim($request->new_project_title_th),
+                'title_en'             => !empty($request->new_project_title_en) ? trim($request->new_project_title_en) : null,
+                'project_year'         => $projectYear,
+                'status_project'       => $projectStatus,
+                'company_name'         => ($projectType === 'coop') ? trim($request->new_company_name ?? '') : null,
+                'advisor_president_id' => !empty($request->new_advisor_president_id) ? intval($request->new_advisor_president_id) : null,
+                'created_at'           => now(),
+                'updated_at'           => now(),
+            ];
+
+            if (Schema::hasColumn('projects', 'advisor_committee_1_id')) {
+                $projectInsertData['advisor_committee_1_id'] = !empty($request->new_advisor_committee_1_id) ? intval($request->new_advisor_committee_1_id) : null;
+            }
+            if (Schema::hasColumn('projects', 'advisor_committee_2_id')) {
+                $projectInsertData['advisor_committee_2_id'] = !empty($request->new_advisor_committee_2_id) ? intval($request->new_advisor_committee_2_id) : null;
+            }
+
+            // จัดการอาจารย์ที่ปรึกษาพิเศษแบบไดนามิกหลายท่าน
+            $saNames = $request->input('new_special_advisor_name', []);
+            $saIds   = $request->input('new_special_advisor_id', []);
+            $saRoles = $request->input('new_special_advisor_role', []);
+
+            $firstSpecialAdminId = null;
+            $collectedSpecialAdvisors = [];
+
+            if (is_array($saNames) && !empty($saNames)) {
+                foreach ($saNames as $k => $rawName) {
+                    $cleanName = trim($rawName ?? '');
+                    if (empty($cleanName) || $cleanName === '-' || $cleanName === 'ไม่มี') continue;
+
+                    $adminIdVal = !empty($saIds[$k]) && is_numeric($saIds[$k]) ? intval($saIds[$k]) : null;
+                    if (!$adminIdVal) {
+                        $adminIdVal = $this->findAdminIdByName($cleanName, ['teacher', 'officer']);
+                    }
+                    if (!$firstSpecialAdminId && $adminIdVal) {
+                        $firstSpecialAdminId = $adminIdVal;
+                    }
+                    $collectedSpecialAdvisors[] = [
+                        'admin_id' => $adminIdVal ?: null,
+                        'name'     => $cleanName,
+                    ];
+                }
+            }
+
+            if (Schema::hasColumn('projects', 'advisor_special')) {
+                $projectInsertData['advisor_special'] = $firstSpecialAdminId;
+            }
+            if (Schema::hasColumn('projects', 'remark')) {
+                $projectInsertData['remark'] = !empty($request->new_project_remark) ? trim($request->new_project_remark) : null;
+            }
+
+            $projectId = DB::table('projects')->insertGetId($projectInsertData);
+
+            // บันทึกลงตาราง project_special_advisors
+            if (Schema::hasTable('project_special_advisors') && !empty($collectedSpecialAdvisors)) {
+                foreach ($collectedSpecialAdvisors as $saItem) {
+                    DB::table('project_special_advisors')->insert([
+                        'project_id' => $projectId,
+                        'admin_id'   => $saItem['admin_id'],
+                        'name'       => $saItem['name'],
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            // เชื่อมโยงสมาชิกนักศึกษาเข้ากับกลุ่มโครงงานใหม่
+            $linkedStudentNames = [];
+            if (Schema::hasTable('project_members')) {
+                foreach ($memberStudentIds as $sid) {
+                    $sid = trim($sid);
+                    if (empty($sid)) continue;
+
+                    $st = Studentmodel::where('student_id', $sid)->first();
+                    if ($st) {
+                        $linkedStudentNames[] = $st->name;
+                    }
+
+                    // ปลดนักศึกษาออกจากกลุ่มเดิมที่เคยยกเลิก (cancel) เพื่อเชื่อมเข้ากลุ่มใหม่
+                    DB::table('project_members')
+                        ->where('student_id', $sid)
+                        ->whereIn('project_id', function ($query) {
+                            $query->select('id')->from('projects')->where('status_project', 'cancel');
+                        })
+                        ->delete();
+
+                    // บันทึกเข้ากลุ่มโครงงานใหม่
+                    DB::table('project_members')->insert([
+                        'project_id' => $projectId,
+                        'student_id' => $sid,
+                        'joined_at'  => now(),
+                    ]);
+
+                    // ปรับสถานะนักศึกษาตามกฎระบบ:
+                    // 1. ถ้าเป็น 'missing' (ขาดการติดต่อ): คงสถานะเดิมไว้ ไม่เปลี่ยนอัตโนมัติ
+                    // 2. ถ้าเป็น 'cancelled' หรือสถานะอื่น:
+                    //    - ถ้าโครงงานใหม่สถานะเป็น 'success': ปรับเป็น 'passed'
+                    //    - ถ้าโครงงานใหม่สถานะเป็น 'wait' หรือ 'passed_50': ปรับเป็น 'doing'
+                    if ($st && Schema::hasColumn('student', 'status_student')) {
+                        if ($st->status_student !== 'missing') {
+                            $newStudentStatus = ($projectStatus === 'success') ? 'passed' : 'doing';
+                            $st->update([
+                                'status_student' => $newStudentStatus,
+                                'updated_at'     => now(),
+                            ]);
+                        }
+                    }
+
+                    // [บล็อก: ตรวจสอบและส่งอีเมลแจ้งเตือนตั้งรหัสผ่านสำหรับนักศึกษาที่ดึงเข้ากลุ่มใหม่ (แท็บ 3)]
+                    if ($st) {
+                        // หากเป็นรหัสเฉพาะ 6604101356, 6604101349 ให้เติมอีเมลอัตโนมัติหากยังไม่มี (เคสทดสอบ)
+                        if (empty($st->email) && in_array($sid, ['6604101356', '6604101349'])) {
+                            $st->update(['email' => 'MJU' . $sid . '@mju.ac.th']);
+                            $st->email = 'MJU' . $sid . '@mju.ac.th';
+                        }
+                        if (!empty($st->email)) {
+                            // ปลดรหัสผ่านเริ่มต้นออก เพื่อให้นักศึกษาเข้าไปตั้งรหัสผ่านใหม่ด้วยตนเอง
+                            $st->update([
+                                'password'  => Hash::make(Str::random(40)),
+                                'real_pass' => null,
+                            ]);
+                            $this->sendSetPasswordNotification($st, $request->new_project_title_th);
+                        }
+                    }
+                }
+            }
+
+            DB::commit();
+
+            // [บล็อก Log: บันทึกประวัติแอดมินสร้างโครงงานให้นักศึกษาเดิม]
+            try {
+                $adminName = session('name') ?? 'ผู้ดูแลระบบ';
+                $namesLog = !empty($linkedStudentNames) ? implode(', ', $linkedStudentNames) : (count($memberStudentIds) . ' คน');
+                \App\Models\SystemLogmodel::record(
+                    'project_manage',
+                    "แอดมิน ({$adminName}) สร้างโครงงาน \"{$request->new_project_title_th}\" และดึงนักศึกษา ({$namesLog}) เข้ากลุ่ม",
+                    session('id'),
+                    'admin',
+                    $adminName
+                );
+            } catch (\Throwable $logEx) {
+                Log::warning('SystemLog storeExistingStudentProject failed: ' . $logEx->getMessage());
+            }
+
+            $namesStr = !empty($linkedStudentNames) ? implode(', ', $linkedStudentNames) : (count($memberStudentIds) . ' คน');
+            return redirect('/pc-csmju/admin/student')
+                ->with('result', 'true')
+                ->with('message', 'สร้างกลุ่มโครงงาน "' . $request->new_project_title_th . '" และดึงนักศึกษา (' . $namesStr . ') เข้าร่วมกลุ่มเรียบร้อยแล้ว');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error storeExistingStudentProject: ' . $e->getMessage());
+            return redirect()->back()
+                ->withInput()
+                ->with('result', 'false')
+                ->with('message', 'เกิดข้อผิดพลาดในการบันทึกข้อมูล: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -458,6 +889,35 @@ class Studentandprojectcontroller extends Controller
         Log::info('Student status changed for ID ' . $id . ' to ' . $newStatus);
 
         $statusText = ($newStatus === 1) ? 'เปิดใช้งานปกติ' : 'ปิดใช้งาน';
+
+        // [บล็อกแจ้งเตือน: แจ้งนักศึกษาใน Box Notification เมื่อแอดมินเปลี่ยนสถานะบัญชี]
+        // ก่อนหน้า: อัปเดตสถานะการใช้งาน (status) ของนักศึกษาในฐานข้อมูลแล้ว
+        // ถัดไป: ส่ง redirect กลับหน้าจัดการนักศึกษา
+        try {
+            $actorName = session('name') ?? 'ผู้ดูแลระบบ';
+            Boxnotificationcontroller::send(
+                $student->id,
+                'student',
+                null,
+                'account_updated',
+                'สถานะบัญชีนักศึกษาของคุณถูกเปลี่ยนแปลง',
+                'ผู้ดูแลระบบ (' . $actorName . ') ได้เปลี่ยนสถานะบัญชีของคุณเป็น "' . $statusText . '"',
+                url('/pc-csmju/student/dashboard'),
+                $actorName,
+                session('id'),
+                'admin'
+            );
+            \App\Models\SystemLogmodel::record(
+                'account_manage',
+                "แอดมิน ({$actorName}) เปลี่ยนสถานะบัญชีนักศึกษา \"{$student->name}\" ({$student->student_id}) เป็น \"{$statusText}\"",
+                session('id'),
+                'admin',
+                $actorName
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Student changeStatus boxnotify failed: ' . $e->getMessage());
+        }
+
         return redirect('/pc-csmju/admin/student')->with('result', 'true')->with('message', 'เปลี่ยนสถานะของ "' . $student->name . '" (' . $student->student_id . ') เป็น "' . $statusText . '" เรียบร้อยแล้ว');
     }
 
@@ -487,6 +947,20 @@ class Studentandprojectcontroller extends Controller
         $student->delete();
 
         Log::info('Student deleted successfully for ID: ' . $id);
+
+        // [บล็อก Log: บันทึกประวัติแอดมินลบบัญชีนักศึกษา]
+        try {
+            $adminName = session('name') ?? 'ผู้ดูแลระบบ';
+            \App\Models\SystemLogmodel::record(
+                'account_manage',
+                "แอดมิน ({$adminName}) ลบบัญชีนักศึกษา \"{$deletedName}\" ({$deletedStudentId})",
+                session('id'),
+                'admin',
+                $adminName
+            );
+        } catch (\Throwable $logEx) {
+            Log::warning('SystemLog destroy student failed: ' . $logEx->getMessage());
+        }
 
         return redirect('/pc-csmju/admin/student')->with('result', 'deleteinfo')->with('message', 'ลบข้อมูลนักศึกษา "' . $deletedName . '" (' . $deletedStudentId . ') เรียบร้อยแล้ว');
     }
@@ -521,6 +995,20 @@ class Studentandprojectcontroller extends Controller
             DB::commit();
             Log::info('Project deleted successfully for ID: ' . $id);
 
+            // [บล็อก Log: บันทึกประวัติแอดมินลบข้อมูลโครงงาน]
+            try {
+                $adminName = session('name') ?? 'ผู้ดูแลระบบ';
+                \App\Models\SystemLogmodel::record(
+                    'project_manage',
+                    "แอดมิน ({$adminName}) ลบโครงงาน \"{$title}\" (ID: {$id})",
+                    session('id'),
+                    'admin',
+                    $adminName
+                );
+            } catch (\Throwable $logEx) {
+                Log::warning('SystemLog destroyProject failed: ' . $logEx->getMessage());
+            }
+
             return redirect('/pc-csmju/admin/student')->with('result', 'deleteinfo')->with('message', 'ลบข้อมูลโครงงาน "' . $title . '" เรียบร้อยแล้ว');
         } catch (\Exception $e) {
             DB::rollBack();
@@ -550,17 +1038,70 @@ class Studentandprojectcontroller extends Controller
         $projectTitle = $project ? ($project->title_th ?: 'ID ' . $projectId) : '';
 
         try {
+            $this->ensureFormerMembersColumn();
+
+            DB::beginTransaction();
+
             DB::table('project_members')
                 ->where('project_id', $projectId)
                 ->where('student_id', $studentId)
                 ->delete();
 
+            // [บล็อก: บันทึกประวัติสมาชิกที่ถูกปลดออกลง projects.former_members และอัปเดตสถานะนักศึกษา]
+            if ($project && Schema::hasColumn('projects', 'former_members')) {
+                $formerList = !empty($project->former_members) ? json_decode($project->former_members, true) : [];
+                if (!is_array($formerList)) $formerList = [];
+
+                $formerList = array_values(array_filter($formerList, fn($item) => (string)($item['student_id'] ?? '') !== (string)$studentId));
+                $formerList[] = [
+                    'student_id' => (string)$studentId,
+                    'name'       => $studentName,
+                    'removed_at' => now()->format('Y-m-d H:i:s'),
+                ];
+
+                DB::table('projects')->where('id', $projectId)->update([
+                    'former_members' => json_encode($formerList, JSON_UNESCAPED_UNICODE),
+                    'updated_at'     => now(),
+                ]);
+            }
+
+            // หากนักศึกษาไม่ได้สังกัดกลุ่มที่ Active อื่นและไม่ได้ missing ให้ปรับเป็น no_project
+            if ($student && ($student->status_student ?? '') !== 'missing' && Schema::hasColumn('student', 'status_student')) {
+                $hasOtherActive = DB::table('project_members')
+                    ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                    ->where('project_members.student_id', $studentId)
+                    ->where('projects.status_project', '!=', 'cancel')
+                    ->exists();
+                if (!$hasOtherActive) {
+                    DB::table('student')->where('student_id', $studentId)->update([
+                        'status_student' => 'no_project',
+                        'updated_at'     => now(),
+                    ]);
+                }
+            }
+
+            DB::commit();
             Log::info("Student {$studentId} removed from project {$projectId}");
+
+            // [บล็อก Log: บันทึกประวัติแอดมินปลดนักศึกษาออกจากโครงงาน]
+            try {
+                $adminName = session('name') ?? 'ผู้ดูแลระบบ';
+                \App\Models\SystemLogmodel::record(
+                    'project_manage',
+                    "แอดมิน ({$adminName}) ปลดนักศึกษา \"{$studentName}\" ({$studentId}) ออกจากโครงงาน \"{$projectTitle}\"",
+                    session('id'),
+                    'admin',
+                    $adminName
+                );
+            } catch (\Throwable $logEx) {
+                Log::warning('SystemLog removeProjectMember failed: ' . $logEx->getMessage());
+            }
 
             return redirect('/pc-csmju/admin/student')
                 ->with('result', 'deleteinfo')
                 ->with('message', 'ปลดนักศึกษา "' . $studentName . '" ออกจากโครงงานเรียบร้อยแล้ว');
         } catch (\Exception $e) {
+            DB::rollBack();
             Log::error('Error removing student from project: ' . $e->getMessage());
             return redirect('/pc-csmju/admin/student')
                 ->with('result', 'false')
@@ -604,7 +1145,11 @@ class Studentandprojectcontroller extends Controller
 
         if ($request->has('status_project') && Schema::hasColumn('projects', 'status_project')) {
             $statusVal = $request->status_project;
-            if (in_array($statusVal, ['wait', 'passed_50', 'success', 'cancel'])) {
+            // สหกิจศึกษาไม่มีสอบก้าวหน้า 50%: ป้องกันข้อมูลผิดพลาดฝั่งหลังบ้าน
+            if ($type === 'coop' && $statusVal === 'passed_50') {
+                $statusVal = 'wait';
+            }
+            if (in_array($statusVal, ['wait', 'waiting_exam_50', 'passed_50', 'waiting_exam_100', 'success', 'cancel'])) {
                 $updateData['status_project'] = $statusVal;
             }
         }
@@ -619,9 +1164,36 @@ class Studentandprojectcontroller extends Controller
             $updateData['advisor_committee_2_id'] = $com2Id;
         }
 
+        // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
+        $this->ensureFormerMembersColumn();
+
         DB::beginTransaction();
         try {
             DB::table('projects')->where('id', $id)->update($updateData);
+
+            // [บล็อก: ซิงค์สถานะนักศึกษาทุกคนในกลุ่มตามสถานะโครงงาน]
+            // • ถ้าโครงงานผ่านสมบูรณ์ (success) -> สมาชิกทุกคนเปลี่ยนเป็น 'passed' (ผ่านโครงงานแล้ว)
+            // • ถ้าโครงงานถูกยกเลิก (cancel) -> สมาชิกทุกคนเปลี่ยนเป็น 'cancelled' (ยกเลิกโครงงาน/รอจัดกลุ่มใหม่)
+            // • ถ้าโครงงานกลับมาทำใหม่ (wait, passed_50) จากที่เคยยกเลิก -> สมาชิกที่เคย cancelled กลับเป็น 'doing'
+            if (isset($updateData['status_project']) && Schema::hasTable('project_members') && Schema::hasTable('student')) {
+                $memberSids = DB::table('project_members')->where('project_id', $id)->pluck('student_id')->toArray();
+                if (!empty($memberSids)) {
+                    if ($updateData['status_project'] === 'success') {
+                        // เปลี่ยนเป็นผ่านเฉพาะสมาชิกที่กำลังทำโครงงาน (คนที่ไม่มา/ขาดการติดต่อ missing จะไม่เปลี่ยนเป็นผ่านตามเพื่อน)
+                        DB::table('student')->whereIn('student_id', $memberSids)
+                            ->where('status_student', '!=', 'missing')
+                            ->update(['status_student' => 'passed', 'updated_at' => now()]);
+                    } elseif ($updateData['status_project'] === 'cancel') {
+                        DB::table('student')->whereIn('student_id', $memberSids)
+                            ->where('status_student', '!=', 'missing')
+                            ->update(['status_student' => 'cancelled', 'updated_at' => now()]);
+                    } elseif (in_array($updateData['status_project'], ['wait', 'waiting_exam_50', 'passed_50', 'waiting_exam_100'])) {
+                        DB::table('student')->whereIn('student_id', $memberSids)
+                            ->where('status_student', 'cancelled')
+                            ->update(['status_student' => 'doing', 'updated_at' => now()]);
+                    }
+                }
+            }
 
             // ซิงค์ที่ปรึกษาพิเศษ
             if (Schema::hasTable('project_special_advisors')) {
@@ -648,26 +1220,254 @@ class Studentandprojectcontroller extends Controller
 
             // ซิงค์สมาชิกกลุ่มโครงงาน (เมื่อมีส่ง members มา)
             if ($request->has('members') && Schema::hasTable('project_members')) {
-                DB::table('project_members')->where('project_id', $id)->delete();
+                $newStatus = $updateData['status_project'] ?? ($request->status ?: ($request->status_project ?: ($project->status_project ?? 'wait')));
 
-                $members = $request->members;
-                if (!empty($members) && is_array($members)) {
-                    foreach ($members as $m) {
-                        $mStudentId = is_array($m) ? ($m['student_id'] ?? null) : $m;
-                        $mStudentId = trim((string)$mStudentId);
-                        if (!empty($mStudentId) && $mStudentId !== '-') {
-                            DB::table('project_members')->insert([
-                                'project_id' => $id,
-                                'student_id' => $mStudentId,
-                                'joined_at'  => now(),
-                            ]);
+                $existingMemberSids = DB::table('project_members')
+                    ->where('project_id', $id)
+                    ->pluck('student_id')
+                    ->map(fn($v) => (string)$v)
+                    ->toArray();
+
+                $submittedMemberSids = collect($request->members)->map(function ($m) {
+                    return is_array($m) ? ($m['student_id'] ?? null) : $m;
+                })->filter(fn($v) => !empty($v) && trim((string)$v) !== '-')
+                  ->map(fn($v) => trim((string)$v))
+                  ->unique()
+                  ->values()
+                  ->toArray();
+
+                $removedSids = array_values(array_diff($existingMemberSids, $submittedMemberSids));
+                $addedSids   = array_values(array_diff($submittedMemberSids, $existingMemberSids));
+
+                // [บล็อก: ป้องกันการปลดสมาชิกออกจากโครงงานที่ยกเลิก]
+                // นักศึกษาในโครงงานที่ยกเลิก จะไม่สามารถออกจากโครงงานที่ยกเลิกได้ เว้นแต่โครงงานจะถูกปรับเป็นสถานะอื่น
+                if (($project->status_project ?? '') === 'cancel' && $newStatus === 'cancel' && !empty($removedSids)) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'ไม่สามารถปลดนักศึกษาออกจากโครงงานที่ถูกยกเลิกได้ เว้นแต่จะปรับสถานะโครงงานเป็นสถานะอื่นก่อน'
+                    ], 422);
+                }
+
+                // [บล็อก: บันทึกประวัติสมาชิกที่เคยถูกปลดออก (projects.former_members)]
+                // ทำงานก่อน: ได้รายการ $removedSids และ $submittedMemberSids
+                // การทำงาน: เพิ่มคนที่ถูกปลดลง former_members, ลบคนที่ถูกดึงกลับออกจาก former_members
+                // ถัดไป: อัปเดต project_members และสถานะนักศึกษา (no_project / doing / passed)
+                if (Schema::hasColumn('projects', 'former_members')) {
+                    $formerList = !empty($project->former_members) ? json_decode($project->former_members, true) : [];
+                    if (!is_array($formerList)) {
+                        $formerList = [];
+                    }
+
+                    // เอาคนที่อยู่ในกลุ่มปัจจุบันออกจากการเป็น "อดีตสมาชิก"
+                    $formerList = array_values(array_filter($formerList, function ($item) use ($submittedMemberSids) {
+                        return !in_array((string)($item['student_id'] ?? ''), $submittedMemberSids);
+                    }));
+
+                    // เพิ่มคนที่เพิ่งถูกปลดออกเข้าไปในประวัติอดีตสมาชิก
+                    if (!empty($removedSids)) {
+                        $removedNames = DB::table('student')
+                            ->whereIn('student_id', $removedSids)
+                            ->pluck('name', 'student_id')
+                            ->toArray();
+
+                        foreach ($removedSids as $rSid) {
+                            $formerList = array_values(array_filter($formerList, fn($item) => (string)($item['student_id'] ?? '') !== (string)$rSid));
+                            $formerList[] = [
+                                'student_id' => (string)$rSid,
+                                'name'       => $removedNames[$rSid] ?? (string)$rSid,
+                                'removed_at' => now()->format('Y-m-d H:i:s'),
+                            ];
                         }
                     }
+
+                    DB::table('projects')->where('id', $id)->update([
+                        'former_members' => !empty($formerList) ? json_encode($formerList, JSON_UNESCAPED_UNICODE) : null,
+                    ]);
+                }
+
+                DB::table('project_members')->where('project_id', $id)->delete();
+
+                $allMemberSids = $submittedMemberSids;
+                foreach ($allMemberSids as $mStudentId) {
+                    // ปลดความสัมพันธ์เดิมที่ผูกกับกลุ่มยกเลิก (cancel) ออกก่อนย้ายเข้ากลุ่มนี้
+                    DB::table('project_members')
+                        ->where('student_id', $mStudentId)
+                        ->where('project_id', '!=', $id)
+                        ->whereIn('project_id', function ($q) {
+                            $q->select('id')->from('projects')->where('status_project', 'cancel');
+                        })
+                        ->delete();
+
+                    DB::table('project_members')->insert([
+                        'project_id' => $id,
+                        'student_id' => $mStudentId,
+                        'joined_at'  => now(),
+                    ]);
+                }
+
+                // อัปเดตสถานะนักศึกษาที่ถูกปลดออกเป็น 'no_project' (หากไม่มีกลุ่ม Active อื่นและไม่เป็น missing)
+                if (!empty($removedSids) && Schema::hasTable('student') && Schema::hasColumn('student', 'status_student')) {
+                    foreach ($removedSids as $rSid) {
+                        $hasOtherActive = DB::table('project_members')
+                            ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                            ->where('project_members.student_id', $rSid)
+                            ->where('projects.status_project', '!=', 'cancel')
+                            ->exists();
+
+                        if (!$hasOtherActive) {
+                            DB::table('student')
+                                ->where('student_id', $rSid)
+                                ->where('status_student', '!=', 'missing')
+                                ->update(['status_student' => 'no_project', 'updated_at' => now()]);
+                        }
+                    }
+                }
+
+                // อัปเดตสถานะนักศึกษาที่ถูกเพิ่ม/ดึงกลับเข้ามาในกลุ่ม
+                if (!empty($addedSids) && Schema::hasTable('student') && Schema::hasColumn('student', 'status_student')) {
+                    $targetAddedStatus = ($newStatus === 'success') ? 'passed' : (($newStatus === 'cancel') ? 'cancelled' : 'doing');
+                    DB::table('student')
+                        ->whereIn('student_id', $addedSids)
+                        ->where('status_student', '!=', 'missing')
+                        ->update(['status_student' => $targetAddedStatus, 'updated_at' => now()]);
+                }
+
+                // [บล็อก: ซิงค์สถานะเมื่อเพิ่มเข้ากลุ่มที่เสร็จแล้ว]
+                // ถ้านักศึกษาถูกเพิ่มเข้าไปในโครงงานที่เสร็จแล้ว (success) สถานะจะเปลี่ยนเป็น 'passed' ด้วย
+                // ยกเว้นนักศึกษาที่สถานะเป็น 'missing' (ขาดการติดต่อ) จะไม่เปลี่ยนเด็ดขาด
+                if ($newStatus === 'success' && !empty($allMemberSids) && Schema::hasTable('student')) {
+                    DB::table('student')
+                        ->whereIn('student_id', $allMemberSids)
+                        ->where('status_student', '!=', 'missing')
+                        ->update(['status_student' => 'passed', 'updated_at' => now()]);
                 }
             }
 
             DB::commit();
             Log::info('Project updated successfully for ID: ' . $id);
+
+            // [บล็อกแจ้งเตือน: แจ้งนักศึกษาและอาจารย์ที่ปรึกษาเมื่อแอดมินแก้ไขข้อมูล/สถานะโครงงาน]
+            // ก่อนหน้า: บันทึกข้อมูลโครงงาน สมาชิก และที่ปรึกษาพิเศษลงฐานข้อมูลสำเร็จแล้ว
+            // ถัดไป: ส่ง JSON ตอบกลับหน้าแอดมิน
+            try {
+                $actorName = session('name') ?? 'ผู้ดูแลระบบ';
+                $oldStatus = $project->status_project ?? 'wait';
+                $newStatusVal = $updateData['status_project'] ?? $oldStatus;
+                $statusChanged = ($newStatusVal !== $oldStatus);
+                $isCancelledNow = ($newStatusVal === 'cancel' && $oldStatus !== 'cancel');
+
+                $statusLabels = [
+                    'wait'             => 'กำลังดำเนินการ',
+                    'waiting_exam_50'  => 'รอสอบก้าวหน้า 50%',
+                    'passed_50'        => 'ผ่านสอบก้าวหน้า 50%',
+                    'waiting_exam_100' => 'รอสอบเล่มสมบูรณ์ 100%',
+                    'success'          => 'ผ่านสมบูรณ์ 100%',
+                    'cancel'           => 'ยกเลิกโครงงาน',
+                ];
+                $newStatusLabel = $statusLabels[$newStatusVal] ?? $newStatusVal;
+                $displayTitle   = $titleTh ?: ($project->title_th ?? 'โครงงาน');
+
+                $notifyKey = $isCancelledNow ? 'project_cancelled' : 'project_updated';
+                $notifyTitle = $isCancelledNow
+                    ? 'โครงงานของคุณถูกยกเลิกโดยผู้ดูแลระบบ'
+                    : ($statusChanged
+                        ? 'สถานะโครงงานถูกเปลี่ยนเป็น "' . $newStatusLabel . '"'
+                        : 'ข้อมูลโครงงานของคุณถูกอัปเดต');
+                $notifyMsg = $statusChanged
+                    ? 'ผู้ดูแลระบบ (' . $actorName . ') ได้เปลี่ยนสถานะโครงงาน "' . $displayTitle . '" เป็น "' . $newStatusLabel . '"'
+                    : 'ผู้ดูแลระบบ (' . $actorName . ') ได้ปรับปรุงรายละเอียดโครงงาน "' . $displayTitle . '"';
+
+                // 1) แจ้งนักศึกษาทุกคนในกลุ่มโครงงาน (Box Notify + ส่งอีเมลหากถูกยกเลิก)
+                if (Schema::hasTable('project_members') && Schema::hasTable('student')) {
+                    $groupStudents = DB::table('project_members')
+                        ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                        ->where('project_members.project_id', $id)
+                        ->select('student.id', 'student.name', 'student.email')
+                        ->get();
+
+                    foreach ($groupStudents as $stu) {
+                        Boxnotificationcontroller::send(
+                            $stu->id,
+                            'student',
+                            $id,
+                            $notifyKey,
+                            $notifyTitle,
+                            $notifyMsg,
+                            url('/pc-csmju/student/dashboard'),
+                            $actorName,
+                            session('id'),
+                            'admin'
+                        );
+
+                        if ($isCancelledNow && !empty($stu->email) && filter_var($stu->email, FILTER_VALIDATE_EMAIL)) {
+                            try {
+                                Mail::send('theme.massage_send_mail', [
+                                    'mailType'     => 'project_cancelled',
+                                    'studentName'  => $stu->name,
+                                    'senderName'   => $actorName,
+                                    'projectTitle' => $displayTitle,
+                                    'reason'       => $remark ?: 'ผู้ดูแลระบบปรับสถานะโครงงานเป็นยกเลิก',
+                                    'targetUrl'    => url('/pc-csmju/student/dashboard'),
+                                ], function ($message) use ($stu, $displayTitle) {
+                                    $message->to($stu->email, $stu->name)
+                                            ->subject('แจ้งเตือน: โครงงานถูกยกเลิก - ' . $displayTitle);
+                                });
+                            } catch (\Throwable $mailEx) {
+                                Log::warning('Admin cancel project email failed: ' . $mailEx->getMessage());
+                            }
+                        }
+                    }
+                }
+
+                // 2) แจ้งอาจารย์ที่ปรึกษาและกรรมการในโครงงาน (Box Notify)
+                $advisorIds = array_filter([$presId, $com1Id, $com2Id]);
+                if (Schema::hasTable('project_special_advisors')) {
+                    $saIds = DB::table('project_special_advisors')
+                        ->where('project_id', $id)
+                        ->whereNotNull('admin_id')
+                        ->pluck('admin_id')
+                        ->toArray();
+                    $advisorIds = array_merge($advisorIds, $saIds);
+                }
+                $advisorIds = array_values(array_unique(array_map('intval', $advisorIds)));
+
+                foreach ($advisorIds as $advId) {
+                    if ($advId <= 0) continue;
+                    Boxnotificationcontroller::send(
+                        $advId,
+                        'teacher',
+                        $id,
+                        $notifyKey,
+                        $isCancelledNow ? 'โครงงานในความดูแลถูกยกเลิก' : $notifyTitle,
+                        $notifyMsg,
+                        url('/pc-csmju/teacher/dashboard'),
+                        $actorName,
+                        session('id'),
+                        'admin'
+                    );
+                }
+            } catch (\Throwable $notifyEx) {
+                Log::warning('Admin updateProject notification failed: ' . $notifyEx->getMessage());
+            }
+
+            // [บล็อก Log: บันทึกประวัติแอดมินแก้ไขข้อมูล/สถานะโครงงาน]
+            try {
+                $actorLogName = session('name') ?? 'ผู้ดูแลระบบ';
+                $oldSt = $project->status_project ?? 'wait';
+                $newSt = $updateData['status_project'] ?? $oldSt;
+                $dispTitle = $titleTh ?: ($project->title_th ?? "ID {$id}");
+                $stChangedTxt = ($newSt !== $oldSt) ? " (เปลี่ยนสถานะ {$oldSt} → {$newSt})" : '';
+                \App\Models\SystemLogmodel::record(
+                    'project_manage',
+                    "แอดมิน ({$actorLogName}) แก้ไขข้อมูลโครงงาน \"{$dispTitle}\"{$stChangedTxt}",
+                    session('id'),
+                    'admin',
+                    $actorLogName
+                );
+            } catch (\Throwable $logEx) {
+                Log::warning('SystemLog updateProject failed: ' . $logEx->getMessage());
+            }
 
             return response()->json([
                 'success' => true,
@@ -742,8 +1542,64 @@ class Studentandprojectcontroller extends Controller
 
             $student->update($studentData);
 
+            // [บล็อก: หากนักศึกษาเปลี่ยนสถานะเป็น missing (ขาดการติดต่อ)]
+            // ตรวจสอบว่าในกลุ่มโครงงานล่าสุดของนักศึกษาคนนี้ หากไม่มีสมาชิกคนอื่นที่ยังทำอยู่ (doing) ให้ปรับโครงงานเป็น cancel อัตโนมัติ
+            if ($studentData['status_student'] === 'missing' && Schema::hasTable('project_members') && Schema::hasTable('projects')) {
+                $latestProject = DB::table('project_members')
+                    ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                    ->where('project_members.student_id', $student->student_id)
+                    ->orderByDesc('projects.project_year')
+                    ->orderByDesc('projects.id')
+                    ->select('projects.id', 'projects.status_project')
+                    ->first();
+
+                if ($latestProject && $latestProject->status_project !== 'cancel') {
+                    $otherActiveMembers = DB::table('project_members')
+                        ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                        ->where('project_members.project_id', $latestProject->id)
+                        ->where('project_members.student_id', '!=', $student->student_id)
+                        ->where('student.status_student', 'doing')
+                        ->exists();
+
+                    if (!$otherActiveMembers) {
+                        DB::table('projects')->where('id', $latestProject->id)->update([
+                            'status_project' => 'cancel',
+                            'updated_at'     => now(),
+                        ]);
+                    }
+                }
+            }
+
             DB::commit();
             Log::info('Student updated successfully for ID: ' . $student->id);
+
+            // [บล็อกแจ้งเตือน: แจ้งนักศึกษาใน Box Notification เมื่อแอดมินแก้ไขข้อมูลส่วนตัวหรือสถานะนักศึกษา]
+            // ก่อนหน้า: บันทึกข้อมูลนักศึกษาลงฐานข้อมูลสำเร็จแล้ว
+            // ถัดไป: ส่ง JSON ตอบกลับหน้าแอดมิน
+            try {
+                $actorName = session('name') ?? 'ผู้ดูแลระบบ';
+                Boxnotificationcontroller::send(
+                    $student->id,
+                    'student',
+                    null,
+                    'account_updated',
+                    'ข้อมูลบัญชีนักศึกษาของคุณถูกอัปเดต',
+                    'ผู้ดูแลระบบ (' . $actorName . ') ได้แก้ไขข้อมูลส่วนตัวหรือสถานะบัญชีของคุณ กรุณาตรวจสอบความถูกต้อง',
+                    url('/pc-csmju/student/dashboard'),
+                    $actorName,
+                    session('id'),
+                    'admin'
+                );
+                \App\Models\SystemLogmodel::record(
+                    'account_manage',
+                    "แอดมิน ({$actorName}) แก้ไขข้อมูลนักศึกษา \"{$student->name}\" ({$student->student_id}) สถานะ: " . ($studentData['status_student'] ?? 'doing'),
+                    session('id'),
+                    'admin',
+                    $actorName
+                );
+            } catch (\Throwable $notifyEx) {
+                Log::warning('Admin update student boxnotify failed: ' . $notifyEx->getMessage());
+            }
 
             return response()->json([
                 'success' => true,
@@ -873,6 +1729,10 @@ class Studentandprojectcontroller extends Controller
      */
     public function storeImportData(Request $request)
     {
+        // ป้องกัน PHP ตัดการทำงานเมื่อเกิน 30 วินาที (max_execution_time) กรณีนำเข้าข้อมูลจำนวนมาก
+        @set_time_limit(0);
+        @ini_set('max_execution_time', '0');
+
         $students    = $request->input('students', []);
         $projects    = $request->input('projects', []);
         $projectYear = $request->input('project_year', date('Y') + 543);
@@ -919,6 +1779,12 @@ class Studentandprojectcontroller extends Controller
 
                     $statusStudent = (!empty($s['status_student']) && $s['status_student'] !== 'no_project') ? $s['status_student'] : 'doing';
 
+                    // กำหนดอีเมลเริ่มต้น: หากเป็นรหัสเฉพาะ 6604101356 หรือ 6604101349 ให้สร้าง MJU{student_id}@mju.ac.th อัตโนมัติหากในไฟล์ไม่มีอีเมล
+                    $studentEmail = !empty($s['email']) ? trim($s['email']) : null;
+                    if (empty($studentEmail) && in_array($studentId, ['6604101356', '6604101349'])) {
+                        $studentEmail = 'MJU' . $studentId . '@mju.ac.th';
+                    }
+
                     $exists = Studentmodel::where('student_id', $studentId)
                         ->first();
 
@@ -926,7 +1792,7 @@ class Studentandprojectcontroller extends Controller
                         // มีบัญชีอยู่แล้ว: อัปเดตข้อมูลส่วนตัวล่าสุด และปรับสถานะนักศึกษาตามโครงงานปีใหม่
                         $updateData = [];
                         if (!empty($name)) $updateData['name'] = $name;
-                        if (!empty($s['email'])) $updateData['email'] = $s['email'];
+                        if (!empty($studentEmail)) $updateData['email'] = $studentEmail;
                         if (!empty($s['phone'])) $updateData['phone'] = $s['phone'];
                         if (!empty($s['nickname']) && Schema::hasColumn('student', 'nickname')) {
                             $updateData['nickname'] = $s['nickname'];
@@ -937,9 +1803,11 @@ class Studentandprojectcontroller extends Controller
                         if (Schema::hasColumn('student', 'status_student')) {
                             $updateData['status_student'] = $statusStudent;
                         }
-                        // รหัสผ่านอิงตามรหัสนักศึกษา
-                        $updateData['password']  = Hash::make($studentId);
-                        $updateData['real_pass'] = $studentId;
+                        // [ชั่วคราวสำหรับทดสอบระบบ] ปิดการล็อกรหัสผ่านสุ่มตอนอัปเดตนักศึกษาเดิมไว้ก่อน (เปิดใช้คืนเมื่อขึ้นระบบจริง)
+                        // if ($exists->real_pass === $studentId) {
+                        //     $updateData['password']  = Hash::make(Str::random(40));
+                        //     $updateData['real_pass'] = null;
+                        // }
 
                         if (!empty($updateData)) {
                             $exists->update($updateData);
@@ -948,13 +1816,16 @@ class Studentandprojectcontroller extends Controller
                         continue;
                     }
 
+                    // [ชั่วคราวสำหรับทดสอบระบบ] ใช้รหัสนักศึกษาเป็นรหัสผ่านเริ่มต้นก่อน เพื่อให้ล็อกอินเทสได้ทันที
+                    // เมื่อใช้งานจริง ให้สลับคอมเมนต์กลับไปใช้ Hash::make(Str::random(40)) ด้านล่างแทน
                     $insertStudent = [
                         'student_id' => $studentId,
                         'password'   => Hash::make($studentId),
-                        'real_pass'  => $studentId,
+                        // 'password'   => Hash::make(Str::random(40)),
+                        'real_pass'  => null,
                         'status'     => 1,
                         'name'       => $name,
-                        'email'      => $s['email'] ?? null,
+                        'email'      => $studentEmail,
                         'phone'      => $s['phone'] ?? null,
                     ];
 
@@ -977,6 +1848,7 @@ class Studentandprojectcontroller extends Controller
 
             // ข) สร้างข้อมูลกลุ่มโครงงานลงตาราง projects และผูก project_members
             if (Schema::hasTable('projects')) {
+                $sentInvitationSids = [];
                 foreach ($projects as $p) {
                     $studentIds = $p['student_ids'] ?? [];
 
@@ -1074,6 +1946,19 @@ class Studentandprojectcontroller extends Controller
                                 ['joined_at'  => now()]
                             );
                             $result['members_linked']++;
+
+                            // [บล็อก: เก็บคิวนักศึกษาเพื่อส่งอีเมลตั้งรหัสผ่านหลังตอบกลับ HTTP Response ทันที (กดแล้วเข้าเลย ไม่ต้องรอ SMTP)]
+                            if (!in_array($sid, $sentInvitationSids)) {
+                                $stObj = Studentmodel::where('student_id', $sid)->first();
+                                if ($stObj && !empty($stObj->email)) {
+                                    $pendingInvitationItems[] = [
+                                        'student' => $stObj,
+                                        'title'   => $p['title_th'] ?? null,
+                                    ];
+                                    $sentInvitationSids[] = $sid;
+                                    $result['invitations_sent'] = ($result['invitations_sent'] ?? 0) + 1;
+                                }
+                            }
                         }
                     }
                 }
@@ -1086,14 +1971,47 @@ class Studentandprojectcontroller extends Controller
             if ($result['students_updated'] > 0) {
                 $msgParts[] = "อัปเดตข้อมูลนักศึกษาเดิม {$result['students_updated']} คน";
             }
-            $msgParts[] = "สร้างกลุ่มโครงงาน {$result['projects_created']} กลุ่ม";
+            if ($result['projects_created'] > 0) {
+                $msgParts[] = "สร้างกลุ่มโครงงาน {$result['projects_created']} กลุ่ม";
+            }
             if (!empty($result['old_projects_cancelled'])) {
                 $msgParts[] = "ปรับยกเลิกโครงงานเดิมที่ค้างอยู่ {$result['old_projects_cancelled']} โครงงาน";
+            }
+            if (!empty($result['invitations_sent'])) {
+                $msgParts[] = "ส่งอีเมลแจ้งเตือนตั้งรหัสผ่าน {$result['invitations_sent']} คน";
             }
             $finalMessage = "นำเข้าข้อมูลสำเร็จ! " . implode(', ', $msgParts);
 
             DB::commit();
             Log::info("CSV Import committed: {$finalMessage}");
+
+            // [บล็อก Log: บันทึกประวัติแอดมินนำเข้าข้อมูลจากไฟล์ CSV]
+            try {
+                $adminName = session('name') ?? 'ผู้ดูแลระบบ';
+                \App\Models\SystemLogmodel::record(
+                    'project_manage',
+                    "แอดมิน ({$adminName}) {$finalMessage}",
+                    session('id'),
+                    'admin',
+                    $adminName
+                );
+            } catch (\Throwable $logEx) {
+                Log::warning('SystemLog storeImportData failed: ' . $logEx->getMessage());
+            }
+
+            // ส่งอีเมลแจ้งเตือนตั้งรหัสผ่านในเบื้องหลังหลังส่ง Response กลับหน้าเว็บแล้ว
+            if (!empty($pendingInvitationItems)) {
+                app()->terminating(function () use ($pendingInvitationItems) {
+                    @set_time_limit(0);
+                    foreach ($pendingInvitationItems as $item) {
+                        try {
+                            $this->sendSetPasswordNotification($item['student'], $item['title']);
+                        } catch (\Throwable $mailEx) {
+                            Log::warning('Deferred CSV invitation mail failed: ' . $mailEx->getMessage());
+                        }
+                    }
+                });
+            }
 
             session()->flash('result', 'addinfo');
             session()->flash('message', $finalMessage);
@@ -1386,6 +2304,95 @@ class Studentandprojectcontroller extends Controller
     private function getCellValue($row, $map, $key)
     {
         return isset($map[$key]) && $map[$key] !== null ? trim($row[$map[$key]] ?? '') : '';
+    }
+
+    /**
+     * [บล็อก: ฟังก์ชันสร้างโทเค็นและส่งอีเมลแจ้งเตือนให้นักศึกษาตั้งรหัสผ่านด้วยตนเอง]
+     * ก่อนหน้า: มีการเพิ่มข้อมูลนักศึกษา (ทั้งจาก CSV, กรอกรายคน หรือดึงเข้ากลุ่มใหม่)
+     * การทำงาน: สร้าง Token 64 หลัก (ขึ้นต้นด้วย setup_) ใน password_reset_tokens (อายุ 30 วัน / 1 เดือน) และส่งอีเมลพร้อมลิงก์ตั้งรหัสผ่าน
+     * ถัดไป: นักศึกษาได้รับอีเมลและคลิกลิงก์เพื่อกำหนดรหัสผ่านเข้าสู่ระบบ
+     */
+    private function sendSetPasswordNotification($student, $projectTitle = null)
+    {
+        $recipientEmail = is_object($student) ? ($student->email ?? null) : null;
+        $studentId      = is_object($student) ? ($student->student_id ?? null) : null;
+        $studentName    = is_object($student) ? ($student->name ?? 'นักศึกษา') : 'นักศึกษา';
+        $studentDbId    = is_object($student) ? ($student->id ?? null) : null;
+
+        // ส่งแจ้งเตือนต้อนรับเข้ากล่องข้อความบนเว็บให้นักศึกษาใหม่ทันที (แม้ไม่มีอีเมลก็ยังเห็นในระบบ)
+        if (!empty($studentDbId) && Schema::hasTable('boxnotifications')) {
+            try {
+                $projId = !empty($studentId)
+                    ? DB::table('project_members')->where('student_id', $studentId)->value('project_id')
+                    : null;
+                \App\Http\Controllers\Boxnotificationcontroller::send(
+                    $studentDbId,
+                    'student',
+                    $projId,
+                    'student_welcome',
+                    "ยินดีต้อนรับ {$studentName} เข้าสู่ระบบ CS-DocProject",
+                    $projectTitle ?: 'บัญชีนักศึกษาและโครงงานพร้อมใช้งานแล้ว',
+                    url('/student'),
+                    'ระบบจัดการโครงงาน'
+                );
+            } catch (\Throwable $e) {
+                Log::warning("Failed to send welcome in-app notification to student {$studentId}: " . $e->getMessage());
+            }
+        }
+
+        if (empty($recipientEmail)) {
+            return false;
+        }
+
+        try {
+            if (!Schema::hasTable('password_reset_tokens')) {
+                Schema::create('password_reset_tokens', function (Blueprint $table) {
+                    $table->string('email')->primary();
+                    $table->string('token');
+                    $table->timestamp('created_at')->nullable();
+                });
+            }
+
+            $token = 'setup_' . Str::random(58);
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $recipientEmail],
+                ['token' => $token, 'created_at' => now()]
+            );
+
+            $setUrl = url('/reset-password/' . $token . '?email=' . urlencode($recipientEmail));
+
+            Mail::send('theme.massage_send_mail', [
+                'mailType'     => 'new_student_set_password',
+                'studentName'  => $studentName,
+                'studentId'    => $studentId,
+                'projectTitle' => $projectTitle,
+                'targetUrl'    => $setUrl,
+            ], function ($message) use ($recipientEmail, $studentName) {
+                $message->to($recipientEmail)
+                        ->subject('ยินดีต้อนรับสู่ระบบ CS-DocProject — กรุณาตั้งรหัสผ่านเข้าสู่ระบบ');
+            });
+
+            Log::info("Sent set password invitation email to student: {$recipientEmail} ({$studentId})");
+            return true;
+        } catch (\Throwable $e) {
+            Log::error("Failed to send set password invitation email to student {$studentId}: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * [บล็อก: ตรวจสอบและเพิ่มคอลัมน์ former_members ในตาราง projects หากยังไม่มี]
+     * ก่อนหน้า: มีการลบ/ปลดสมาชิกออกจากกลุ่มโครงงาน
+     * การทำงาน: สร้างคอลัมน์ former_members (TEXT NULL) เพื่อเก็บประวัติ JSON อดีตสมาชิกโดยไม่กระทบตาราง project_members
+     * ถัดไป: บันทึกรายชื่ออดีตสมาชิกได้อย่างปลอดภัย
+     */
+    private function ensureFormerMembersColumn(): void
+    {
+        if (Schema::hasTable('projects') && !Schema::hasColumn('projects', 'former_members')) {
+            Schema::table('projects', function (Blueprint $table) {
+                $table->text('former_members')->nullable();
+            });
+        }
     }
 
     /**

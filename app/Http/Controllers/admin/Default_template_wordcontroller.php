@@ -15,7 +15,10 @@ class Default_template_wordcontroller extends Controller
 
     public function __construct()
     {
-        $this->masterTemplatePath = public_path('document/template/testtemplate.docx');
+        $odtPath = public_path('document/template/testtemplate.odt');
+        $docxPath = public_path('document/template/testtemplate.docx');
+        // ให้ความสำคัญกับไฟล์ .odt ก่อน (Native Collabora) และรองรับ .docx เดิมเป็น fallback
+        $this->masterTemplatePath = file_exists($odtPath) ? $odtPath : $docxPath;
         $this->versionsDir        = public_path('document/template/versions');
     }
 
@@ -37,7 +40,7 @@ class Default_template_wordcontroller extends Controller
         if (!file_exists($this->masterTemplatePath)) {
             return redirect('/pc-csmju/admin/infoword')
                 ->with('result', 'false')
-                ->with('message', 'ไม่พบไฟล์แม่แบบ testtemplate.docx ในระบบ');
+                ->with('message', 'ไม่พบไฟล์แม่แบบ testtemplate.odt หรือ testtemplate.docx ในระบบ');
         }
 
         // 1. โหลดประวัติเวอร์ชันทั้งหมดจากฐานข้อมูล PostgreSQL (ตาราง template_versions)
@@ -59,9 +62,9 @@ class Default_template_wordcontroller extends Controller
 
         $viewVersion = $request->query('version');
         $isReadOnly = false;
-        $relativeFilePath = 'document/template/testtemplate.docx';
+        $relativeFilePath = 'document/template/' . basename($this->masterTemplatePath);
         $fullPath = $this->masterTemplatePath;
-        $pageTitle = 'แก้ไขแม่แบบเอกสาร Word (Collabora Online)';
+        $pageTitle = 'แก้ไขแม่แบบเอกสาร (Collabora Online)';
         $versionNote = '';
         $selectedVersion = $activeVersion;
 
@@ -115,6 +118,14 @@ class Default_template_wordcontroller extends Controller
         $permission = $isReadOnly ? 'readonly' : 'edit';
         $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission={$permission}&lang=th-TH";
 
+        // ดึงชื่อเอกสารจากชื่อไฟล์ของเวอร์ชันที่กำลังเปิดดูอยู่ (ตัดนามสกุล .docx ออก)
+        $currentTarget = collect($history)->first(function ($item) use ($selectedVersion) {
+            return ltrim((string)$item['version'], 'vV') === (string)$selectedVersion;
+        });
+        $docTitle = ($currentTarget && !empty($currentTarget['file_name']))
+            ? pathinfo($currentTarget['file_name'], PATHINFO_FILENAME)
+            : pathinfo($fullPath, PATHINFO_FILENAME);
+
         $data = [
             'title'           => $pageTitle,
             'content'         => 'admin/page_collabora_template',
@@ -123,6 +134,7 @@ class Default_template_wordcontroller extends Controller
             'docKey'          => $docKey,
             'accessToken'     => $accessToken,
             'fileName'        => basename($fullPath),
+            'docTitle'        => $docTitle,
             'isReadOnly'      => $isReadOnly,
             'viewVersion'     => $selectedVersion,
             'versionNote'     => $versionNote,
@@ -166,7 +178,21 @@ class Default_template_wordcontroller extends Controller
         $maxVer = TemplateVersionModel::selectRaw('MAX(CAST(version AS INTEGER)) as max_v')->value('max_v');
         $nextVersionNumber = ($maxVer ? (int)$maxVer : 0) + 1;
         $timestamp = date('Ymd_His');
-        $backupFileName = "template_v{$nextVersionNumber}_{$timestamp}.docx";
+
+        // ตั้งชื่อไฟล์จากชื่อเอกสารที่ผู้ใช้กรอก (คงนามสกุลจริง .odt หรือ .docx)
+        $masterExt = strtolower(pathinfo($this->masterTemplatePath, PATHINFO_EXTENSION) ?: 'docx');
+        $rawDocName = trim($request->input('doc_name', ''));
+        $rawDocName = preg_replace('/\.(odt|docx)$/i', '', $rawDocName);
+        $cleanDocName = trim(preg_replace('/[\\\\\/:*?"<>|]+/u', '', $rawDocName));
+
+        if ($cleanDocName !== '') {
+            $backupFileName = "{$cleanDocName}.{$masterExt}";
+            if (file_exists($this->versionsDir . DIRECTORY_SEPARATOR . $backupFileName)) {
+                $backupFileName = "{$cleanDocName}_v{$nextVersionNumber}.{$masterExt}";
+            }
+        } else {
+            $backupFileName = "template_v{$nextVersionNumber}_{$timestamp}.{$masterExt}";
+        }
         $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupFileName;
 
         // สำรองไฟล์
@@ -200,6 +226,9 @@ class Default_template_wordcontroller extends Controller
      */
     protected function convertThaiDistributedToJustified(string $docxPath): bool
     {
+        if (strtolower(pathinfo($docxPath, PATHINFO_EXTENSION)) !== 'docx') {
+            return false;
+        }
         if (!file_exists($docxPath) || !class_exists('\ZipArchive')) {
             return false;
         }

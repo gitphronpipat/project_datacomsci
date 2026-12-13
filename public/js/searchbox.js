@@ -318,13 +318,13 @@
         const $highlightLabel = $highlight ? $highlight.closest('label') : null;
 
         if ($highlightLabel && $highlightLabel.length > 0 && $inputContainer.length > 0) {
-            const $unified = $('<div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm" style="height: 38px; border-color: #cbd5e1 !important; width: 235px; max-width: 100%;"></div>');
+            const $unified = $('<div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm" style="height: 38px; border-color: #cbd5e1 !important; width: 300px; max-width: 100%;"></div>');
 
             $inputContainer.addClass('flex-grow-1 h-100 d-flex align-items-center position-relative').css('width', '');
             $input.removeClass('rounded-3 shadow-none bg-white').addClass('border-0 shadow-none bg-transparent ps-4 pe-3 h-100').css({
                 'height': '',
                 'border-color': '',
-                'font-size': '12.5px',
+                'font-size': '13.5px',
                 'padding-left': '28px'
             });
             $inputContainer.find('i.fa-search').css('left', '10px');

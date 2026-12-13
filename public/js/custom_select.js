@@ -40,9 +40,11 @@
                 const text = $(this).text();
                 const icon = icons[val] || '';
                 const isActive = $(this).is(':selected') ? 'active' : '';
+                const isHidden = $(this).is(':disabled') || $(this).hasClass('d-none') || this.style.display === 'none';
+                const displayCls = isHidden ? 'd-none' : 'd-flex';
 
                 const $item = $(`
-                    <li class="custom-select-option d-flex align-items-center ${isActive}" data-val="${val}">
+                    <li class="custom-select-option ${displayCls} align-items-center ${isActive}" data-val="${val}">
                         ${icon}<span>${text}</span>
                     </li>
                 `);
@@ -64,12 +66,30 @@
             });
         }
 
-        const $selected = $select.find('option:selected');
+        let $selected = $select.find('option:selected');
+        // หากตัวเลือกที่ค้างอยู่ถูกปิดใช้งาน (disabled) หรือซ่อน ให้ดีดกลับไปยังตัวเลือกแรกที่ใช้งานได้อัตโนมัติ
+        if ($selected.length === 0 || $selected.is(':disabled')) {
+            const $firstEnabled = $select.find('option:not(:disabled)').first();
+            if ($firstEnabled.length > 0) {
+                $select.val($firstEnabled.val());
+                $selected = $firstEnabled;
+            }
+        }
         const text = $selected.length > 0 ? $selected.text() : ($select.find('option').first().text() || '-- เลือก --');
         const icon = getOptionIcon($selected);
 
         $wrapper.find('.current-text').html(icon + text);
         $wrapper.find('.custom-select-option').removeClass('active');
+
+        // ซิงค์สถานะซ่อน/แสดงจาก <option> จริงไปยัง <li> (สลับ d-none/d-flex เพราะ Bootstrap d-flex มี !important)
+        $options.each(function () {
+            const optVal = $(this).val();
+            const isHidden = $(this).is(':disabled') || $(this).hasClass('d-none') || this.style.display === 'none';
+            const $li = $menu.find(`.custom-select-option[data-val="${optVal}"]`);
+            if ($li.length > 0) {
+                $li.toggleClass('d-none', isHidden).toggleClass('d-flex', !isHidden);
+            }
+        });
 
         const currentVal = $select.val();
         const $matched = $wrapper.find(`.custom-select-option[data-val="${currentVal}"]`);
@@ -116,9 +136,11 @@
                 const text = $(this).text();
                 const icon = icons[val] || '';
                 const isActive = $(this).is(':selected') ? 'active' : '';
+                const isHidden = $(this).is(':disabled') || $(this).hasClass('d-none') || this.style.display === 'none';
+                const displayCls = isHidden ? 'd-none' : 'd-flex';
 
                 const $item = $(`
-                    <li class="custom-select-option d-flex align-items-center ${isActive}" data-val="${val}">
+                    <li class="custom-select-option ${displayCls} align-items-center ${isActive}" data-val="${val}">
                         ${icon}<span>${text}</span>
                     </li>
                 `);

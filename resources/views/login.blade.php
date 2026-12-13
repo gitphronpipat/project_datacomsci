@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เข้าสู่ระบบอาจารย์และเจ้าหน้าที่ — CS-DocProject</title>
+    <title>เข้าสู่ระบบ — ระบบฐานข้อมูลโครงงาน CS-DocProject MJU</title>
 
     {{-- นำเข้าไลบรารีกลาง (Bootstrap 5, Font Awesome, Bootstrap Icons, ฟอนต์ Sarabun, eyepass.js) --}}
     @include('theme.component')
@@ -334,13 +334,13 @@
             <h2 class="form-title">เข้าสู่ระบบ</h2>
             
 
-            <!-- ฟอร์มเข้าสู่ระบบสำหรับ Teacher & Officer -->
+            <!-- ฟอร์มเข้าสู่ระบบ (นักศึกษา, อาจารย์, เจ้าหน้าที่) -->
             <form action="{{ route('login.post') }}" method="POST" id="userLoginForm">
                 @csrf
 
-                <!-- Username or Email -->
+                <!-- Username, Email, or Student ID -->
                 <div class="mb-3">
-                    <label for="username">ชื่อผู้ใช้งาน (Username)</label>
+                    <label for="username">ชื่อผู้ใช้งาน (Username / Email / รหัสนักศึกษา)</label>
                     <div class="input-wrap">
                         <i class="bi bi-person input-icon"></i>
                         <input type="text" 
@@ -348,7 +348,7 @@
                                name="username" 
                                class="form-control" 
                                autocomplete="username" 
-                               placeholder="Username หรือ Email"
+                               placeholder="Username / Email / รหัสนักศึกษา"
                                value="{{ old('username', Cookie::get('user_remember_username')) }}"
                                required 
                                autofocus>

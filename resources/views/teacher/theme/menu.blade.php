@@ -501,13 +501,6 @@
             'key' => 'document',
             'children' => [],
         ],
-        [
-            'label' => 'คลังโครงงานที่เสร็จสิ้น',
-            'icon' => '<i class="fas fa-archive"></i>',
-            'url' => url('/teacher/projects'),
-            'key' => 'projects',
-            'children' => [],
-        ],
     ];
 @endphp
 

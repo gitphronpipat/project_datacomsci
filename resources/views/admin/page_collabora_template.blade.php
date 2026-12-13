@@ -23,7 +23,7 @@
         left: 0;
         width: 100vw;
         height: 100vh;
-        z-index: 99999;
+        z-index: 1040;
         border-radius: 0;
         border: none;
     }
@@ -138,21 +138,10 @@
             {{-- แถบเครื่องมือด้านบน (Editor Header Bar) --}}
             <div class="editor-header-bar">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    {{-- ปุ่มย้อนกลับไปหน้ารายละเอียด (ทรงปุ่มมาตรฐานระบบตามรูปที่ 2) --}}
-                    <a href="{{ url('/pc-csmju/admin/infoword') }}" 
-                       class="btn btn-sm btn-light border rounded-3 px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 text-secondary"
-                       style="font-size: 12.5px;" title="กลับไปยังหน้ารายละเอียดแม่แบบ">
-                        <i class="fas fa-arrow-left"></i>
-                        <span class="d-none d-sm-inline">กลับหน้ารายละเอียด</span>
-                    </a>
-
-                    <div class="vr mx-1 my-1 text-muted opacity-50 d-none d-md-block"></div>
-
                     {{-- ชื่อเอกสารแม่แบบที่เปิดอยู่ --}}
                     <div class="d-none d-md-flex align-items-center gap-2">
                         <i class="fas fa-file-word text-primary"></i>
-                        <span class="fw-bold text-dark" style="font-size: 13.5px;">โครงงานวิจัย ค้นคว้าอิสระ 204 499</span>
-                        <span class="badge bg-light text-secondary border rounded-2 px-2 py-1" style="font-size: 11px;">testtemplate.docx</span>
+                        <span class="fw-bold text-dark" style="font-size: 13.5px;">{{ $docTitle ?? 'testtemplate' }}</span>
                     </div>
 
                     <div class="vr mx-1 my-1 text-muted opacity-50 d-none d-md-block"></div>
@@ -209,10 +198,10 @@
                             <span>เลือกใช้งานเวอร์ชัน v{{ $selectedVersion }} นี้</span>
                         </button>
                     @else
-                        {{-- ไฟสถานะ Collabora พร้อมทำงาน (คงสถานะเป็นวงรีตามสั่ง) --}}
-                        <div class="status-indicator d-none d-sm-inline-flex">
-                            <div class="pulse-dot"></div>
-                            <span>Collabora เชื่อมต่อแล้ว</span>
+                        {{-- ไฟสถานะ Collabora (โหมดบันทึกด้วยตนเอง - ไม่เซฟอัตโนมัติ) --}}
+                        <div class="status-indicator d-none d-sm-inline-flex" id="templateStatusBadge">
+                            <div class="pulse-dot" id="templatePulseDot"></div>
+                            <span id="templateStatusText">ไม่เซฟอัตโนมัติ (กดบันทึกเอง)</span>
                         </div>
 
                         {{-- ปุ่มสั่งเซฟเข้าดิสก์ทันที (ทรงมาตรฐานระบบ) --}}
@@ -257,31 +246,34 @@
     </div>
 </section>
 
-{{-- Modal ยืนยันการเลือกใช้งานเวอร์ชันนี้ (กรณีเปิดดูในโหมด Read-only) --}}
+{{-- Modal ยืนยันการเลือกใช้งานเวอร์ชันนี้ (อิงสไตล์ theme/alertmodal.blade.php) --}}
 @if(!empty($isReadOnly))
 <div class="modal fade" id="modalSelectThisVersion" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-        <div class="modal-content border-0 shadow rounded-4">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <form method="POST" action="{{ url('/pc-csmju/admin/infoword/select-version/' . $selectedVersion) }}">
                 @csrf
-                <div class="modal-header border-0 pb-0 pt-4 px-4">
-                    <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 16px;">
-                        <i class="fas fa-check-circle text-primary"></i> ยืนยันการเลือกใช้งานแม่แบบ
-                    </h5>
-                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body px-4 py-3">
-                    <p class="text-muted small mb-0" style="font-size: 13px; line-height: 1.5;">
-                        ท่านต้องการนำเอกสาร <strong class="text-primary">เวอร์ชัน v{{ $selectedVersion }}</strong> นี้มาตั้งเป็นแม่แบบหลัก (<code class="text-primary">testtemplate.docx</code>) สำหรับโครงงานใหม่ใช่หรือไม่?
+                <div class="modal-body text-center p-4 pt-4 pb-5">
+                    <div class="alert-i-con">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-circle shadow-sm"
+                             style="width: 76px; height: 76px; font-size: 30px;">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-3 fs-5">
+                        ยืนยันการเลือกใช้งานแม่แบบ?
+                    </h4>
+                    <p class="text-muted small" style="margin-bottom: 2rem !important; line-height: 1.6;">
+                        ต้องการนำเอกสาร <strong class="text-primary">เวอร์ชัน v{{ $selectedVersion }}</strong> มาตั้งเป็นแม่แบบหลัก (<code class="text-primary">testtemplate.docx</code>) ใช่หรือไม่
                     </p>
-                </div>
-                <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
-                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
-                        ยกเลิก
-                    </button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;">
-                        <i class="fas fa-check me-1"></i> ยืนยันเลือกใช้งาน
-                    </button>
+                    <div class="d-flex justify-content-center alert-btn">
+                        <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal">
+                            ยกเลิก
+                        </button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 py-2 shadow-sm">
+                            <i class="fas fa-check me-1"></i> ยืนยัน
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -303,6 +295,15 @@
                 <p class="text-muted small mb-3" style="font-size: 12.5px; line-height: 1.5;">
                     ระบบจะทำการสำรองไฟล์แม่แบบล่าสุดเก็บไว้เป็นเวอร์ชันใหม่ในประวัติ และตั้งเป็นแม่แบบตั้งต้นสำหรับนักศึกษากลุ่มใหม่ทันที
                 </p>
+                <div class="mb-3">
+                    <label for="inputVersionDocName" class="form-label small fw-semibold text-dark">
+                        ชื่อเอกสาร (ชื่อไฟล์แม่แบบ):
+                    </label>
+                    <input type="text" id="inputVersionDocName" class="form-control rounded-3"
+                           value="{{ $docTitle ?? '' }}"
+                           placeholder="เช่น โครงงานวิจัย_2569_ฉบับปรับปรุง (เว้นว่างเพื่อตั้งชื่ออัตโนมัติ)"
+                           style="font-size: 13px;">
+                </div>
                 <div class="mb-3">
                     <label for="inputVersionNote" class="form-label small fw-semibold text-dark">
                         บันทึกช่วยจำ / สิ่งที่แก้ไขในรอบนี้ (Changelog):
@@ -353,6 +354,35 @@
     setTimeout(sendHostPostmessageReady, 1200);
     setTimeout(sendHostPostmessageReady, 2500);
 
+    // [บล็อก: จัดการสถานะการแก้ไขและการบันทึกด้วยตนเอง (ไม่เซฟอัตโนมัติ)]
+    // • ก่อนหน้า: Collabora ส่ง Event ผ่าน window.postMessage กลับมาที่หน้าหลัก
+    // • การทำงาน: 1. หากมีการพิมพ์แก้ไข (Doc_ModifiedStatus = true) ให้เปลี่ยนป้ายแจ้งเตือนเป็น "มีการแก้ไข (ยังไม่บันทึก)" โดยไม่สั่งเซฟอัตโนมัติ
+    //             2. เมื่อแอดมินกดปุ่ม "บันทึกเอกสาร" หรือ Ctrl+S และได้รับ Action_Save_Resp ให้รีเซ็ตสถานะกลับเป็นบันทึกแล้ว
+    // • ถัดไป: ป้องกันไม่ให้มือเผลอแก้ไขแล้วระบบเซฟทับแม่แบบหลักโดยไม่รู้ตัว
+    var isTemplateDirty = false;
+
+    function updateTemplateStatusBadge(dirty) {
+        isTemplateDirty = dirty;
+        var badge = document.getElementById('templateStatusBadge');
+        var dot = document.getElementById('templatePulseDot');
+        var text = document.getElementById('templateStatusText');
+        if (!badge || !text) return;
+
+        if (dirty) {
+            badge.style.color = '#b45309';
+            badge.style.background = '#fffbeb';
+            badge.style.borderColor = '#fde68a';
+            if (dot) dot.style.background = '#f59e0b';
+            text.textContent = 'มีการแก้ไข (ยังไม่บันทึก)';
+        } else {
+            badge.style.color = '#15803d';
+            badge.style.background = '#f0fdf4';
+            badge.style.borderColor = '#bbf7d0';
+            if (dot) dot.style.background = '#16a34a';
+            text.textContent = 'ไม่เซฟอัตโนมัติ (กดบันทึกเอง)';
+        }
+    }
+
     // ดักฟังข้อความตอบกลับจาก Collabora Online
     window.addEventListener('message', function(event) {
         if (!event.data) return;
@@ -363,10 +393,19 @@
             return;
         }
 
+        if (msg && msg.MessageId === 'Doc_ModifiedStatus' && msg.Values) {
+            var isMod = (msg.Values.Modified === true || msg.Values.Modified === 'true' || msg.Values.Modified === 1);
+            updateTemplateStatusBadge(isMod);
+        }
+
         if (msg && msg.MessageId === 'Action_Save_Resp') {
+            var isOk = !(msg.Values && msg.Values.success === false);
+            if (isOk) {
+                updateTemplateStatusBadge(false);
+            }
             var btnText = document.getElementById('saveBtnText');
             if (btnText) {
-                btnText.textContent = 'บันทึกสำเร็จ!';
+                btnText.textContent = isOk ? 'บันทึกสำเร็จ!' : 'บันทึกล้มเหลว';
                 setTimeout(function() {
                     btnText.textContent = 'บันทึกเอกสาร';
                 }, 2000);
@@ -381,9 +420,14 @@
         var btnText = document.getElementById('saveBtnText');
         if (btnText) btnText.textContent = 'กำลังบันทึก...';
 
+        // ส่ง DontSaveIfUnmodified: false เพื่อให้สั่งเซฟจริงลงไฟล์แม้ Collabora เคยส่ง Autosave ที่ถูกข้ามมาก่อน
         frame.contentWindow.postMessage(JSON.stringify({
             MessageId: 'Action_Save',
-            Values: { DontTerminateEdit: true }
+            Values: {
+                DontTerminateEdit: true,
+                DontSaveIfUnmodified: false,
+                Notify: true
+            }
         }), '*');
     }
 
@@ -397,6 +441,7 @@
     }
 
     function submitNewVersion() {
+        var docName = document.getElementById('inputVersionDocName') ? document.getElementById('inputVersionDocName').value.trim() : '';
         var note = document.getElementById('inputVersionNote').value.trim();
 
         fetch('{{ url("/pc-csmju/admin/document/save-version") }}', {
@@ -405,7 +450,7 @@
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
             },
-            body: JSON.stringify({ note: note })
+            body: JSON.stringify({ doc_name: docName, note: note })
         })
         .then(function(res) { return res.json(); })
         .then(function(data) {

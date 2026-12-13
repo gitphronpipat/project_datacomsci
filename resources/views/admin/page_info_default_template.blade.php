@@ -252,6 +252,69 @@
         color: #0f172a;
     }
 
+    /* =========================================================
+       ปุ่มไอคอนวงกลมในส่วนหัวการ์ดเวอร์ชัน (ดูตัวอย่าง / ดาวน์โหลด / ลบ)
+       =========================================================
+       • ก่อนหน้า: ปุ่มในหัวการ์ดใช้ inline style และ btn-outline-* ของ Bootstrap
+       • การทำงาน: กำหนดขนาดวงกลม 28x28px และสีพาสเทลขอบบางเข้าธีมเดียวกัน
+       • ถัดไป: ใช้คลาส .btn-rev-circle คู่กับสีแต่ละปุ่มในส่วนหัวการ์ดเวอร์ชัน
+    */
+    .btn-rev-circle {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11.5px;
+        line-height: 1;
+        transition: all 0.15s ease;
+        text-decoration: none;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .btn-rev-circle-view {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #2563eb;
+    }
+    .btn-rev-circle-view:hover {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+    }
+    .btn-rev-circle-download {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        color: #475569;
+    }
+    .btn-rev-circle-download:hover {
+        background: #475569;
+        border-color: #475569;
+        color: #ffffff;
+    }
+    .btn-rev-circle-delete {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        color: #e11d48;
+    }
+    .btn-rev-circle-delete:hover {
+        background: #e11d48;
+        border-color: #e11d48;
+        color: #ffffff;
+    }
+    .btn-rev-circle-edit {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #d97706;
+    }
+    .btn-rev-circle-edit:hover {
+        background: #d97706;
+        border-color: #d97706;
+        color: #ffffff;
+    }
+
     .shadow-2xs {
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     }
@@ -262,55 +325,52 @@
         <div class="row g-3 main-dashboard-row align-items-stretch">
 
             {{-- =========================================================================
-                 ฝั่งซ้าย: ข้อมูลแม่แบบ, ปุ่มเข้า Collabora และ การ์ดประวัติเวอร์ชัน (v1, v2...)
+                 ฝั่งซ้าย: หัวข้อหน้า, ข้อมูลแม่แบบ, ปุ่มเข้า Collabora และ การ์ดประวัติเวอร์ชัน
                  ========================================================================= --}}
             <div class="col-12 col-lg-6 template-dashboard-left">
+
+                {{-- หัวข้อหน้ามาตรฐานระบบ (.page-heading h3) วางในคอลัมน์ซ้ายเพื่อไม่ให้ดัน A4 Preview ด้านขวาลง --}}
+                <div class="page-heading py-1 mb-0">
+                    <h3 class="m-0">
+                        <i class="fas fa-file-word me-2"></i>รายละเอียดแม่แบบเอกสาร (Template)
+                    </h3>
+                    <p class="m-0 mt-1">จัดการไฟล์แม่แบบเอกสาร Word ส่วนกลาง ประวัติเวอร์ชัน และดูตัวอย่างเอกสารล่าสุด</p>
+                </div>
 
                 {{-- การ์ด 1: ข้อมูลแม่แบบหลักและปุ่มทางลัดเข้าพิมพ์งาน (ปรับลดขนาดกะทัดรัด สบายตา) --}}
                 <div class="dash-card">
                     <div class="dash-card-header py-2 px-3">
                         <div class="dash-card-title" style="font-size: 13.5px;">
                             <i class="fas fa-file-word text-primary"></i>
-                            <span>แม่แบบเอกสารหลัก (Master Template Word)</span>
+                            <span> เอกสารที่ใช้เป็นตัวต้นแบบของนักศึกษา</span>
                         </div>
-                        <span class="badge bg-light text-secondary border rounded-pill px-2 py-0.5" style="font-size: 11px;">
-                            {{ $fileName ?? 'testtemplate.docx' }}
-                        </span>
+
                     </div>
 
                     <div class="dash-card-body p-3">
-                        {{-- ป้ายประเภทแม่แบบ --}}
-                        <div class="template-header-badge">
-                            <i class="fas fa-layer-group"></i>
-                            <span>แม่แบบหลักของระบบ • โครงงานวิจัย</span>
-                        </div>
-
-                        {{-- ชื่อหัวข้อแม่แบบ --}}
+                        {{-- ชื่อเอกสารของเวอร์ชันที่กำลังใช้งานอยู่ (ดึงจากชื่อไฟล์) --}}
                         <div class="template-title-th">
-                            โครงงานวิจัย ค้นคว้าอิสระ 204 499 (บทที่ 1 บทนำ)
+                            {{ $activeDocTitle ?? 'testtemplate' }}
                         </div>
                         <div class="template-title-en">
-                            {{ $fileName ?? 'testtemplate.docx' }} (public/document/template/{{ $fileName ?? 'testtemplate.docx' }})
+                            ที่อยู่ไฟล์เอกสารตัวต้นแบบ: {{ $fileName ?? 'testtemplate.docx' }} (public/document/template/{{ $fileName ?? 'testtemplate.docx' }})
                         </div>
 
                         {{-- กล่องสรุปสถานะเอกสารเล่ม --}}
-                        <div class="template-status-box mb-2.5">
+                        <div class="template-status-box" style="margin-bottom: 9px;">
                             <div class="d-flex align-items-center gap-1.5 flex-wrap">
                                 <span class="status-pill {{ $hasMaster ? 'status-active' : 'status-missing' }}">
                                     <i class="fas {{ $hasMaster ? 'fa-check-circle' : 'fa-exclamation-triangle' }}"></i>
-                                    <span>{{ $hasMaster ? 'พร้อมใช้งานในระบบ' : 'ไม่พบไฟล์แม่แบบ' }}</span>
-                                </span>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-0.5 ms-1" style="font-size: 11px; font-weight: 600;">
-                                    เวอร์ชัน v{{ $activeVersion ?? '1' }}
+                                    <span>{{ $hasMaster ? 'กำลังใช้งานในเวอร์ชั่น v' . ($activeVersion ?? '1') : 'ไม่พบไฟล์แม่แบบ' }}</span>
                                 </span>
                             </div>
 
-                            <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <span class="badge bg-white text-secondary border rounded-pill px-2 py-1" style="font-size: 11px;" title="ขนาดไฟล์">
-                                    <i class="fas fa-hdd me-1 text-muted"></i>{{ $fileSizeFormatted ?? '0 KB' }}
+                                    <i class="fas fa-hdd me-1 text-muted"></i>ขนาดไฟล์: {{ $fileSizeFormatted ?? '0 KB' }}
                                 </span>
                                 <span class="badge bg-white text-secondary border rounded-pill px-2 py-1" style="font-size: 11px;" title="เวลาแก้ไขล่าสุด">
-                                    <i class="fas fa-clock me-1 text-muted"></i>{{ $lastModifiedText ?? '-' }}
+                                    <i class="fas fa-clock me-1 text-muted"></i>เวลาแก้ไขล่าสุด: {{ $lastModifiedText ?? '-' }}
                                 </span>
                             </div>
                         </div>
@@ -373,6 +433,7 @@
                                         $vNum = ltrim(str_replace('.0', '', (string)($vh['version'] ?? '1')), 'vV');
                                         $isActive = !empty($vh['is_active']) || ((string)$vNum === (string)$activeVersion);
                                         $note = $vh['note'] ?? '-';
+                                        $isInitial = ($vNum === '1') || (($vh['file_name'] ?? '') === 'template_v1_initial.docx') || ($note === 'แม่แบบเอกสารโครงงานตั้งต้นของระบบ');
                                         $editor = $vh['edited_by'] ?? 'ผู้ดูแลระบบ';
                                         $date = !empty($vh['created_at']) ? date('d/m/Y H:i', strtotime($vh['created_at'])) : '-';
                                         $vBytes = $vh['file_size'] ?? 0;
@@ -382,29 +443,45 @@
                                         <div>
                                             {{-- ส่วนหัวการ์ด: แสดงเลขเวอร์ชัน v1, v2 และปุ่มไอคอนเปิดดู + โหลด (เหมือนของนักศึกษา) --}}
                                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                                <div class="d-flex align-items-center gap-1.5">
+                                                <div class="d-flex align-items-center gap-2">
                                                     <span class="fw-bold text-dark" style="font-size: 13.5px;">เวอร์ชัน v{{ $vNum }}</span>
                                                     @if($isActive)
-                                                        <span class="badge bg-success text-white rounded-pill" style="font-size: 10px;">ใช้งานอยู่</span>
+                                                        <span class="badge bg-success text-white rounded-pill px-2 py-1" style="font-size: 10px;">ใช้งานอยู่</span>
                                                     @endif
                                                 </div>
 
                                                 <div class="d-flex align-items-center gap-1">
                                                     {{-- ปุ่มเปิดดูเอกสารของเวอร์ชันนี้ใน Collabora --}}
                                                     <a href="{{ url('/pc-csmju/admin/document?version=' . $vNum) }}" 
-                                                       class="btn btn-sm btn-outline-primary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
-                                                       style="width: 28px; height: 28px; padding: 0; font-size: 12px;"
+                                                       class="btn-rev-circle btn-rev-circle-view shadow-2xs" 
                                                        title="เปิดดูเนื้อหาเอกสารเวอร์ชัน v{{ $vNum }} ใน Collabora (โหมดดูอย่างเดียว)">
                                                         <i class="fas fa-eye"></i>
                                                     </a>
 
                                                     {{-- ปุ่มดาวน์โหลดไฟล์สำเนา .docx --}}
                                                     <a href="{{ url('/pc-csmju/admin/infoword/download-version/' . $vNum) }}" 
-                                                       class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
-                                                       style="width: 28px; height: 28px; padding: 0; font-size: 11px;"
+                                                       class="btn-rev-circle btn-rev-circle-download shadow-2xs" 
                                                        title="ดาวน์โหลดไฟล์ .docx (เวอร์ชัน v{{ $vNum }})">
                                                         <i class="fas fa-download"></i>
                                                     </a>
+
+                                                    {{-- ปุ่มแก้ไขชื่อไฟล์ / บันทึกช่วยจำ --}}
+                                                    <button type="button"
+                                                            onclick="openEditVersionModal('{{ $vNum }}', {{ json_encode(pathinfo($vh['file_name'] ?? '', PATHINFO_FILENAME)) }}, {{ json_encode($note) }})"
+                                                            class="btn-rev-circle btn-rev-circle-edit shadow-2xs"
+                                                            title="แก้ไขชื่อไฟล์ / บันทึกช่วยจำ (เวอร์ชัน v{{ $vNum }})">
+                                                        <i class="fas fa-pen"></i>
+                                                    </button>
+
+                                                    @if(!$isActive && !$isInitial)
+                                                        {{-- ปุ่มลบเวอร์ชัน (เฉพาะเวอร์ชันที่ไม่ได้ใช้งานอยู่ และไม่ใช่แม่แบบตั้งต้นของระบบ) --}}
+                                                        <button type="button"
+                                                                onclick="confirmDeleteVersion('{{ $vNum }}')"
+                                                                class="btn-rev-circle btn-rev-circle-delete shadow-2xs"
+                                                                title="ลบเวอร์ชัน v{{ $vNum }}">
+                                                            <i class="fas fa-trash-alt"></i>
+                                                        </button>
+                                                    @endif
                                                 </div>
                                             </div>
 
@@ -413,8 +490,8 @@
                                                 <i class="fas fa-comment-alt text-muted me-1" style="font-size: 10.5px;"></i>{{ $note }}
                                             </div>
 
-                                            <div class="text-muted small d-flex align-items-center justify-content-between mb-2" style="font-size: 11px;">
-                                                <span><i class="far fa-clock me-1"></i>{{ $date }}</span>
+                                            <div class="text-muted small d-flex align-items-center justify-content-between flex-wrap gap-1 mb-2" style="font-size: 11px;">
+                                                <span><i class="far fa-clock me-1"></i>สร้างเอกสาร: {{ $date }}</span>
                                                 <span><i class="fas fa-user-edit me-1 text-muted"></i>{{ $editor }}</span>
                                             </div>
 
@@ -425,7 +502,7 @@
                                                         data-bs-toggle="modal" 
                                                         data-bs-target="#versionDetailModal_{{ $vNum }}" 
                                                         title="คลิกเพื่อดูรายละเอียดเวอร์ชัน v{{ $vNum }}">
-                                                    <span class="d-flex align-items-center gap-1.5">
+                                                    <span class="d-flex align-items-center gap-2">
                                                         <i class="fas fa-clipboard-list text-primary"></i>
                                                         <span class="fw-medium text-dark">ดูรายละเอียด</span>
                                                     </span>
@@ -458,60 +535,44 @@
                                     <div class="modal fade" id="versionDetailModal_{{ $vNum }}" tabindex="-1" aria-hidden="true">
                                         <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
                                             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                                                <div class="modal-header border-0 pb-0 pt-4 px-4 bg-light">
+                                                <div class="modal-header border-bottom py-3 px-4 bg-light">
                                                     <div class="d-flex align-items-center gap-2">
                                                         <div class="bg-primary-subtle text-primary rounded-3 p-2 d-inline-flex">
                                                             <i class="fas fa-file-word fs-5"></i>
                                                         </div>
                                                         <div>
-                                                            <h5 class="modal-title fw-bold text-dark mb-0" style="font-size: 16px;">
+                                                            <h5 class="modal-title fw-bold text-dark mb-1" style="font-size: 16px;">
                                                                 รายละเอียดแม่แบบเอกสาร เวอร์ชัน v{{ $vNum }}
                                                             </h5>
-                                                            <span class="text-muted small" style="font-size: 11.5px;">
-                                                                บันทึกเมื่อ: {{ $date }}
-                                                            </span>
+                                                            <div class="text-secondary small" style="font-size: 12px; line-height: 1.5;">
+                                                                <div>บันทึกเมื่อ: {{ $date }}</div>
+                                                                <div>ขนาดไฟล์: {{ $vSize }}</div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                     <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
                                                 </div>
 
                                                 <div class="modal-body px-4 py-3">
-                                                    {{-- ข้อมูลสถานะและขนาด --}}
-                                                    <div class="d-flex align-items-center justify-content-between p-2.5 rounded-3 bg-light border mb-3">
-                                                        <span class="small text-secondary">
-                                                            สถานะ: 
-                                                            @if($isActive)
-                                                                <span class="badge bg-success text-white rounded-pill ms-1">กำลังใช้งานปัจจุบัน</span>
-                                                            @else
-                                                                <span class="badge bg-secondary-subtle text-secondary rounded-pill ms-1">เวอร์ชันที่บันทึกไว้</span>
-                                                            @endif
-                                                        </span>
-                                                        <span class="small text-secondary">
-                                                            <i class="fas fa-hdd me-1 text-muted"></i>{{ $vSize }}
-                                                        </span>
-                                                    </div>
-
                                                     {{-- กล่องข้อความสิ่งที่แก้ไข (Changelog) --}}
                                                     <div class="mb-3">
                                                         <label class="form-label small fw-bold text-dark mb-1">
-                                                            <i class="fas fa-comment-alt text-primary me-1"></i>บันทึกช่วยจำ / สิ่งที่แก้ไข:
+                                                            <i class="fas fa-comment-alt text-primary me-2"></i>บันทึกช่วยจำ / สิ่งที่แก้ไข:
                                                         </label>
-                                                        <div class="p-3 rounded-3 bg-white border small text-dark" style="font-size: 13px; line-height: 1.5; white-space: pre-wrap;">
-                                                            {{ $note }}
-                                                        </div>
+                                                        <div class="p-3 rounded-3 bg-white border small text-dark" style="font-size: 13px; line-height: 1.5; white-space: pre-wrap;">{{ trim($note) }}</div>
                                                     </div>
 
                                                     {{-- ผู้บันทึกและไฟล์ --}}
-                                                    <div class="small text-muted" style="font-size: 12px;">
-                                                        <div class="mb-1"><i class="fas fa-user-edit me-1.5 text-secondary"></i>ผู้บันทึก: <strong class="text-dark">{{ $editor }}</strong></div>
-                                                        <div><i class="fas fa-file me-1.5 text-secondary"></i>ชื่อไฟล์สำรอง: <code>{{ $vh['file_name'] ?? '-' }}</code></div>
+                                                    <div class="small text-secondary" style="font-size: 12px;">
+                                                        <div class="mb-1"><i class="fas fa-user-edit me-2 text-secondary"></i>ผู้บันทึก: <strong class="text-dark">{{ $editor }}</strong></div>
+                                                        <div><i class="fas fa-file me-2 text-secondary"></i>ชื่อไฟล์สำรอง: <code>{{ $vh['file_name'] ?? '-' }}</code></div>
                                                     </div>
                                                 </div>
 
-                                                <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2 bg-light">
+                                                <div class="modal-footer border-top py-3 px-4 gap-2 bg-light">
                                                     {{-- ปุ่มเปิดดูใน Collabora --}}
                                                     <a href="{{ url('/pc-csmju/admin/document?version=' . $vNum) }}" 
-                                                       class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                                       class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-2"
                                                        style="font-size: 12.5px;">
                                                         <i class="fas fa-eye"></i>
                                                         <span>เปิดดูเอกสาร</span>
@@ -598,31 +659,120 @@
     </div>
 </section>
 
-{{-- Modal ยืนยันการ "เลือกใช้งานเวอร์ชันนี้" (แทนคำว่ากู้คืน) --}}
-<div class="modal fade" id="modalSelectVersion" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-        <div class="modal-content border-0 shadow rounded-4">
-            <form id="formSelectVersion" method="POST" action="">
+{{-- Modal แก้ไขชื่อไฟล์เอกสารและบันทึกช่วยจำของเวอร์ชัน --}}
+<div class="modal fade" id="modalEditVersion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <form id="formEditVersion" method="POST" action="">
                 @csrf
-                <div class="modal-header border-0 pb-0 pt-4 px-4">
-                    <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 16px;">
-                        <i class="fas fa-check-circle text-primary"></i> ยืนยันการเลือกใช้งานแม่แบบเอกสาร
-                    </h5>
+                <div class="modal-header bg-light border-bottom py-3 px-4">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="bg-warning-subtle text-warning rounded-3 p-2 d-inline-flex">
+                            <i class="fas fa-pen fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0" style="font-size: 15.5px;">
+                                แก้ไขข้อมูลแม่แบบ <span id="lblEditVersion" class="text-primary"></span>
+                            </h5>
+                            <span class="text-secondary small" style="font-size: 11.5px;">
+                                เปลี่ยนชื่อไฟล์สำรอง (.docx) และบันทึกช่วยจำ
+                            </span>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body px-4 py-3">
-                    <p class="text-muted small mb-0" style="font-size: 13px; line-height: 1.5;">
-                        ท่านต้องการเลือกใช้งานแม่แบบเอกสาร <strong id="lblSelectVersion" class="text-primary fw-bold"></strong> เป็นแม่แบบหลักของระบบใช่หรือไม่?<br>
-                        ระบบจะนำเอกสารของเวอร์ชันดังกล่าวมาใช้เป็นไฟล์หลัก (<code class="text-primary">testtemplate.docx</code>) สำหรับโครงงานใหม่ทันที
-                    </p>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label for="inputEditDocName" class="form-label small fw-semibold text-dark">
+                            ชื่อไฟล์เอกสาร:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="doc_name" id="inputEditDocName" class="form-control rounded-start-3"
+                                   required placeholder="ระบุชื่อไฟล์เอกสาร" style="font-size: 13px;">
+                            <span class="input-group-text bg-light text-secondary rounded-end-3" style="font-size: 12px;">.docx</span>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label for="inputEditNote" class="form-label small fw-semibold text-dark">
+                            บันทึกช่วยจำ / สิ่งที่แก้ไข:
+                        </label>
+                        <textarea name="note" id="inputEditNote" class="form-control rounded-3" rows="3"
+                                  placeholder="ระบุรายละเอียดหรือสิ่งที่แก้ไข..." style="font-size: 13px;"></textarea>
+                    </div>
                 </div>
-                <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
-                    <button type="button" class="btn btn-sm btn-light border rounded-3 px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
+                <div class="modal-footer bg-light border-top py-3 px-4 gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 12.5px;">
                         ยกเลิก
                     </button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-3 px-3.5 py-1.5 fw-medium shadow-sm" style="font-size: 13px;">
-                        <i class="fas fa-check me-1"></i> ยืนยันเลือกใช้งาน
+                    <button type="submit" class="btn btn-sm btn-warning text-dark rounded-pill px-4 py-1.5 fw-medium shadow-sm" style="font-size: 12.5px;">
+                        <i class="fas fa-save me-1"></i> บันทึกการแก้ไข
                     </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- Modal ยืนยันการ "เลือกใช้งานเวอร์ชันนี้" (อิงสไตล์ theme/alertmodal.blade.php) --}}
+<div class="modal fade" id="modalSelectVersion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
+            <form id="formSelectVersion" method="POST" action="">
+                @csrf
+                <div class="modal-body text-center p-4 pt-4 pb-5">
+                    <div class="alert-i-con">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-circle shadow-sm"
+                             style="width: 76px; height: 76px; font-size: 30px;">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-3 fs-5">
+                        ยืนยันการเลือกใช้งานแม่แบบ?
+                    </h4>
+                    <p class="text-muted small" style="margin-bottom: 2rem !important; line-height: 1.6;">
+                        ต้องการเลือกใช้งาน <strong id="lblSelectVersion" class="text-primary"></strong> เป็นแม่แบบหลักของระบบ (<code class="text-primary">testtemplate.docx</code>) ใช่หรือไม่
+                    </p>
+                    <div class="d-flex justify-content-center alert-btn">
+                        <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal">
+                            ยกเลิก
+                        </button>
+                        <button type="submit" class="btn btn-primary rounded-3 px-4 py-2 shadow-sm">
+                            <i class="fas fa-check me-1"></i> ยืนยัน
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- Modal ยืนยันการ "ลบเวอร์ชันแม่แบบเอกสาร" (อิงสไตล์ theme/alertmodal.blade.php) --}}
+<div class="modal fade" id="modalDeleteVersion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
+            <form id="formDeleteVersion" method="POST" action="">
+                @csrf
+                <div class="modal-body text-center p-4 pt-4 pb-5">
+                    <div class="alert-i-con">
+                        <div class="d-inline-flex align-items-center justify-content-center bg-danger-subtle text-danger rounded-circle shadow-sm"
+                             style="width: 76px; height: 76px; font-size: 30px;">
+                            <i class="fas fa-trash-alt"></i>
+                        </div>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-3 fs-5">
+                        ยืนยันการลบข้อมูล?
+                    </h4>
+                    <p class="text-muted small" style="margin-bottom: 2rem !important; line-height: 1.6;">
+                        ต้องการลบแม่แบบ <strong id="lblDeleteVersion" class="text-danger"></strong> ออกจากระบบถาวรใช่หรือไม่
+                    </p>
+                    <div class="d-flex justify-content-center alert-btn">
+                        <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal">
+                            ยกเลิก
+                        </button>
+                        <button type="submit" class="btn btn-danger rounded-3 px-4 py-2 shadow-sm">
+                            <i class="fas fa-trash-alt me-1"></i> ลบ
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -637,6 +787,7 @@
     | • slideRevisions: เลื่อนสไลเดอร์การ์ดประวัติเวอร์ชันซ้าย-ขวา
     | • refreshA4Preview: รีโหลดตัวอย่างหน้ากระดาษ A4 ใน iframe
     | • confirmSelectVersion: เปิด Modal ยืนยันการเลือกใช้งานเวอร์ชัน
+    | • confirmDeleteVersion: เปิด Modal ยืนยันการลบเวอร์ชัน
     */
     function slideRevisions(direction) {
         var track = document.getElementById('revisionSliderTrack');
@@ -665,6 +816,36 @@
 
         label.textContent = 'เวอร์ชัน v' + version;
         form.action = '{{ url("/pc-csmju/admin/infoword/select-version") }}/' + version;
+
+        var bsModal = new bootstrap.Modal(modalEl);
+        bsModal.show();
+    }
+
+    function confirmDeleteVersion(version) {
+        var modalEl = document.getElementById('modalDeleteVersion');
+        var form = document.getElementById('formDeleteVersion');
+        var label = document.getElementById('lblDeleteVersion');
+        if (!modalEl || !form || !label) return;
+
+        label.textContent = 'เวอร์ชัน v' + version;
+        form.action = '{{ url("/pc-csmju/admin/infoword/delete-version") }}/' + version;
+
+        var bsModal = new bootstrap.Modal(modalEl);
+        bsModal.show();
+    }
+
+    function openEditVersionModal(version, docName, note) {
+        var modalEl = document.getElementById('modalEditVersion');
+        var form = document.getElementById('formEditVersion');
+        var label = document.getElementById('lblEditVersion');
+        var inputName = document.getElementById('inputEditDocName');
+        var inputNote = document.getElementById('inputEditNote');
+        if (!modalEl || !form || !label || !inputName || !inputNote) return;
+
+        label.textContent = 'เวอร์ชัน v' + version;
+        inputName.value = docName || '';
+        inputNote.value = (note && note !== '-') ? note : '';
+        form.action = '{{ url("/pc-csmju/admin/infoword/rename-version") }}/' + version;
 
         var bsModal = new bootstrap.Modal(modalEl);
         bsModal.show();

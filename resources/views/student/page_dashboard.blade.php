@@ -389,15 +389,44 @@
                                 <i class="fas fa-layer-group"></i> 
                                 ปีการศึกษา {{ $project->project_year ?? '-' }} • {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}
                             </span>
-                            @if($hasDocFile)
-                                <a href="{{ route('collabora.download.word', ['id' => null]) }}" 
-                                   class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5" 
-                                   style="font-size: 11.5px; height: 30px;"
-                                   title="ดาวน์โหลดไฟล์เอกสารหลัก .docx">
-                                    <i class="fas fa-download"></i>
-                                    <span>ดาวน์โหลด .docx</span>
-                                </a>
-                            @endif
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                @php
+                                    $canImportOdt = !in_array($docRecord->status ?? 'draft', ['submitted', 'forwarded_to_officer', 'waiting_exam', 'approved', 'success_approved', 'publish'], true)
+                                        && !in_array($project->status_project ?? '', ['publish', 'success', 'completed', 'cancelled'], true);
+                                @endphp
+                                @if($canImportOdt)
+                                    <input type="file" id="inputDashImportOdt" accept=".odt" class="d-none">
+                                    <button type="button"
+                                            id="btnDashImportOdt"
+                                            class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                            style="font-size: 11.5px; height: 30px;"
+                                            onclick="document.getElementById('inputDashImportOdt').click()"
+                                            title="นำเข้าไฟล์ .odt จากเครื่อง (ระบบจะสำรองไฟล์เดิมเป็นเวอร์ชันก่อนนำไฟล์เข้าให้อัตโนมัติ)">
+                                        <i class="fas fa-file-import"></i>
+                                        <span>นำเข้า .odt</span>
+                                    </button>
+                                    @if($hasDocFile)
+                                        <button type="button"
+                                                id="btnDashResetTemplate"
+                                                class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                                style="font-size: 11.5px; height: 30px;"
+                                                onclick="resetDocumentToTemplate()"
+                                                title="รีเซ็ตเอกสารหลักกลับเป็นแม่แบบเริ่มต้น (สำรองไฟล์เดิมไว้ในประวัติให้อัตโนมัติ)">
+                                            <i class="fas fa-undo-alt"></i>
+                                            <span>รีเซ็ตแม่แบบ</span>
+                                        </button>
+                                    @endif
+                                @endif
+                                @if($hasDocFile)
+                                    <a href="{{ route('collabora.download.word', ['id' => null]) }}" 
+                                       class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5" 
+                                       style="font-size: 11.5px; height: 30px;"
+                                       title="ดาวน์โหลดไฟล์เอกสารหลัก .docx">
+                                        <i class="fas fa-download"></i>
+                                        <span>ดาวน์โหลด .docx</span>
+                                    </a>
+                                @endif
+                            </div>
                         </div>
 
                         <h5 class="project-title-th">{{ $project->title_th ?: 'ยังไม่ได้ระบุชื่อโครงงานภาษาไทย' }}</h5>
@@ -416,7 +445,7 @@
                             $stProject = $project->status_project ?? 'wait';
                             $doc = $docRecord;
                             $docStatus = $doc->status ?? 'none';
-                            $isDocSub = in_array($docStatus, ['submitted', 'forwarded_to_officer']);
+                            $isDocSub = in_array($docStatus, ['submitted', 'forwarded_to_officer', 'waiting_exam']);
                             $hasDoc = !empty($doc) && ($docStatus !== 'none');
                             
                             if ($isCoop) {
@@ -436,7 +465,7 @@
                                 }
                                 $stepsList = [
                                     1 => ['label' => 'เริ่มร่าง', 'icon' => 'fa-pencil-alt'],
-                                    2 => ['label' => 'ส่งตรวจ', 'icon' => 'fa-file-alt'],
+                                    2 => ['label' => 'สอบ 100%', 'icon' => 'fa-file-alt'],
                                     3 => ['label' => 'ผ่านสมบูรณ์', 'icon' => 'fa-award'],
                                     4 => ['label' => 'เผยแพร่', 'icon' => 'fa-globe'],
                                 ];
@@ -448,7 +477,7 @@
                                 } elseif (in_array($stProject, ['success', 'completed']) || in_array($docStatus, ['approved', 'success_approved'])) {
                                     $currentStepIndex = 4;
                                     $stepProgressPercent = 75;
-                                } elseif ($stProject === 'passed_50') {
+                                } elseif (in_array($stProject, ['passed_50', 'waiting_exam_100'])) {
                                     $currentStepIndex = 3;
                                     $stepProgressPercent = 50;
                                 } elseif ($isDocSub) {
@@ -468,13 +497,33 @@
                             }
                         @endphp
 
+                        @if($stProject === 'cancel')
+                            <div class="alert alert-danger border-0 rounded-3 p-3 mb-3 d-flex align-items-center gap-3 shadow-sm" style="background-color: #fee2e2; color: #991b1b;">
+                                <i class="fas fa-ban fa-2x text-danger flex-shrink-0"></i>
+                                <div>
+                                    <div class="fw-bold fs-6">โครงงานนี้ถูกยกเลิกแล้ว (Cancelled)</div>
+                                    <div class="small" style="color: #7f1d1d; line-height: 1.5;">
+                                        โครงงานของคุณถูกปรับสถานะเป็นยกเลิกแล้ว ทำให้ไม่สามารถเข้าใช้งานระบบพิมพ์เอกสาร (Collabora) หรือส่งตรวจเอกสารต่อได้ หากต้องการดำเนินการต่อ กรุณาติดต่ออาจารย์ที่ปรึกษาหรือแอดมินสาขาวิชาเพื่อจัดตั้งกลุ่มใหม่
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
+
                         <div class="turtle-track-wrapper mb-3 p-2.5 rounded-3 bg-white border shadow-sm position-relative" style="border-color: #e2e8f0 !important;">
                             <div class="d-flex align-items-center justify-content-between mb-2 px-1">
                                 <span class="small fw-semibold text-secondary d-flex align-items-center gap-1" style="font-size: 11.5px;">
                                     <i class="fas fa-route text-primary"></i> เส้นทางการดำเนินงานโครงงาน:
                                 </span>
-                                <span class="badge rounded-pill px-2.5 py-0.5" style="font-size: 10.5px; font-weight: 600; background-color: {{ !$hasDoc ? '#f8fafc' : ($currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb')) }}; color: {{ !$hasDoc ? '#64748b' : ($currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706')) }}; border: 1px solid {{ !$hasDoc ? '#cbd5e1' : ($currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a')) }};">
-                                    @if(!$hasDoc)
+                                @php
+                                    $isWaitExam50Pill = ($stProject === 'waiting_exam_50') || ($docStatus === 'waiting_exam' && !$isCoop && $stProject === 'wait');
+                                    $isWaitExam100Pill = ($stProject === 'waiting_exam_100') || ($docStatus === 'waiting_exam' && ($isCoop || $stProject === 'passed_50'));
+                                @endphp
+                                <span class="badge rounded-pill px-2.5 py-0.5 {{ $isWaitExam50Pill ? 'stat-pill-purple' : ($isWaitExam100Pill ? 'stat-pill-teal' : '') }}" style="font-size: 10.5px; font-weight: 600; {{ !$isWaitExam50Pill && !$isWaitExam100Pill ? 'background-color: ' . (!$hasDoc ? '#f8fafc' : ($currentStepIndex >= $maxSteps ? '#ecfdf5' : ($currentStepIndex >= ($maxSteps - 1) ? '#eff6ff' : '#fffbeb'))) . '; color: ' . (!$hasDoc ? '#64748b' : ($currentStepIndex >= $maxSteps ? '#059669' : ($currentStepIndex >= ($maxSteps - 1) ? '#2563eb' : '#d97706'))) . '; border: 1px solid ' . (!$hasDoc ? '#cbd5e1' : ($currentStepIndex >= $maxSteps ? '#a7f3d0' : ($currentStepIndex >= ($maxSteps - 1) ? '#bfdbfe' : '#fde68a'))) . ';' : '' }}">
+                                    @if($isWaitExam50Pill)
+                                        📅 รอสอบ 50%
+                                    @elseif($isWaitExam100Pill)
+                                        📅 {{ $isCoop ? 'รอสอบสหกิจ' : 'รอสอบ 100%' }}
+                                    @elseif(!$hasDoc)
                                         <span style="filter: grayscale(100%);">🐢</span> ยังไม่เริ่มร่าง
                                     @elseif($currentStepIndex === 1)
                                         🐢 กำลังยกร่างเล่ม
@@ -520,11 +569,11 @@
                                                         border: 2px {{ $isWaitingStart ? 'dashed #94a3b8' : 'solid' }} {{ $isWaitingStart ? '#94a3b8' : ($isPassed ? '#10b981' : ($isCurrent ? '#3b82f6' : '#cbd5e1')) }};
                                                         {{ ($isCurrent && !$isWaitingStart) ? 'box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);' : '' }}">
                                                 @if($isWaitingStart)
-                                                    <span style="font-size: 11px; line-height: 1; filter: grayscale(100%) contrast(150%);" title="รอนักศึกษาเริ่มจัดทำเอกสาร (ยังไม่เริ่มสร้าง)">🐢</span>
+                                                    <span style="font-size: 11px; line-height: 1; filter: grayscale(100%) contrast(150%);">🐢</span>
                                                 @elseif($isPassed)
                                                     <i class="fas fa-check" style="font-size: 9.5px;"></i>
                                                 @elseif($isCurrent && $idx < ($maxSteps - 1))
-                                                    <span style="font-size: 11px; line-height: 1;" title="น้องเต่ากำลังดำเนินงาน: {{ $step['label'] }}">🐢</span>
+                                                    <span style="font-size: 11px; line-height: 1;">🐢</span>
                                                 @elseif($isCurrent && $idx === ($maxSteps - 1) && in_array($stProject, ['success', 'completed']))
                                                     <i class="fas fa-trophy" style="font-size: 10px; color: #fef08a;"></i>
                                                 @elseif($isCurrent && $idx === $maxSteps)
@@ -579,8 +628,8 @@
                     <div class="dash-card-header py-2 px-3">
                         <div class="dash-card-title fs-6" style="font-size: 13.5px !important;">
                             <i class="fas fa-history text-primary"></i>
-                            <span>ประวัติเวอร์ชันเอกสาร</span>
-                            <small class="text-muted fw-normal ms-1" style="font-size: 11px;">(จุดสำรองข้อมูลสำหรับดูย้อนหลังและกู้คืน)</small>
+                            <span>ประวัติการส่งตรวจเอกสาร</span>
+                            <small class="text-muted fw-normal ms-1" style="font-size: 11px;">(จุดสำรองข้อมูลสำหรับดูย้อนหลังและโคลนเอกสาร)</small>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             @if(!empty($returnedRevisions) && count($returnedRevisions) > 0)
@@ -589,7 +638,7 @@
                                 </span>
                             @elseif(!empty($displayVersions))
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10.5px;">
-                                    {{ count($displayVersions) }} เวอร์ชัน
+                                    ส่งตรวจ {{ count($displayVersions) }} ครั้ง
                                 </span>
                             @endif
                             @if(count($displayVersions) > 3)
@@ -612,69 +661,73 @@
                             @foreach($displayVersions as $vh)
                                 @php
                                     $vNum = (int)($vh['version'] ?? 1);
-                                    $vDate = $vh['created_at'] ?? (!empty($vh['revisions'][0]['at']) ? $vh['revisions'][0]['at'] : ($vh['at'] ?? ''));
+                                    $vDate = $vh['submitted_at'] ?? ($vh['created_at'] ?? (!empty($vh['revisions'][0]['at']) ? $vh['revisions'][0]['at'] : ($vh['at'] ?? '')));
+                                    $vStatus = $vh['status'] ?? '';
+                                    $vStatusLabel = $vh['status_label'] ?? '';
+                                    $vTargetLabel = ($vStatus === 'forwarded_to_officer' || str_contains($vStatusLabel, 'เจ้าหน้าที่'))
+                                        ? 'ส่งให้เจ้าหน้าที่'
+                                        : 'ส่งให้อาจารย์';
                                 @endphp
                                 {{--
                                 |--------------------------------------------------------------------------
-                                | กล่องการ์ดประวัติเวอร์ชันย่อย (Revision Card Item)
+                                | กล่องการ์ดประวัติการส่งตรวจเอกสาร (Submission History Card Item)
                                 |--------------------------------------------------------------------------
-                                | • ทำงานก่อน: วนลูปประวัติเวอร์ชัน $displayVersions จากเอกสาร
-                                | • ทำงาน: แสดงเลขเวอร์ชัน ปุ่มเปิดดูย้อนหลัง ปุ่มดาวน์โหลด และปุ่มกู้คืนเนื้อหา
-                                | • ทำงานต่อ: ควบคุม Modal รายละเอียด #revisionModal_{vNum} ด้านล่าง
+                                | • ก่อนหน้า: วนลูปประวัติการส่งตรวจ $displayVersions จากเอกสาร
+                                | • การทำงาน: แสดงครั้งที่ส่งตรวจ + ผู้รับตรวจ (อาจารย์/เจ้าหน้าที่) ปุ่มดู/โหลด และปุ่มโคลนเอกสาร
+                                | • ทำงานต่อ: กด "โคลนเอกสาร" เพื่อเปิด Modal ยืนยันเขียนทับฉบับปัจจุบัน
                                 --}}
                                 <div class="revision-card-item">
-                                    {{-- ส่วนหัวการ์ด: แสดงชื่อเวอร์ชัน (ซ้าย) และปุ่มไอคอนดูและโหลด (ขวา) --}}
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <div class="d-flex align-items-center gap-1">
-                                            <span class="fw-bold text-dark" style="font-size: 12.5px;">เวอร์ชัน {{ $vNum }}</span>
+                                    {{-- ส่วนหัวการ์ด: แสดงครั้งที่ส่งตรวจและผู้รับตรวจ (ซ้าย) + ปุ่มดูและโหลด (ขวา) --}}
+                                    <div class="d-flex align-items-start justify-content-between gap-2">
+                                        <div class="d-flex flex-column">
+                                            <span class="fw-bold text-dark" style="font-size: 12.5px; line-height: 1.35;">
+                                                ส่งตรวจเอกสาร ครั้งที่ {{ $vNum }}
+                                            </span>
+                                            <span class="text-primary fw-medium" style="font-size: 11px;">
+                                                ({{ $vTargetLabel }})
+                                            </span>
+                                            @if(!empty($vDate))
+                                                <span class="text-muted mt-0.5" style="font-size: 10.5px;">
+                                                    <i class="far fa-clock me-1"></i>{{ $vDate }}
+                                                </span>
+                                            @endif
                                         </div>
-                                        <div class="d-flex align-items-center gap-1">
+                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
                                             <a href="{{ route('collabora.index', ['version' => $vNum]) }}" 
                                                class="btn btn-sm btn-outline-primary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
                                                style="width: 25px; height: 25px; padding: 0; font-size: 11px;"
-                                               title="เปิดดูเนื้อหาเอกสารเวอร์ชัน {{ $vNum }} (โหมดดูอย่างเดียว)">
+                                               title="เปิดดูเนื้อหาเอกสารครั้งที่ {{ $vNum }} (โหมดดูอย่างเดียว)">
                                                 <i class="fas fa-eye"></i>
                                             </a>
                                             <a href="{{ route('collabora.download.word', ['id' => null, 'version' => $vNum]) }}" 
                                                class="btn btn-sm btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center shadow-2xs" 
                                                style="width: 25px; height: 25px; padding: 0; font-size: 11px;"
-                                               title="ดาวน์โหลดไฟล์ .docx (เวอร์ชัน {{ $vNum }})">
+                                               title="ดาวน์โหลดไฟล์ .docx (ครั้งที่ {{ $vNum }})">
                                                 <i class="fas fa-download"></i>
                                             </a>
                                         </div>
                                     </div>
 
-                                    {{-- ปุ่มเปิดดูรายละเอียดการแก้ไขแบบ Modal (ปรับสไตล์พอดี ไม่ติดกัน) --}}
-                                    <div>
-                                        <button type="button" 
-                                                class="btn btn-sm btn-rev-detail w-100 d-flex align-items-center justify-content-between px-2.5 shadow-2xs" 
-                                                data-bs-toggle="modal" 
-                                                data-bs-target="#revisionModal_{{ $vNum }}" 
-                                                title="คลิกเพื่อดูรายละเอียดของเวอร์ชัน {{ $vNum }}">
-                                            <span class="d-flex align-items-center gap-1.5">
-                                                <i class="fas fa-info-circle text-primary"></i>
-                                                <span class="fw-medium text-dark">รายละเอียด</span>
-                                            </span>
-                                            <i class="fas fa-chevron-right text-muted" style="font-size: 9px;"></i>
-                                        </button>
-                                    </div>
 
-                                    {{-- ปุ่มด้านล่างการ์ด: กู้คืนเอกสาร หรือ แสดงสถานะล็อก --}}
+
+                                    {{-- ปุ่มด้านล่างการ์ด: โคลนเอกสาร หรือ แสดงสถานะล็อก --}}
                                     @php
-                                        $isDocLocked = in_array($docRecord->status ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved']);
+                                        $isDocLocked = in_array($docRecord->status ?? 'draft', ['submitted', 'forwarded_to_officer', 'waiting_exam', 'approved', 'success_approved']);
                                         $lockedLabel = (($docRecord->status ?? '') === 'approved' || ($docRecord->status ?? '') === 'success_approved') 
                                             ? 'อนุมัติผ่านแล้ว' 
-                                            : ((($docRecord->status ?? '') === 'submitted') ? 'อยู่ระหว่างส่งตรวจ' : 'ล็อก');
+                                            : (($docRecord->status ?? '') === 'waiting_exam'
+                                                ? 'รอสอบ (ล็อก)'
+                                                : ((($docRecord->status ?? '') === 'submitted' || ($docRecord->status ?? '') === 'forwarded_to_officer') ? 'อยู่ระหว่างส่งตรวจ' : 'ล็อก'));
                                     @endphp
                                     <div class="pt-2 border-top mt-auto">
                                         @if(!$isDocLocked)
                                             <button type="button" 
                                                     class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2 w-100 d-inline-flex align-items-center justify-content-center gap-1 shadow-2xs fw-medium"
                                                     style="font-size: 11px;" 
-                                                    title="กู้คืนเนื้อหาจากเวอร์ชัน {{ $vNum }} กลับมาที่เอกสารหลัก"
-                                                    onclick="confirmRestoreToMain('{{ $vNum }}')">
-                                                <i class="fas fa-undo-alt"></i>
-                                                <span>กู้คืนเอกสารนี้</span>
+                                                    title="โคลนเอกสารจากครั้งที่ {{ $vNum }} ({{ $vTargetLabel }}) มาทับฉบับที่กำลังแก้ไข"
+                                                    onclick="confirmRestoreToMain('{{ $vNum }}', '{{ $vTargetLabel }}')">
+                                                <i class="far fa-clone"></i>
+                                                <span>โคลนเอกสาร</span>
                                             </button>
                                         @else
                                             <button type="button" 
@@ -799,7 +852,7 @@
 
                                             {{-- แถบปุ่มด้านล่าง Modal: ดาวน์โหลด และปุ่มเลือกใช้งานเวอร์ชันนี้ --}}
                                             @php
-                                                $isDocLocked = in_array($docRecord->status ?? 'draft', ['submitted', 'forwarded_to_officer', 'approved', 'success_approved']);
+                                                $isDocLocked = in_array($docRecord->status ?? 'draft', ['submitted', 'forwarded_to_officer', 'waiting_exam', 'approved', 'success_approved']);
                                             @endphp
                                             <div class="modal-footer bg-light border-top py-2.5 px-3 px-md-4 d-flex align-items-center justify-content-between flex-wrap gap-2" style="border-color: #f1f5f9 !important;">
                                                 <div class="d-flex align-items-center gap-1.5">
@@ -817,15 +870,15 @@
                                                     <button type="button" 
                                                             class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
                                                             style="font-size: 12px;"
-                                                            onclick="confirmRestoreToMain('{{ $vNum }}')">
-                                                        <i class="fas fa-undo-alt"></i>
-                                                        <span>กู้คืนเนื้อหาเวอร์ชันนี้มาที่เอกสารหลัก</span>
+                                                            onclick="confirmRestoreToMain('{{ $vNum }}', '{{ $vTargetLabel }}')">
+                                                        <i class="far fa-clone"></i>
+                                                        <span>โคลนเอกสาร</span>
                                                     </button>
                                                 @else
                                                     <button type="button" 
                                                             class="btn btn-sm btn-light border text-muted rounded-pill px-2.5 py-1.5 opacity-75"
                                                             style="font-size: 11.5px;" disabled
-                                                            title="ไม่สามารถกู้คืนได้ในขณะที่ส่งตรวจหรืออนุมัติแล้ว">
+                                                            title="ไม่สามารถโคลนเอกสารได้ในขณะที่ส่งตรวจหรืออนุมัติแล้ว">
                                                         <i class="fas fa-lock text-warning me-1"></i>ล็อก ({{ $lockedLabel }})
                                                     </button>
                                                 @endif
@@ -1014,10 +1067,16 @@
                                 <i class="fas fa-file-word text-secondary mb-3" style="font-size: 48px;"></i>
                                 <h6 class="fw-bold text-dark">ยังไม่มีไฟล์เอกสารที่บันทึก</h6>
                                 <p class="text-muted small mb-3">เมื่อคุณเริ่มพิมพ์งานในระบบ เอกสารจะแสดงตัวอย่างที่นี่โดยอัตโนมัติ</p>
-                                <a href="{{ route('collabora.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5" style="font-size: 12.5px;">
-                                    <i class="fas fa-pen-nib"></i>
-                                    <span>เริ่มสร้างและพิมพ์เอกสาร</span>
-                                </a>
+                                @if($stProject !== 'cancel')
+                                    <a href="{{ route('collabora.index') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5" style="font-size: 12.5px;">
+                                        <i class="fas fa-pen-nib"></i>
+                                        <span>เริ่มสร้างและพิมพ์เอกสาร</span>
+                                    </a>
+                                @else
+                                    <div class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill fw-semibold">
+                                        <i class="fas fa-ban me-1"></i> ปิดการพิมพ์เอกสารเนื่องจากโครงงานถูกยกเลิก
+                                    </div>
+                                @endif
                             </div>
                         @endif
                     </div>
@@ -1044,26 +1103,26 @@
             </div>
         </div>
 
-        {{-- Modal ยืนยันการกู้คืนเนื้อหาจากเวอร์ชันย้อนหลัง (Restore Version To Main Modal) --}}
+        {{-- Modal ยืนยันการโคลนเอกสาร (Clone Document Confirmation Modal) --}}
         <div class="modal fade" id="modalCreateFromVersion" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
-            <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 470px;">
                 <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                     <div class="modal-body p-4 text-center">
                         <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm"
-                             style="width: 58px; height: 58px; background: #eff6ff; color: #2563eb; font-size: 24px;">
-                            <i class="fas fa-undo-alt"></i>
+                             style="width: 58px; height: 58px; background: #fef3c7; color: #d97706; font-size: 24px;">
+                            <i class="far fa-clone"></i>
                         </div>
-                        <h5 class="fw-bold text-dark mb-2" id="createVersionModalTitle">กู้คืนเนื้อหาเอกสาร</h5>
+                        <h5 class="fw-bold text-dark mb-2" id="createVersionModalTitle">ต้องการที่จะโคลนเอกสารฉบับนี้จริงใช่ไหม?</h5>
                         <p class="text-secondary small mb-3" style="line-height: 1.6;" id="createVersionModalDesc">
-                            ระบบจะคัดลอกเนื้อหาจากเวอร์ชันที่เลือก กลับมาใส่ในเอกสารหลัก เพื่อให้นักศึกษาสามารถเปิดแก้ไขต่อได้ทันที
+                            หากกดโคลนเอกสาร เอกสารฉบับที่กำลังแก้ไขอยู่จะถูกทับด้วยเนื้อหาของเอกสารที่ต้องการจะโคลน
                         </p>
 
-                        <div class="alert alert-light border small text-muted text-start mb-3 py-2 px-3 rounded-3" style="font-size: 11.5px; background: #f8fafc;">
-                            <div class="d-flex align-items-center gap-1.5 text-success fw-semibold mb-1">
-                                <i class="fas fa-check-circle"></i>
-                                <span>ประวัติเวอร์ชันเดิมไม่สูญหาย:</span>
+                        <div class="alert alert-warning border-warning-subtle small text-start mb-3 py-2 px-3 rounded-3" style="font-size: 11.5px;">
+                            <div class="d-flex align-items-center gap-1.5 text-warning-emphasis fw-semibold mb-1">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>คำเตือนการเขียนทับเอกสาร:</span>
                             </div>
-                            <span>ไฟล์สำเนาของทุกเวอร์ชันจะยังคงถูกเก็บรักษาไว้เป็นประวัติในระบบเหมือนเดิม</span>
+                            <span>เนื้อหาที่กำลังแก้ไขอยู่ในเอกสารปัจจุบันจะถูกเขียนทับทันที (ประวัติการส่งตรวจเดิมยังคงอยู่)</span>
                         </div>
                         <div class="d-flex align-items-center justify-content-center gap-2">
                             <button type="button" class="btn btn-light rounded-3 px-3 py-1.5 border" data-bs-dismiss="modal" style="font-size: 12.5px;">
@@ -1071,8 +1130,8 @@
                             </button>
                             <button type="button" class="btn btn-primary rounded-3 px-4 py-1.5 shadow-sm fw-medium d-inline-flex align-items-center gap-1.5" 
                                     id="btnConfirmDoCreate" onclick="submitCreateFromVersion()" style="font-size: 12.5px;">
-                                <i class="fas fa-undo-alt"></i>
-                                <span>ยืนยันกู้คืนเอกสาร</span>
+                                <i class="far fa-clone"></i>
+                                <span>ยืนยันโคลนเอกสาร</span>
                             </button>
                         </div>
                     </div>
@@ -1085,21 +1144,22 @@
 
     /*
     |--------------------------------------------------------------------------
-    | บล็อก: ยืนยันการกู้คืนเนื้อหาจากเวอร์ชันที่เลือกกลับมายังเอกสารหลัก
+    | บล็อก: ยืนยันการโคลนเอกสารมาทับฉบับที่กำลังแก้ไขอยู่
     |--------------------------------------------------------------------------
-    | • ทำงานก่อน: นักศึกษากดปุ่ม "กู้คืนเอกสารนี้" บนการ์ดเวอร์ชันหรือใน Modal รายละเอียด
-    | • การทำงาน: เปิด Modal ยืนยันการกู้คืนเนื้อหา
-    | • ทำงานต่อ: รอนักศึกษากดยืนยันเพื่อส่งคำขอไปยังเซิร์ฟเวอร์
+    | • ก่อนหน้า: นักศึกษากดปุ่ม "โคลนเอกสาร" บนการ์ดประวัติการส่งตรวจหรือใน Modal รายละเอียด
+    | • การทำงาน: เปิด Modal ยืนยัน #modalCreateFromVersion พร้อมระบุครั้งที่ส่งตรวจและคำเตือนเขียนทับ
+    | • ทำงานต่อ: รอนักศึกษากดปุ่ม "ยืนยันโคลนเอกสาร" เพื่อส่งคำขอไปยังเซิร์ฟเวอร์
     */
-    function confirmRestoreToMain(version) {
+    function confirmRestoreToMain(version, targetLabel = '') {
         pendingBaseVersion = version;
         const titleEl = document.getElementById('createVersionModalTitle');
         const descEl = document.getElementById('createVersionModalDesc');
+        const labelSuffix = targetLabel ? ` (${targetLabel})` : '';
         if (titleEl) {
-            titleEl.textContent = `กู้คืนเนื้อหาจากเวอร์ชัน ${version}`;
+            titleEl.textContent = 'ต้องการที่จะโคลนเอกสารฉบับนี้จริงใช่ไหม?';
         }
         if (descEl) {
-            descEl.innerHTML = `ระบบจะคัดลอกเนื้อหาจาก <strong>เวอร์ชัน ${version}</strong> กลับมาใส่ใน <strong>เอกสารหลัก</strong> เพื่อให้คุณเปิดแก้ไขต่อได้ทันที (ประวัติเวอร์ชันเดิมจะไม่สูญหาย)`;
+            descEl.innerHTML = `หากกดโคลน <strong>ส่งตรวจเอกสาร ครั้งที่ ${version}${labelSuffix}</strong> เนื้อหาในเอกสารฉบับที่กำลังแก้ไขอยู่จะถูกทับด้วยเนื้อหาของเอกสารที่ต้องการจะโคลน`;
         }
         
         // ปิด modal รายละเอียดเดิมถ้าเปิดอยู่
@@ -1135,7 +1195,7 @@
         const btn = document.getElementById('btnConfirmDoCreate');
         if (btn) {
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังกู้คืนเนื้อหาเอกสาร...';
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังโคลนเอกสาร...';
         }
 
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
@@ -1153,64 +1213,40 @@
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert(data.message || 'กู้คืนเอกสารสำเร็จ!');
-                if (data.redirect_url) {
-                    window.location.href = data.redirect_url;
-                } else {
-                    window.location.reload();
+                // ก่อนหน้า: ได้รับผลลัพธ์โคลนเอกสารสำเร็จจากเซิร์ฟเวอร์
+                // ทำงาน: ปิด Modal ยืนยันและแสดงแจ้งเตือน iziToast กลางของระบบแทน alert() ของเบราว์เซอร์
+                // ถัดไป: หน่วงเวลาสั้นๆ ให้ผู้ใช้เห็นการแจ้งเตือนแล้วจึงพาไปหน้าแก้ไขเอกสารหรือรีเฟรชหน้า
+                const createModalEl = document.getElementById('modalCreateFromVersion');
+                const createModalInst = createModalEl ? bootstrap.Modal.getInstance(createModalEl) : null;
+                if (createModalInst) createModalInst.hide();
+
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('true', data.message || 'โคลนเอกสารสำเร็จ!');
                 }
+                setTimeout(() => {
+                    if (data.redirect_url) {
+                        window.location.href = data.redirect_url;
+                    } else {
+                        window.location.reload();
+                    }
+                }, 900);
             } else {
-                alert(data.message || 'เกิดข้อผิดพลาดในการกู้คืนเอกสาร');
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('false', data.message || 'เกิดข้อผิดพลาดในการโคลนเอกสาร');
+                }
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-undo-alt"></i> ยืนยันกู้คืนเอกสาร';
+                    btn.innerHTML = '<i class="far fa-clone"></i> ยืนยันโคลนเอกสาร';
                 }
             }
         })
         .catch(err => {
-            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+            if (typeof window.showNotify === 'function') {
+                window.showNotify('false', 'เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
+            }
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-undo-alt"></i> ยืนยันกู้คืนเอกสาร';
-            }
-        });
-    }
-
-        const note = document.getElementById('inputVersionNote')?.value || '';
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') 
-            || '{{ csrf_token() }}';
-
-        fetch(`{{ url('/collabora/create-from-version') }}/${pendingBaseVersion}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json',
-            },
-            body: JSON.stringify({ note: note })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                alert(data.message || 'สร้างเวอร์ชันใหม่สำเร็จ!');
-                if (data.redirect_url) {
-                    window.location.href = data.redirect_url;
-                } else {
-                    window.location.reload();
-                }
-            } else {
-                alert(data.message || 'เกิดข้อผิดพลาดในการสร้างเวอร์ชันใหม่');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-plus-circle"></i> ยืนยันสร้างเวอร์ชันใหม่';
-                }
-            }
-        })
-        .catch(err => {
-            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-plus-circle"></i> ยืนยันสร้างเวอร์ชันใหม่';
+                btn.innerHTML = '<i class="far fa-clone"></i> ยืนยันโคลนเอกสาร';
             }
         });
     }
@@ -1234,11 +1270,18 @@
             msg += '“อยู่ระหว่างส่งให้อาจารย์ตรวจประเมิน”';
         } else if (status === 'forwarded_to_officer') {
             msg += '“ส่งต่อให้เจ้าหน้าที่ตรวจสอบ”';
+        } else if (status === 'waiting_exam') {
+            msg += '“เอกสารผ่านแล้ว — อยู่ระหว่างรอสอบ”';
         } else {
             msg += '“' + status + '”';
         }
         msg += '\n\nระบบล็อกการเปลี่ยนเวอร์ชันไว้ เพื่อป้องกันไม่ให้กระทบกับการตรวจของอาจารย์และผลการประเมิน\n\n(ระบบจะอนุญาตให้เปลี่ยนเวอร์ชันได้เมื่อเอกสารอยู่ในสถานะ “กำลังยกร่าง (Draft)” หรือ “อาจารย์ส่งกลับมาแก้ไข” เท่านั้น)';
-        alert(msg);
+        // ก่อนหน้า: ผู้ใช้กดปุ่มล็อกบนการ์ดเวอร์ชัน
+        // ทำงาน: แสดงแจ้งเตือน iziToast กลางของระบบแทน alert() ของเบราว์เซอร์
+        // ถัดไป: ผู้ใช้รับทราบเหตุผลที่ยังไม่สามารถโคลนเอกสารได้
+        if (typeof window.showNotify === 'function') {
+            window.showNotify('warning', msg, 'เอกสารถูกล็อก');
+        }
     }
 
     // [บล็อกเลื่อนประวัติเวอร์ชันแนวนอน]:
@@ -1280,4 +1323,166 @@
             .catch(() => {});
     });
     @endif
+
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: นำเข้าไฟล์ .odt จากหน้า Dashboard (สำรองไฟล์เดิมเป็น "เวอร์ชันก่อนนำไฟล์เข้า")
+    |--------------------------------------------------------------------------
+    | • ก่อนหน้า: นักศึกษากดปุ่ม "นำเข้า .odt" ข้างปุ่มดาวน์โหลดและเลือกไฟล์จากเครื่อง
+    | • ทำงาน: ตรวจนามสกุล .odt -> ยืนยันผ่าน window.showConfirmActionModal() -> POST ไป collabora.import.odt
+    | • ถัดไป: แสดงผลผ่าน window.showNotify() และรีโหลดหน้าเพื่อเห็นเวอร์ชันสำรองและเอกสารหลักใหม่
+    */
+    (function () {
+        const importInput = document.getElementById('inputDashImportOdt');
+        if (!importInput) return;
+
+        importInput.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.odt')) {
+                this.value = '';
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('warning', 'กรุณาเลือกไฟล์นามสกุล .odt เท่านั้น', 'ไฟล์ไม่ถูกต้อง');
+                }
+                return;
+            }
+
+            const doUpload = () => {
+                const btn = document.getElementById('btnDashImportOdt');
+                const origHtml = btn ? btn.innerHTML : '';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>กำลังนำเข้า...</span>';
+                }
+
+                const formData = new FormData();
+                formData.append('odt_file', file);
+
+                fetch('{{ route("collabora.import.odt") }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                })
+                .then(res => res.json().then(data => ({ ok: res.ok, data })))
+                .then(({ ok, data }) => {
+                    if (ok && data.success) {
+                        if (typeof window.showNotify === 'function') {
+                            window.showNotify('success', data.message || 'นำเข้าไฟล์ .odt สำเร็จแล้ว', 'นำเข้าสำเร็จ');
+                        }
+                        setTimeout(() => window.location.reload(), 900);
+                    } else {
+                        if (typeof window.showNotify === 'function') {
+                            window.showNotify('error', data.message || 'ไม่สามารถนำเข้าไฟล์ .odt ได้', 'นำเข้าไม่สำเร็จ');
+                        }
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.innerHTML = origHtml;
+                        }
+                    }
+                })
+                .catch(() => {
+                    if (typeof window.showNotify === 'function') {
+                        window.showNotify('error', 'เกิดข้อผิดพลาดในการอัปโหลดไฟล์', 'เชื่อมต่อไม่สำเร็จ');
+                    }
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                })
+                .finally(() => {
+                    importInput.value = '';
+                });
+            };
+
+            if (typeof window.showConfirmActionModal === 'function') {
+                window.showConfirmActionModal({
+                    title: 'ยืนยันการนำเข้าไฟล์ .odt',
+                    message: `ต้องการนำไฟล์ "${file.name}" มาใช้เป็นเอกสารหลักแทนไฟล์ปัจจุบันใช่หรือไม่? (ระบบจะสำรองไฟล์เดิมเก็บไว้เป็น "เวอร์ชันก่อนนำไฟล์เข้า" ให้อัตโนมัติ)`,
+                    btnText: '<i class="fas fa-file-import me-1"></i> ยืนยันนำเข้าไฟล์',
+                    btnClass: 'btn-primary',
+                    iconClass: 'fas fa-file-import',
+                    iconBoxClass: 'bg-primary-subtle text-primary',
+                    onConfirm: doUpload
+                });
+                $('#modalConfirmAction').one('hidden.bs.modal', function () {
+                    importInput.value = '';
+                });
+            } else {
+                doUpload();
+            }
+        });
+    })();
+
+    /*
+    |--------------------------------------------------------------------------
+    | บล็อก: รีเซ็ตเอกสารหลักกลับเป็นแม่แบบเริ่มต้น (สำรองไฟล์เดิมเป็น "เวอร์ชันก่อนรีเซ็ตแม่แบบ")
+    |--------------------------------------------------------------------------
+    | • ก่อนหน้า: นักศึกษากดปุ่ม "รีเซ็ตแม่แบบ" บนหน้า Dashboard
+    | • ทำงาน: เปิด window.showConfirmActionModal() เตือนยืนยัน -> POST ไป collabora.reset.template
+    | • ถัดไป: แสดงผลผ่าน window.showNotify() และรีโหลดหน้าเพื่อใช้งานเอกสารแม่แบบใหม่
+    */
+    function resetDocumentToTemplate() {
+        const executeReset = () => {
+            const btn = document.getElementById('btnDashResetTemplate');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>กำลังรีเซ็ต...</span>';
+            }
+
+            fetch('{{ route("collabora.reset.template") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({})
+            })
+            .then(res => res.json().then(data => ({ ok: res.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok && data.success) {
+                    if (typeof window.showNotify === 'function') {
+                        window.showNotify('success', data.message || 'รีเซ็ตเอกสารเรียบร้อยแล้ว', 'รีเซ็ตสำเร็จ');
+                    }
+                    setTimeout(() => window.location.reload(), 900);
+                } else {
+                    if (typeof window.showNotify === 'function') {
+                        window.showNotify('error', data.message || 'ไม่สามารถรีเซ็ตเอกสารได้', 'รีเซ็ตไม่สำเร็จ');
+                    }
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                }
+            })
+            .catch(() => {
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('error', 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'เชื่อมต่อไม่สำเร็จ');
+                }
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            });
+        };
+
+        if (typeof window.showConfirmActionModal === 'function') {
+            window.showConfirmActionModal({
+                title: 'ยืนยันรีเซ็ตเอกสารกลับเป็นแม่แบบเริ่มต้น?',
+                message: 'เนื้อหาเอกสารหลักปัจจุบันจะถูกแทนที่ด้วยแม่แบบตั้งต้นของสาขา (ระบบจะสำรองไฟล์เดิมเก็บไว้เป็น <b>"เวอร์ชันก่อนรีเซ็ตแม่แบบ"</b> ให้อัตโนมัติ)',
+                btnText: '<i class="fas fa-undo-alt me-1"></i> ยืนยันรีเซ็ตเอกสาร',
+                btnClass: 'btn-danger',
+                iconClass: 'fas fa-undo-alt',
+                iconBoxClass: 'bg-danger-subtle text-danger',
+                onConfirm: executeReset
+            });
+        } else {
+            executeReset();
+        }
+    }
 </script>

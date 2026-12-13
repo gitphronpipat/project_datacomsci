@@ -4,7 +4,7 @@
         <div class="page-heading mb-3 py-2">
             <div class="row align-items-center gy-2">
                 <div class="col-12 col-sm-6">
-                    <h3 class="m-0 fs-4">
+                    <h3 class="m-0">
                         <i class="fas fa-user-plus me-2"></i>เพิ่มข้อมูลอาจารย์และผู้ดูแล
                     </h3>
                     <p class="text-muted small m-0 mt-1">กรอกข้อมูลเพื่อสร้างบัญชีผู้ใช้งานใหม่ในระบบ</p>
@@ -85,12 +85,14 @@
                                         </div>
 
                                         <div class="col-12 col-md-6">
-                                            <label for="phone" class="form-label fw-medium">เบอร์โทรศัพท์</label>
+                                            <label for="phone" class="form-label fw-medium">เบอร์โทรศัพท์ (10 หลัก)</label>
                                             <input type="tel" id="phone" name="phone" class="form-control"
-                                                maxlength="20" value="{{ old('phone') }}">
+                                                maxlength="10" inputmode="numeric" placeholder="เช่น 0812345678"
+                                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
+                                                value="{{ old('phone') }}">
                                             <div class="d-flex justify-content-between align-items-center mt-1">
                                                 <div class="form-text small text-muted"></div>
-                                                <div class="form-text small text-muted ms-auto text-end" id="counter_phone">20/20</div>
+                                                <div class="form-text small text-muted ms-auto text-end" id="counter_phone">10/10</div>
                                             </div>
                                         </div>
 
@@ -100,7 +102,9 @@
                                                 <option value="" disabled {{ old('role') ? '' : 'selected' }}>-- เลือกสิทธิ์การใช้งาน --</option>
                                                 <option value="officer" {{ old('role') === 'officer' ? 'selected' : '' }}>เจ้าหน้าที่</option>
                                                 <option value="teacher" {{ old('role') === 'teacher' ? 'selected' : '' }}>อาจารย์</option>
-                                                <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>ผู้ดูแลระบบ</option>
+                                                @if (session('base_role', 'admin') === 'admin')
+                                                    <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>ผู้ดูแลระบบ</option>
+                                                @endif
                                             </select>
                                         </div>
 
@@ -114,7 +118,17 @@
                                                 <option value="coop" {{ old('officer_duty') === 'coop' ? 'selected' : '' }}>สหกิจศึกษา (ดูแลสหกิจศึกษา)</option>
                                                 <option value="none" {{ old('officer_duty') === 'none' ? 'selected' : '' }}>ไม่มีสิทธิ์ (เจ้าหน้าที่ทั่วไป ไม่มีสิทธิ์จัดการเอกสาร)</option>
                                             </select>
+                                        </div>
 
+                                        {{-- ช่องกำหนดสิทธิ์ผู้ดูแลระบบเพิ่มเติมสำหรับอาจารย์ (แสดงเฉพาะเมื่อเลือก role = teacher) --}}
+                                        <div class="col-12 col-md-6" id="teacherAdminContainer" style="{{ old('role') === 'teacher' ? '' : 'display: none;' }}">
+                                            <label class="form-label fw-medium d-block">สิทธิ์เพิ่มเติม (สำหรับอาจารย์)</label>
+                                            <div class="form-check form-switch mt-1 p-2 px-3 rounded-3 border bg-light d-flex align-items-center gap-2">
+                                                <input class="form-check-input ms-0" type="checkbox" role="switch" id="isAdminSwitch" name="is_admin" value="1" {{ old('is_admin') ? 'checked' : '' }} style="cursor: pointer;">
+                                                <label class="form-check-label small fw-medium text-dark mb-0" for="isAdminSwitch" style="cursor: pointer;">
+                                                    ให้สิทธิ์ผู้ดูแลระบบ (Admin) ด้วย (สลับไปหน้าแอดมินได้)
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -188,11 +202,13 @@
 function toggleOfficerDuty() {
     const roleSelect = document.getElementById('roleSelect');
     const officerDutyContainer = document.getElementById('officerDutyContainer');
-    if (!roleSelect || !officerDutyContainer) return;
-    if (roleSelect.value === 'officer') {
-        officerDutyContainer.style.display = '';
-    } else {
-        officerDutyContainer.style.display = 'none';
+    const teacherAdminContainer = document.getElementById('teacherAdminContainer');
+    if (!roleSelect) return;
+    if (officerDutyContainer) {
+        officerDutyContainer.style.display = (roleSelect.value === 'officer') ? '' : 'none';
+    }
+    if (teacherAdminContainer) {
+        teacherAdminContainer.style.display = (roleSelect.value === 'teacher') ? '' : 'none';
     }
 }
 

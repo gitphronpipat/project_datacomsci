@@ -488,6 +488,13 @@
 
     $menus = [
         [
+            'label' => 'หน้าหลัก',
+            'icon' => '<i class="fas fa-chart-pie"></i>',
+            'url' => url('/pc-csmju/admin/dashboard'),
+            'key' => 'page_admin_dashboard',
+            'children' => [],
+        ],
+        [
             'label' => 'จัดการข้อมูล',
             'icon' => '<i class="fas fa-user-plus"></i>',
             'url' => '',
@@ -554,6 +561,13 @@
             'icon' => '<i class="fas fa-history"></i>',
             'url' => url('/pc-csmju/admin/logs'),
             'key' => 'page_log_info',
+            'children' => [],
+        ],
+        [
+            'label' => 'จัดการพื้นที่และล้างแคช',
+            'icon' => '<i class="fas fa-broom"></i>',
+            'url' => url('/pc-csmju/admin/storage'),
+            'key' => 'page_storage_cleanup',
             'children' => [],
         ],
         

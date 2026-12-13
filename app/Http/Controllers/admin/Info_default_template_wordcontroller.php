@@ -19,7 +19,10 @@ class Info_default_template_wordcontroller extends Controller
 
     public function __construct()
     {
-        $this->masterTemplatePath = public_path('document/template/testtemplate.docx');
+        $odtPath = public_path('document/template/testtemplate.odt');
+        $docxPath = public_path('document/template/testtemplate.docx');
+        // ให้ความสำคัญกับไฟล์ .odt ก่อน (Native Collabora) และรองรับ .docx เดิมเป็น fallback
+        $this->masterTemplatePath = file_exists($odtPath) ? $odtPath : $docxPath;
         $this->versionsDir        = public_path('document/template/versions');
     }
 
@@ -62,13 +65,19 @@ class Info_default_template_wordcontroller extends Controller
         // หาเวอร์ชันที่กำลังเปิดใช้งานอยู่ (Active Version)
         $activeItem = collect($versionHistory)->firstWhere('is_active', true) ?? ($versionHistory[0] ?? null);
         $activeVersion = $activeItem ? (string)$activeItem['version'] : '1';
+        $activeDocTitle = ($activeItem && !empty($activeItem['file_name']))
+            ? pathinfo($activeItem['file_name'], PATHINFO_FILENAME)
+            : 'testtemplate';
+
+        $masterFileName = basename($this->masterTemplatePath);
 
         $data = [
-            'title'             => 'รายละเอียดแม่แบบเอกสาร Word (Master Template)',
+            'title'             => 'รายละเอียดแม่แบบเอกสาร (Master Template)',
             'content'           => 'admin/page_info_default_template',
             'active_menu'       => 'page_template_info',
             'hasMaster'         => $hasMaster,
-            'fileName'          => 'testtemplate.docx',
+            'fileName'          => $masterFileName,
+            'activeDocTitle'    => $activeDocTitle,
             'fileSizeFormatted' => $fileSizeFormatted,
             'lastModifiedText'  => $lastModifiedText,
             'activeVersion'     => $activeVersion,
@@ -97,11 +106,12 @@ class Info_default_template_wordcontroller extends Controller
         }
 
         $collaboraInternalUrl = env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980');
+        $masterName = basename($this->masterTemplatePath);
 
         try {
             $response = Http::withoutVerifying()
                 ->timeout(25)
-                ->attach('data', file_get_contents($this->masterTemplatePath), 'testtemplate.docx')
+                ->attach('data', file_get_contents($this->masterTemplatePath), $masterName)
                 ->post("{$collaboraInternalUrl}/cool/convert-to/pdf");
 
             if ($response->successful()) {
@@ -135,7 +145,7 @@ class Info_default_template_wordcontroller extends Controller
             return redirect()->back()->with('result', 'false')->with('message', 'ไม่พบไฟล์แม่แบบในระบบ');
         }
 
-        return response()->download($this->masterTemplatePath, 'testtemplate.docx');
+        return response()->download($this->masterTemplatePath, basename($this->masterTemplatePath));
     }
 
     /**
@@ -163,7 +173,8 @@ class Info_default_template_wordcontroller extends Controller
             return redirect()->back()->with('result', 'false')->with('message', 'ไม่พบไฟล์สำรองของเวอร์ชันนี้ในระบบ');
         }
 
-        return response()->download($filePath, "template_v{$cleanV}.docx");
+        $ext = pathinfo($target->file_name, PATHINFO_EXTENSION) ?: 'odt';
+        return response()->download($filePath, "template_v{$cleanV}.{$ext}");
     }
 
     /**
@@ -196,8 +207,11 @@ class Info_default_template_wordcontroller extends Controller
                 ->with('message', "ไม่พบไฟล์เอกสารของเวอร์ชัน v{$cleanV} ในระบบ");
         }
 
-        // คัดลอกไฟล์เวอร์ชันที่เลือกลงทับแม่แบบหลัก
-        copy($sourceFile, $this->masterTemplatePath);
+        // คัดลอกไฟล์เวอร์ชันที่เลือกลงทับแม่แบบหลักตามนามสกุลจริง (.odt หรือ .docx)
+        $srcExt = strtolower(pathinfo($target->file_name, PATHINFO_EXTENSION) ?: 'docx');
+        $targetMasterPath = public_path("document/template/testtemplate.{$srcExt}");
+        copy($sourceFile, $targetMasterPath);
+        $this->masterTemplatePath = $targetMasterPath;
 
         // อัปเดตสถานะ is_active ในฐานข้อมูล
         TemplateVersionModel::query()->update(['is_active' => false]);
@@ -211,6 +225,138 @@ class Info_default_template_wordcontroller extends Controller
     }
 
     /**
+     * ลบแม่แบบเอกสารเวอร์ชันที่ไม่ได้ใช้งานอยู่ (ลบทั้งไฟล์ใน versions/ และข้อมูลใน DB)
+     */
+    public function deleteVersion($version)
+    {
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: ลบเวอร์ชันแม่แบบเอกสาร (Delete Version)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: แอดมินกดปุ่มถังขยะบนการ์ดเวอร์ชัน และยืนยันใน Modal
+        | • การทำงาน: ตรวจสอบว่าไม่ใช่เวอร์ชันที่กำลังใช้งานอยู่ จากนั้นลบไฟล์สำรองใน versions/
+        |             และลบแถวข้อมูลออกจากตาราง template_versions
+        | • ทำงานต่อ: redirect กลับหน้ารายละเอียดพร้อมข้อความแจ้งผล
+        */
+        $cleanV = ltrim($version, 'vV');
+        $target = TemplateVersionModel::where('version', $cleanV)->first();
+
+        if (!$target) {
+            return redirect('/pc-csmju/admin/infoword')
+                ->with('result', 'false')
+                ->with('message', "ไม่พบข้อมูลเวอร์ชัน v{$cleanV}");
+        }
+
+        if ($target->is_active) {
+            return redirect('/pc-csmju/admin/infoword')
+                ->with('result', 'false')
+                ->with('message', "ไม่สามารถลบเวอร์ชัน v{$cleanV} ที่กำลังใช้งานอยู่ได้");
+        }
+
+        if ((string)$target->version === '1' || in_array($target->file_name, ['template_v1_initial.docx', 'template_v1_initial.odt'], true) || $target->note === 'แม่แบบเอกสารโครงงานตั้งต้นของระบบ') {
+            return redirect('/pc-csmju/admin/infoword')
+                ->with('result', 'false')
+                ->with('message', "ไม่สามารถลบแม่แบบเอกสารโครงงานตั้งต้นของระบบ (v{$cleanV}) ได้");
+        }
+
+        if (!empty($target->file_name)) {
+            $sharedByOther = TemplateVersionModel::where('file_name', $target->file_name)
+                ->where('id', '!=', $target->id)
+                ->exists();
+            $filePath = $this->versionsDir . DIRECTORY_SEPARATOR . $target->file_name;
+            if (!$sharedByOther && file_exists($filePath)) {
+                @unlink($filePath);
+            }
+        }
+
+        $target->delete();
+
+        Log::info("Admin deleted template version v{$cleanV} by " . (session('name') ?? 'Admin'));
+
+        return redirect('/pc-csmju/admin/infoword')
+            ->with('result', 'true')
+            ->with('message', "ลบแม่แบบเอกสาร เวอร์ชัน v{$cleanV} เรียบร้อยแล้ว");
+    }
+
+    /**
+     * แก้ไขชื่อไฟล์เอกสารและบันทึกช่วยจำของเวอร์ชัน (แก้ไขได้ทุกเวอร์ชันรวมถึง v1)
+     */
+    public function renameVersion(Request $request, $version)
+    {
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: แก้ไขชื่อไฟล์และบันทึกช่วยจำของเวอร์ชัน (Rename Version)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: แอดมินกดปุ่มดินสอ (แก้ไข) บนการ์ดเวอร์ชันและกดบันทึกใน Modal
+        | • การทำงาน: กรองอักขระต้องห้าม เช็กชื่อซ้ำ จากนั้นเปลี่ยนชื่อไฟล์จริงใน versions/
+        |             และอัปเดต file_name / note ใน DB (ไม่กระทบ testtemplate.docx)
+        | • ทำงานต่อ: redirect กลับหน้ารายละเอียดพร้อมข้อความแจ้งผล
+        */
+        $cleanV = ltrim($version, 'vV');
+        $target = TemplateVersionModel::where('version', $cleanV)->first();
+
+        if (!$target) {
+            return redirect('/pc-csmju/admin/infoword')
+                ->with('result', 'false')
+                ->with('message', "ไม่พบข้อมูลเวอร์ชัน v{$cleanV}");
+        }
+
+        $rawDocName = trim($request->input('doc_name', ''));
+        $rawDocName = preg_replace('/\.(odt|docx)$/i', '', $rawDocName);
+        $cleanDocName = trim(preg_replace('/[\\\\\/:*?"<>|]+/u', '', $rawDocName));
+
+        if ($cleanDocName === '') {
+            return redirect('/pc-csmju/admin/infoword')
+                ->with('result', 'false')
+                ->with('message', 'กรุณาระบุชื่อไฟล์เอกสารที่ถูกต้อง');
+        }
+
+        $curExt = pathinfo((string)$target->file_name, PATHINFO_EXTENSION) ?: 'docx';
+        $newFileName = "{$cleanDocName}.{$curExt}";
+        $newNote = trim($request->input('note', '')) ?: $target->note;
+
+        if ($newFileName !== $target->file_name) {
+            $oldPath = $this->versionsDir . DIRECTORY_SEPARATOR . $target->file_name;
+            $newPath = $this->versionsDir . DIRECTORY_SEPARATOR . $newFileName;
+
+            $dupInDb = TemplateVersionModel::where('file_name', $newFileName)
+                ->where('id', '!=', $target->id)
+                ->exists();
+
+            if ($dupInDb || file_exists($newPath)) {
+                return redirect('/pc-csmju/admin/infoword')
+                    ->with('result', 'false')
+                    ->with('message', "มีชื่อไฟล์ \"{$newFileName}\" อยู่ในระบบแล้ว กรุณาใช้ชื่ออื่น");
+            }
+
+            if (!empty($target->file_name) && file_exists($oldPath)) {
+                // หากมีเวอร์ชันอื่นใช้ไฟล์ชื่อเดียวกันอยู่ ให้คัดลอกแทนการย้ายไฟล์ เพื่อไม่ให้ไฟล์ของเวอร์ชันอื่นหาย
+                $sharedByOther = TemplateVersionModel::where('file_name', $target->file_name)
+                    ->where('id', '!=', $target->id)
+                    ->exists();
+                $fileMoved = $sharedByOther ? @copy($oldPath, $newPath) : @rename($oldPath, $newPath);
+
+                if (!$fileMoved) {
+                    return redirect('/pc-csmju/admin/infoword')
+                        ->with('result', 'false')
+                        ->with('message', 'ไม่สามารถเปลี่ยนชื่อไฟล์บนเซิร์ฟเวอร์ได้');
+                }
+            }
+        }
+
+        $target->update([
+            'file_name' => $newFileName,
+            'note'      => $newNote,
+        ]);
+
+        Log::info("Admin renamed template version v{$cleanV} to {$newFileName} by " . (session('name') ?? 'Admin'));
+
+        return redirect('/pc-csmju/admin/infoword')
+            ->with('result', 'true')
+            ->with('message', "อัปเดตข้อมูลเวอร์ชัน v{$cleanV} ({$newFileName}) เรียบร้อยแล้ว");
+    }
+
+    /**
      * เมธอดเสริม: โหลดข้อมูลประวัติเวอร์ชันจากฐานข้อมูล PostgreSQL (ตาราง template_versions)
      */
     protected function loadVersionHistory()
@@ -219,16 +365,57 @@ class Info_default_template_wordcontroller extends Controller
             mkdir($this->versionsDir, 0755, true);
         }
 
-        // ดึงจากตาราง template_versions เรียงจากเวอร์ชันล่าสุดลงไป
+        /*
+        |--------------------------------------------------------------------------
+        | บล็อก: ซิงค์และตรวจสอบไฟล์เวอร์ชัน (Sync Missing Version Files)
+        |--------------------------------------------------------------------------
+        | • ทำงานก่อน: ดึงรายการประวัติเวอร์ชันทั้งหมดจากตาราง template_versions
+        | • การทำงาน: ตรวจสอบไฟล์ .docx ในโฟลเดอร์ versions/ หากไม่พบไฟล์ของเวอร์ชันที่ไม่ได้ใช้งาน
+        |             ให้ลบข้อมูลค้างใน DB ออก (ส่วนเวอร์ชันที่ใช้งานอยู่ให้กู้คืนไฟล์สำรองจากแม่แบบหลัก)
+        | • ทำงานต่อ: ส่งรายการเวอร์ชันที่มีไฟล์จริงกลับไปแสดงเป็นการ์ดในหน้า View
+        */
         $records = TemplateVersionModel::orderByRaw('CAST(version AS INTEGER) DESC')->get();
 
-        // หากยังไม่มีประวัติใน DB ให้สร้างเวอร์ชันเริ่มต้น v1 จากไฟล์หลัก
-        if ($records->count() === 0 && file_exists($this->masterTemplatePath)) {
+        $records = $records->filter(function ($item) {
+            $hasFile = !empty($item->file_name) && file_exists($this->versionsDir . DIRECTORY_SEPARATOR . $item->file_name);
+
+            if ($hasFile) {
+                return true;
+            }
+
+            $isInitial = ((string)$item->version === '1')
+                || ($item->file_name === 'template_v1_initial.docx')
+                || ($item->note === 'แม่แบบเอกสารโครงงานตั้งต้นของระบบ');
+
+            if (($item->is_active || $isInitial) && file_exists($this->masterTemplatePath)) {
+                $backupName = !empty($item->file_name) ? $item->file_name : ('template_v' . $item->version . '.docx');
+                $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupName;
+                if (copy($this->masterTemplatePath, $backupPath)) {
+                    $item->update([
+                        'file_name' => $backupName,
+                        'file_size' => filesize($backupPath),
+                    ]);
+                    return true;
+                }
+            }
+
+            if ($isInitial) {
+                return true;
+            }
+
+            $item->delete();
+            return false;
+        })->values();
+
+        // หากเวอร์ชันตั้งต้น v1 หายไปจาก DB ให้สร้างกลับคืนจากไฟล์หลัก (ป้องกัน v1 สูญหาย)
+        if (!TemplateVersionModel::where('version', '1')->exists() && file_exists($this->masterTemplatePath)) {
             $backupName = 'template_v1_initial.docx';
             $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupName;
             if (!file_exists($backupPath)) {
                 copy($this->masterTemplatePath, $backupPath);
             }
+
+            $hasAnyActive = $records->contains('is_active', true);
 
             TemplateVersionModel::create([
                 'version'    => '1',
@@ -237,7 +424,7 @@ class Info_default_template_wordcontroller extends Controller
                 'note'       => 'แม่แบบเอกสารโครงงานตั้งต้นของระบบ',
                 'created_at' => date('Y-m-d H:i:s', filemtime($this->masterTemplatePath)),
                 'file_size'  => filesize($this->masterTemplatePath),
-                'is_active'  => true,
+                'is_active'  => !$hasAnyActive,
             ]);
 
             $records = TemplateVersionModel::orderByRaw('CAST(version AS INTEGER) DESC')->get();

@@ -30,15 +30,25 @@ $(document).ready(function () {
         $('#badgeProjCourse').html('<i class="fas fa-project-diagram me-1"></i>โครงงาน 498: ' + (stat.project_course || 0));
         $('#badgeCoopCourse').html('<i class="fas fa-building me-1"></i>สหกิจ 497: ' + (stat.coop_course || 0));
 
-        // 3. การ์ดสถานะโครงงาน
+        // 3. การ์ดสถานะนักศึกษา (ครบ 5 สถานะ: doing, passed, missing, cancelled, no_project)
+        $('#cardStudentDoingCount').text((stat.student_doing || 0) + ' คนกำลังทำ');
+        $('#cardStudentStatusSubtext').text('ผ่านแล้ว ' + (stat.student_passed || 0) + ' / ขาดติดต่อ ' + (stat.student_missing || 0) + ' / ยกเลิก ' + (stat.student_cancelled || 0) + ' / รอจัดกลุ่ม ' + (stat.student_no_project || 0));
+        $('#badgeStudentDoingStatus').html('<i class="fas fa-clock me-1"></i>กำลังทำ: ' + (stat.student_doing || 0));
+        $('#badgeStudentPassedStatus').html('<i class="fas fa-check-circle me-1"></i>ผ่านแล้ว: ' + (stat.student_passed || 0));
+        $('#badgeStudentMissingStatus').html('<i class="fas fa-times-circle me-1"></i>ขาดการติดต่อ: ' + (stat.student_missing || 0));
+        $('#badgeStudentCancelledStatus').html('<i class="fas fa-ban me-1"></i>ยกเลิกโครงงาน: ' + (stat.student_cancelled || 0));
+        $('#badgeStudentNoProjectStatus').html('<i class="fas fa-user-clock me-1"></i>ยังไม่มีโครงงาน: ' + (stat.student_no_project || 0));
+
+        // 4. การ์ดสถานะโครงงาน (ครบ 5 สถานะ: wait, passed_50, success, publish, cancel)
         $('#cardWaitProjects').text((stat.status_wait || 0) + ' กลุ่มดำเนินการ');
-        $('#cardStatusSubtext').text('ผ่าน 50%: ' + (stat.status_passed_50 || 0) + ' / สำเร็จ ' + (stat.status_success || 0) + ' / ยกเลิก ' + (stat.status_cancel || 0));
+        $('#cardStatusSubtext').text('ผ่าน 50%: ' + (stat.status_passed_50 || 0) + ' / สำเร็จ ' + (stat.status_success || 0) + ' / เผยแพร่ ' + (stat.status_publish || 0) + ' / ยกเลิก ' + (stat.status_cancel || 0));
         $('#badgeWaitStatus').html('<i class="fas fa-clock me-1"></i>ดำเนินการ: ' + (stat.status_wait || 0));
         $('#badgePassed50Status').html('<i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%: ' + (stat.status_passed_50 || 0));
         $('#badgeSuccessStatus').html('<i class="fas fa-check-circle me-1"></i>สำเร็จ: ' + (stat.status_success || 0));
+        $('#badgePublishStatus').html('<i class="fas fa-globe me-1"></i>เผยแพร่: ' + (stat.status_publish || 0));
         $('#badgeCancelStatus').html('<i class="fas fa-times-circle me-1"></i>ยกเลิก: ' + (stat.status_cancel || 0));
 
-        // 4. การ์ดปีที่ทำโครงงาน
+        // 5. การ์ดปีที่ทำโครงงาน
         $('#cardCurrentYearDisplay').text('ปี พ.ศ. ' + year);
         $('#cardYearSubtext').text(year === window.LATEST_YEAR ? 'ปีล่าสุดที่มีข้อมูลในระบบ' : 'ข้อมูลย้อนหลังปีการศึกษา ' + year);
         $('#cardYearBadge').html('<i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี ' + year + (year === window.LATEST_YEAR ? ' (ล่าสุด)' : ''));
@@ -100,9 +110,13 @@ $(document).ready(function () {
         if (settings.nTable.id === 'tableStudentAccounts') {
             const $row = $(settings.aoData[dataIndex].nTr);
             const rowYear = $row.attr('data-year') || '';
+            const rowStatus = $row.attr('data-status-student') || '';
+
             const filterYear = $('#selectFilterStudentYear').val();
+            const filterStatus = $('#selectFilterStudentStatus').val();
 
             if (filterYear && rowYear !== filterYear) return false;
+            if (filterStatus && rowStatus !== filterStatus) return false;
 
             return true;
         }
@@ -119,8 +133,52 @@ $(document).ready(function () {
         }
     });
 
+    // [บล็อก: ซ่อนตัวเลือก "ผ่านสอบ 50%" ในตัวกรองสถานะ เมื่อเลือกประเภทวิชาเป็น สหกิจศึกษา (coop)]
+    // • ก่อนหน้า: ผู้ใช้เลือกประเภทวิชา (#selectFilterProjectGroupType) ในแถบตัวกรองตารางกลุ่มโครงงาน
+    // • การทำงาน: หากเลือก coop ให้ซ่อน option[value="passed_50"] ทั้งใน select แท้และ Custom Select Wrapper และดีดค่ากลับเป็น "ทุกสถานะ" หากเลือก 50% ค้างไว้
+    // • ถัดไป: รอให้ DataTables วาดตารางใหม่ตามค่าที่กรองล่าสุด
+    function syncProjectFilterStatusOptions(typeVal) {
+        const isCoop = (typeVal === 'coop');
+        const $statusSelect = $('#selectFilterProjectGroupStatus');
+        if ($statusSelect.length === 0) return;
+
+        const $opt50 = $statusSelect.find('option[value="passed_50"]');
+        if (isCoop) {
+            // รีเซ็ตค่ากลับเป็นทุกสถานะก่อนสั่ง disabled
+            if ($statusSelect.val() === 'passed_50' || $opt50.is(':selected')) {
+                $statusSelect.val('');
+            }
+            $opt50.prop('disabled', true).hide();
+        } else {
+            $opt50.prop('disabled', false).show();
+        }
+
+        const $wrapper = $statusSelect.next('.custom-select-wrapper');
+        if ($wrapper.length > 0) {
+            const $customOpt50 = $wrapper.find('.custom-select-option[data-val="passed_50"]');
+            // ต้องสลับคลาส d-none/d-flex เพราะ d-flex ใช้ !important ทำให้ .hide() เดิมไม่ทำงาน
+            $customOpt50.toggleClass('d-none', isCoop).toggleClass('d-flex', !isCoop);
+        }
+
+        if (window.syncCustomSelect) {
+            window.syncCustomSelect($statusSelect);
+        }
+    }
+
+    // ซิงค์ตัวกรองสถานะทันทีเมื่อโหลดหน้า (รองรับกรณีเบราว์เซอร์จำค่า coop ค้างไว้)
+    if ($('#selectFilterProjectGroupType').length > 0) {
+        syncProjectFilterStatusOptions($('#selectFilterProjectGroupType').val());
+    }
+
     // 6. ดักฟังเมื่อเปลี่ยนประเภทวิชา หรือ สถานะโครงงาน (#selectFilterProjectGroupType, #selectFilterProjectGroupStatus)
-    $(document).on('change', '#selectFilterProjectGroupType, #selectFilterProjectGroupStatus', function () {
+    $(document).on('change', '#selectFilterProjectGroupType', function () {
+        syncProjectFilterStatusOptions($(this).val());
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tableProjectGroups')) {
+            $('#tableProjectGroups').DataTable().draw();
+        }
+    });
+
+    $(document).on('change', '#selectFilterProjectGroupStatus', function () {
         if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tableProjectGroups')) {
             $('#tableProjectGroups').DataTable().draw();
         }
@@ -131,6 +189,7 @@ $(document).ready(function () {
         $('#selectFilterProjectGroupYear').val(window.LATEST_YEAR);
         $('#selectFilterProjectGroupType').val('');
         $('#selectFilterProjectGroupStatus').val('');
+        syncProjectFilterStatusOptions('');
 
         if (window.syncCustomSelect) {
             window.syncCustomSelect('#selectFilterProjectGroupYear');
@@ -155,11 +214,20 @@ $(document).ready(function () {
         }
     });
 
-    // 9. ปุ่ม 'คืนค่ารายการ' ของตารางบัญชีนักศึกษา (#tableStudentAccounts_wrapper .btn-reset-filter)
+    // 9. ดักฟังเมื่อเปลี่ยนสถานะนักศึกษาในหัวตารางบัญชีนักศึกษา (#selectFilterStudentStatus)
+    $(document).on('change', '#selectFilterStudentStatus', function () {
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tableStudentAccounts')) {
+            $('#tableStudentAccounts').DataTable().draw();
+        }
+    });
+
+    // 10. ปุ่ม 'คืนค่ารายการ' ของตารางบัญชีนักศึกษา (#tableStudentAccounts_wrapper .btn-reset-filter)
     $(document).on('click', '#tableStudentAccounts_wrapper .btn-reset-filter', function () {
         $('#selectFilterStudentYear').val(window.LATEST_YEAR);
+        $('#selectFilterStudentStatus').val('');
         if (window.syncCustomSelect) {
             window.syncCustomSelect('#selectFilterStudentYear');
+            window.syncCustomSelect('#selectFilterStudentStatus');
         }
 
         $('#tableStudentAccounts_wrapper .dataTables_filter input').val('');

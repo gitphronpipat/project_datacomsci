@@ -1,26 +1,29 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\admin\Teacherandofficercontroller;
-use App\Http\Controllers\admin\Studentandprojectcontroller;
-use App\Http\Controllers\admin\Info_default_template_wordcontroller;
-use App\Http\Controllers\admin\Default_template_wordcontroller;
-use App\Http\Controllers\admin\Info_projectcontroller;
 use App\Http\Controllers\admin\Collaboracontroller as AdminCollaboracontroller;
+use App\Http\Controllers\admin\Dashboardcontroller as AdminDashboardController;
+use App\Http\Controllers\admin\Default_template_wordcontroller;
+use App\Http\Controllers\admin\Info_default_template_wordcontroller;
+use App\Http\Controllers\admin\Info_projectcontroller;
 use App\Http\Controllers\admin\Logcontroller;
-use App\Http\Controllers\officer\Dashboardcontroller as OfficerDashboardController;
+use App\Http\Controllers\admin\StorageCleanupController;
+use App\Http\Controllers\admin\Studentandprojectcontroller;
+use App\Http\Controllers\admin\Teacherandofficercontroller;
 use App\Http\Controllers\officer\Collaboracontroller as OfficerCollaboracontroller;
+use App\Http\Controllers\officer\Dashboardcontroller as OfficerDashboardController;
 use App\Http\Controllers\officer\Projectarchivecontroller as OfficerProjectarchivecontroller;
-use App\Http\Controllers\teacher\Dashboardcontroller as TeacherDashboardController;
-use App\Http\Controllers\teacher\Collaboracontroller as TeacherCollaboracontroller;
-use App\Http\Controllers\teacher\Projectarchivecontroller as TeacherProjectarchivecontroller;
-use App\Http\Controllers\student\Dashboardcontroller as StudentDashboardController;
 use App\Http\Controllers\student\Collaboracontroller;
+use App\Http\Controllers\student\Dashboardcontroller as StudentDashboardController;
+use App\Http\Controllers\teacher\Collaboracontroller as TeacherCollaboracontroller;
+use App\Http\Controllers\teacher\Dashboardcontroller as TeacherDashboardController;
+use App\Http\Controllers\teacher\Projectarchivecontroller as TeacherProjectarchivecontroller;
 use App\Http\Controllers\Authcontroller;
 use App\Http\Controllers\Boxnotificationcontroller;
-use App\Models\Authmodel;
+use App\Http\Controllers\Homecontroller;
 use App\Models\admin\Studentmodel;
+use App\Models\Authmodel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Helper ตรวจสอบการยืนยันตัวตนฝั่ง Admin โดยเฉพาะ
@@ -37,14 +40,16 @@ if (!function_exists('authenticateAdminFromSessionOrCookie')) {
         if ($request->hasCookie('admin_remember')) {
             $user = Authmodel::find($request->cookie('admin_remember'));
             if ($user && ($user->status === '1' || $user->status === 1) && $user->role === 'admin') {
+                // ล้างสถานะสวมสิทธิ์ทิ้งทันทีเมื่อกลับมาด้วยคุกกี้แอดมิน เพื่อป้องกันสถานะสวมสิทธิ์ค้าง
+                session()->forget('impersonator_admin');
                 session([
-                    'logged_in'       => true,
-                    'id'              => $user->id,
-                    'user_id'         => $user->id,
-                    'username'        => $user->username,
-                    'name'            => $user->name,
-                    'role'            => $user->role,
-                    'email'           => $user->email,
+                    'logged_in' => true,
+                    'id' => $user->id,
+                    'user_id' => $user->id,
+                    'username' => $user->username,
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'email' => $user->email,
                     'profile_picture' => $user->profile_picture,
                 ]);
                 return true;
@@ -73,15 +78,15 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
             $user = Authmodel::find($userId);
             if ($user && ($user->status === '1' || $user->status === 1) && in_array($user->role, ['teacher', 'officer'])) {
                 session([
-                    'logged_in'       => true,
-                    'id'              => $user->id,
-                    'user_id'         => $user->id,
-                    'username'        => $user->username,
-                    'name'            => $user->name,
-                    'role'            => $user->role,
-                    'officer_duty'    => $user->officer_duty ?? 'none',
-                    'email'           => $user->email,
-                    'phone'           => $user->phone ?? null,
+                    'logged_in' => true,
+                    'id' => $user->id,
+                    'user_id' => $user->id,
+                    'username' => $user->username,
+                    'name' => $user->name,
+                    'role' => $user->role,
+                    'officer_duty' => $user->officer_duty ?? 'none',
+                    'email' => $user->email,
+                    'phone' => $user->phone ?? null,
                     'profile_picture' => $user->profile_picture,
                 ]);
                 return true;
@@ -90,16 +95,21 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
             // ถ้าไม่พบ ให้ค้นหาในตารางนักศึกษา
             $student = Studentmodel::find($userId);
             if ($student && ($student->status === '1' || $student->status === 1)) {
+                // ป้องกันนักศึกษาที่ขาดการติดต่อ (missing) หรือโครงงานถูกยกเลิก (cancelled/cancel) ไม่ให้เข้าสู่ระบบอัตโนมัติจาก Cookie
+                if (($student->status_student ?? '') === 'missing' || \App\Http\Controllers\Authcontroller::isStudentProjectCancelled($student)) {
+                    Cookie::queue(Cookie::forget('users_remember'));
+                    return false;
+                }
                 session([
-                    'logged_in'       => true,
-                    'id'              => $student->id,
-                    'user_id'         => $student->id,
-                    'student_id'      => $student->student_id,
-                    'username'        => $student->student_id,
-                    'name'            => $student->name,
-                    'role'            => 'student',
-                    'email'           => $student->email,
-                    'phone'           => $student->phone ?? null,
+                    'logged_in' => true,
+                    'id' => $student->id,
+                    'user_id' => $student->id,
+                    'student_id' => $student->student_id,
+                    'username' => $student->student_id,
+                    'name' => $student->name,
+                    'role' => 'student',
+                    'email' => $student->email,
+                    'phone' => $student->phone ?? null,
                     'profile_picture' => $student->profile_picture,
                 ]);
                 return true;
@@ -126,7 +136,12 @@ class AdminAuthMiddleware
 
         // ตรวจสอบสิทธิ์ Role: หากไม่ใช่ Admin ให้ดีดกลับไปยังห้องของตนเอง
         $role = session('role');
-        if ($role !== 'admin') {
+        if ($role === 'admin') {
+            // หากเป็นแอดมิน ให้ล้าง impersonator_admin ออกเสมอ (แอดมินไม่สามารถสวมสิทธิ์เป็นแอดมินได้)
+            if (session()->has('impersonator_admin')) {
+                session()->forget('impersonator_admin');
+            }
+        } elseif ($role !== 'admin') {
             if ($role === 'teacher') {
                 return redirect('/teacher')
                     ->with('result', 'false')
@@ -218,7 +233,8 @@ class OfficerAuthMiddleware
 
         if ($duty === 'none' || empty($duty)) {
             if (session()->has('impersonator_admin')) {
-                return redirect()->route('admin.stop_impersonate')
+                return redirect()
+                    ->route('admin.stop_impersonate')
                     ->with('result', 'warning')
                     ->with('message', 'บัญชีเจ้าหน้าที่นี้ไม่มีสิทธิ์เข้าถึงระบบจัดการเอกสาร (ตำแหน่ง: ไม่มีสิทธิ์)');
             }
@@ -261,6 +277,23 @@ class StudentAuthMiddleware
             return redirect('/login');
         }
 
+        // [บล็อก: ตรวจสอบสถานะล่าสุดของนักศึกษาหากถูกยกเลิกโครงงานหรือขาดการติดต่อขณะมี Session ค้างอยู่]
+        if (!session()->has('impersonator_admin') && session('id')) {
+            $currentStudent = Studentmodel::find(session('id'));
+            if (!$currentStudent || ($currentStudent->status !== '1' && $currentStudent->status !== 1)
+                || ($currentStudent->status_student ?? '') === 'missing'
+                || \App\Http\Controllers\Authcontroller::isStudentProjectCancelled($currentStudent)) {
+                $isCancelled = $currentStudent && \App\Http\Controllers\Authcontroller::isStudentProjectCancelled($currentStudent);
+                $request->session()->flush();
+                Cookie::queue(Cookie::forget('users_remember'));
+                return redirect('/login')
+                    ->with('result', 'loginblock')
+                    ->with('message', $isCancelled
+                        ? 'โครงงานของท่านถูกยกเลิกแล้ว ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลระบบหรือเจ้าหน้าที่สาขาวิชา'
+                        : 'บัญชีนี้ไม่สามารถเข้าใช้งานระบบได้ในขณะนี้ กรุณาติดต่อเจ้าหน้าที่สาขาวิชา');
+            }
+        }
+
         return $next($request);
     }
 }
@@ -268,7 +301,8 @@ class StudentAuthMiddleware
 // =========================================================
 // 1. หน้าแรกสุดของระบบ (Public Homepage หน้าบ้าน ไม่ต้องล็อกอิน ไม่แตะต้อง)
 // =========================================================
-Route::get('/', function () { return view('index'); });
+// • หน้าแรกสาธารณะ (Landing Page & คลังโครงงาน) ขับเคลื่อนด้วย HomeController
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // =========================================================
 // 2. ระบบเข้าสู่ระบบสำหรับอาจารย์และเจ้าหน้าที่ (Portal Login -> resources/views/login.blade.php)
@@ -291,14 +325,20 @@ Route::get('/auth/logout', [Authcontroller::class, 'logout'])->name('logout');
 // อัปเดตข้อมูลบัญชีผู้ใช้งานส่วนตัว (Profile Update Modal)
 Route::post('/auth/profile/update', [Authcontroller::class, 'updateProfile'])->name('profile.update');
 
-// ระบบสวมรอยเข้าสู่ระบบในฐานะผู้ใช้อื่น และสลับกลับสู่แอดมิน (User Impersonation)
+// ระบบสวมสิทธิ์เข้าสู่ระบบในฐานะผู้ใช้อื่น และสลับกลับสู่แอดมิน (User Impersonation)
 Route::get('/pc-csmju/admin/impersonate/{type}/{id}', [Authcontroller::class, 'impersonate'])->name('admin.impersonate');
 Route::get('/pc-csmju/admin/stop-impersonate', [Authcontroller::class, 'stopImpersonate'])->name('admin.stop_impersonate');
+
+// สลับโหมด อาจารย์ <-> แอดมิน สำหรับอาจารย์ที่ได้รับสิทธิ์ is_admin
+Route::get('/switch-role-mode', [Authcontroller::class, 'switchMode'])->name('role.switch_mode');
 
 // =========================================================
 // 4. กลุ่ม Route ผู้ดูแลระบบ (Admin เท่านั้น)
 // =========================================================
 Route::middleware(AdminAuthMiddleware::class)->group(function () {
+    // หน้าหลักภาพรวมระบบ (Admin Overview Dashboard)
+    Route::get('/pc-csmju/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+
     // หน้ารายการอาจารย์และเจ้าหน้าที่
     Route::get('/pc-csmju', [Teacherandofficercontroller::class, 'index']);
 
@@ -322,6 +362,7 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::get('/pc-csmju/admin/student', [Studentandprojectcontroller::class, 'index']);
     Route::get('/pc-csmju/admin/student/create', [Studentandprojectcontroller::class, 'create']);
     Route::post('/pc-csmju/admin/student/create', [Studentandprojectcontroller::class, 'store']);
+    Route::post('/pc-csmju/admin/student/existing-project', [Studentandprojectcontroller::class, 'storeExistingStudentProject']);
     Route::get('/pc-csmju/admin/student/status/{id}/{status}', [Studentandprojectcontroller::class, 'changeStatus']);
     Route::get('/pc-csmju/admin/student/del/{id}', [Studentandprojectcontroller::class, 'destroy']);
     Route::post('/pc-csmju/admin/student/import/preview', [Studentandprojectcontroller::class, 'previewCsv']);
@@ -342,6 +383,8 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::get('/pc-csmju/admin/infoword/download-version/{version}', [Info_default_template_wordcontroller::class, 'downloadVersion']);
     Route::post('/pc-csmju/admin/infoword/select-version/{version}', [Info_default_template_wordcontroller::class, 'selectVersion']);
     Route::post('/pc-csmju/admin/infoword/restore/{version}', [Info_default_template_wordcontroller::class, 'selectVersion']);
+    Route::post('/pc-csmju/admin/infoword/rename-version/{version}', [Info_default_template_wordcontroller::class, 'renameVersion']);
+    Route::post('/pc-csmju/admin/infoword/delete-version/{version}', [Info_default_template_wordcontroller::class, 'deleteVersion']);
 
     // ตัวแก้ไขเอกสารแม่แบบ Collabora Online (Template Editor)
     Route::get('/pc-csmju/admin/document', [Default_template_wordcontroller::class, 'index']);
@@ -372,6 +415,17 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::get('/pc-csmju/admin/logs', [Logcontroller::class, 'index'])->name('admin.logs');
     Route::get('/pc-csmju/admin/logs/data', [Logcontroller::class, 'getLogData'])->name('admin.logs.data');
     Route::post('/pc-csmju/admin/logs/clear', [Logcontroller::class, 'clearOldLogs'])->name('admin.logs.clear');
+
+    // จัดการพื้นที่จัดเก็บ ล้างไฟล์เก่า และล้างแคชระบบ (Storage Cleanup)
+    Route::get('/pc-csmju/admin/storage', [StorageCleanupController::class, 'index'])->name('admin.storage');
+    Route::get('/pc-csmju/admin/storage/scan-versions', [StorageCleanupController::class, 'scanVersionsJson'])->name('admin.storage.scan_versions');
+    Route::post('/pc-csmju/admin/storage/delete-versions', [StorageCleanupController::class, 'deleteDocVersions'])->name('admin.storage.delete_versions');
+    Route::get('/pc-csmju/admin/storage/scan-profiles', [StorageCleanupController::class, 'scanProfilesJson'])->name('admin.storage.scan_profiles');
+    Route::post('/pc-csmju/admin/storage/delete-profiles', [StorageCleanupController::class, 'deleteStudentProfiles'])->name('admin.storage.delete_profiles');
+    Route::get('/pc-csmju/admin/storage/scan-cache', [StorageCleanupController::class, 'scanCacheJson'])->name('admin.storage.scan_cache');
+    Route::post('/pc-csmju/admin/storage/clear-cache', [StorageCleanupController::class, 'clearSystemCache'])->name('admin.storage.clear_cache');
+    Route::post('/pc-csmju/admin/storage/settings', [StorageCleanupController::class, 'saveSettings'])->name('admin.storage.save_settings');
+    Route::post('/pc-csmju/admin/storage/run-auto', [StorageCleanupController::class, 'runAutoNow'])->name('admin.storage.run_auto');
 });
 
 // =========================================================
@@ -403,6 +457,7 @@ Route::middleware(OfficerAuthMiddleware::class)->group(function () {
     Route::post('/officer/document/revoke-stage', [OfficerCollaboracontroller::class, 'revokeStage'])->name('officer.document.revoke.stage');
     Route::post('/officer/document/publish', [OfficerCollaboracontroller::class, 'publishProject'])->name('officer.document.publish');
     Route::post('/officer/document/unpublish', [OfficerCollaboracontroller::class, 'unpublishProject'])->name('officer.document.unpublish');
+    Route::post('/officer/document/reset-or-cancel', [OfficerCollaboracontroller::class, 'resetOrCancelProject'])->name('officer.document.reset_or_cancel');
 
     // [บล็อก: คลังโครงงานที่เสร็จสิ้นแล้วสำหรับเจ้าหน้าที่ (Officer Project Archive)]
     Route::get('/officer/projects', [OfficerProjectarchivecontroller::class, 'index'])->name('officer.projects');
@@ -415,12 +470,14 @@ Route::middleware(OfficerAuthMiddleware::class)->group(function () {
 Route::middleware(StudentAuthMiddleware::class)->group(function () {
     Route::get('/student', [StudentDashboardController::class, 'index']);
     Route::get('/student/preview-pdf', [StudentDashboardController::class, 'previewPdf'])->name('student.preview.pdf');
-        
+
     Route::get('/collabora', [Collaboracontroller::class, 'editor'])->name('collabora.index');
     Route::get('/collabora/{id}', [Collaboracontroller::class, 'editor'])->whereNumber('id')->name('collabora.editor');
     Route::get('/editor/{id}', [Collaboracontroller::class, 'editor'])->whereNumber('id');
     Route::get('/collabora/check-warning', [Collaboracontroller::class, 'checkWarning'])->name('collabora.check.warning');
     Route::get('/collabora/download/word/{id?}', [Collaboracontroller::class, 'downloadWord'])->name('collabora.download.word');
+    Route::post('/collabora/import-odt', [Collaboracontroller::class, 'importOdt'])->name('collabora.import.odt');
+    Route::post('/collabora/reset-template', [Collaboracontroller::class, 'resetToTemplate'])->name('collabora.reset.template');
     Route::post('/collabora/toggle-approval', [Collaboracontroller::class, 'toggleSubmissionApproval'])->name('collabora.toggle.approval');
     Route::post('/collabora/restore-version/{version}', [Collaboracontroller::class, 'createVersionFromBase'])->name('collabora.restore.version');
     Route::post('/collabora/create-from-version/{version}', [Collaboracontroller::class, 'createVersionFromBase'])->name('collabora.create.from.version');
@@ -449,4 +506,3 @@ Route::post('/wopi/files/{id}', [Collaboracontroller::class, 'lockFile']);
 Route::get('/collabora/fonts.json', [Collaboracontroller::class, 'fontsJson'])->name('collabora.fonts.json');
 Route::get('/collabora/fonts/{file}', [Collaboracontroller::class, 'serveFont'])->name('collabora.fonts.file');
 Route::get('/collabora/avatar/{id}', [Collaboracontroller::class, 'serveAvatar'])->name('collabora.avatar');
-

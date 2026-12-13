@@ -37,9 +37,12 @@ class Logcontroller extends Controller
         } elseif ($category === 'mail') {
             $query->whereIn('action_type', ['mail_sent', 'password_reset']);
         } elseif ($category === 'document') {
-            $query->whereIn('action_type', ['document_submit', 'document_approve', 'document_revision']);
+            $query->whereIn('action_type', [
+                'document_submit', 'document_approve', 'document_revision', 'document_forward', 'document_import', 'document_reset',
+                'project_publish', 'project_unpublish', 'project_reset', 'project_cancel',
+            ]);
         } elseif ($category === 'security') {
-            $query->whereIn('action_type', ['login_failed', 'password_reset', 'impersonate', 'profile_update', 'system']);
+            $query->whereIn('action_type', ['login_failed', 'password_reset', 'impersonate', 'role_switch', 'profile_update', 'account_manage', 'project_manage', 'system']);
         }
 
         // 2. ค้นหาด้วยคำสำคัญ (Search Keyword)
@@ -122,9 +125,12 @@ class Logcontroller extends Controller
         } elseif ($category === 'mail') {
             $query->whereIn('action_type', ['mail_sent', 'password_reset']);
         } elseif ($category === 'document') {
-            $query->whereIn('action_type', ['document_submit', 'document_approve', 'document_revision']);
+            $query->whereIn('action_type', [
+                'document_submit', 'document_approve', 'document_revision', 'document_forward', 'document_import', 'document_reset',
+                'project_publish', 'project_unpublish', 'project_reset', 'project_cancel',
+            ]);
         } elseif ($category === 'security') {
-            $query->whereIn('action_type', ['login_failed', 'password_reset', 'impersonate', 'profile_update', 'system']);
+            $query->whereIn('action_type', ['login_failed', 'password_reset', 'impersonate', 'role_switch', 'profile_update', 'account_manage', 'project_manage', 'system']);
         }
 
         // 2. กรองตามวันที่ (Date)
@@ -217,15 +223,28 @@ class Logcontroller extends Controller
 
             // กำหนด Badge และไอคอนตามประเภทกิจกรรม
             $actionConfig = match($log->action_type) {
-                'login'           => ['class' => 'badge-act-login', 'icon' => 'fas fa-sign-in-alt', 'label' => 'เข้าสู่ระบบ'],
-                'logout'          => ['class' => 'badge-act-logout', 'icon' => 'fas fa-sign-out-alt', 'label' => 'ออกจากระบบ'],
-                'login_failed'    => ['class' => 'badge-act-failed', 'icon' => 'fas fa-exclamation-triangle', 'label' => 'รหัสไม่ถูกต้อง'],
-                'mail_sent'       => ['class' => 'badge-act-mail', 'icon' => 'fas fa-envelope', 'label' => 'ส่งอีเมล'],
-                'password_reset'  => ['class' => 'badge-act-sec', 'icon' => 'fas fa-key', 'label' => 'รีเซ็ตรหัสผ่าน'],
-                'impersonate'     => ['class' => 'badge-act-sec', 'icon' => 'fas fa-user-secret', 'label' => 'สวมรอยแอดมิน'],
-                'document_submit' => ['class' => 'badge-act-doc', 'icon' => 'fas fa-file-upload', 'label' => 'ส่งเล่มตรวจ'],
-                'system'          => ['class' => 'badge-act-sys', 'icon' => 'fas fa-cog', 'label' => 'จัดการระบบ'],
-                default           => ['class' => 'badge-act-sys', 'icon' => 'fas fa-cog', 'label' => $log->action_type],
+                'login'             => ['class' => 'badge-act-login', 'icon' => 'fas fa-sign-in-alt', 'label' => 'เข้าสู่ระบบ'],
+                'logout'            => ['class' => 'badge-act-logout', 'icon' => 'fas fa-sign-out-alt', 'label' => 'ออกจากระบบ'],
+                'login_failed'      => ['class' => 'badge-act-failed', 'icon' => 'fas fa-exclamation-triangle', 'label' => 'รหัสไม่ถูกต้อง'],
+                'mail_sent'         => ['class' => 'badge-act-mail', 'icon' => 'fas fa-envelope', 'label' => 'ส่งอีเมล'],
+                'password_reset'    => ['class' => 'badge-act-sec', 'icon' => 'fas fa-key', 'label' => 'รีเซ็ตรหัสผ่าน'],
+                'impersonate'       => ['class' => 'badge-act-sec', 'icon' => 'fas fa-user-secret', 'label' => 'สวมสิทธิ์แอดมิน'],
+                'role_switch'       => ['class' => 'badge-act-sec', 'icon' => 'fas fa-exchange-alt', 'label' => 'สลับโหมดสิทธิ์'],
+                'profile_update'    => ['class' => 'badge-act-sec', 'icon' => 'fas fa-user-edit', 'label' => 'แก้ไขโปรไฟล์'],
+                'account_manage'    => ['class' => 'badge-act-sys', 'icon' => 'fas fa-users-cog', 'label' => 'จัดการบัญชีผู้ใช้'],
+                'project_manage'    => ['class' => 'badge-act-doc', 'icon' => 'fas fa-folder-open', 'label' => 'จัดการโครงงาน'],
+                'document_import'   => ['class' => 'badge-act-doc', 'icon' => 'fas fa-file-import', 'label' => 'นำเข้าไฟล์เอกสาร'],
+                'document_reset'    => ['class' => 'badge-act-sec', 'icon' => 'fas fa-undo-alt', 'label' => 'รีเซ็ตเอกสาร'],
+                'document_submit'   => ['class' => 'badge-act-doc', 'icon' => 'fas fa-file-upload', 'label' => 'ส่งเล่มตรวจ'],
+                'document_approve'  => ['class' => 'badge-act-login', 'icon' => 'fas fa-check-double', 'label' => 'อนุมัติเอกสาร'],
+                'document_revision' => ['class' => 'badge-act-failed', 'icon' => 'fas fa-undo-alt', 'label' => 'สั่งแก้ไขเอกสาร'],
+                'document_forward'  => ['class' => 'badge-act-mail', 'icon' => 'fas fa-share-square', 'label' => 'ส่งต่อเจ้าหน้าที่'],
+                'project_publish'   => ['class' => 'badge-act-login', 'icon' => 'fas fa-globe', 'label' => 'เผยแพร่โครงงาน'],
+                'project_unpublish' => ['class' => 'badge-act-logout', 'icon' => 'fas fa-eye-slash', 'label' => 'ยกเลิกเผยแพร่'],
+                'project_reset'     => ['class' => 'badge-act-sec', 'icon' => 'fas fa-redo-alt', 'label' => 'รีเซ็ตโครงงาน'],
+                'project_cancel'    => ['class' => 'badge-act-failed', 'icon' => 'fas fa-ban', 'label' => 'ยกเลิกโครงงาน'],
+                'system'            => ['class' => 'badge-act-sys', 'icon' => 'fas fa-cog', 'label' => 'จัดการระบบ'],
+                default             => ['class' => 'badge-act-sys', 'icon' => 'fas fa-cog', 'label' => $log->action_type],
             };
 
             // ตรวจสอบชนิดอุปกรณ์
@@ -284,10 +303,13 @@ class Logcontroller extends Controller
             $query->whereIn('action_type', ['mail_sent', 'password_reset']);
             $categoryLabel = 'ประวัติการส่งอีเมลและรีเซ็ตรหัสผ่าน';
         } elseif ($targetCategory === 'document') {
-            $query->whereIn('action_type', ['document_submit', 'document_approve', 'document_revision']);
+            $query->whereIn('action_type', [
+                'document_submit', 'document_approve', 'document_revision', 'document_forward', 'document_import', 'document_reset',
+                'project_publish', 'project_unpublish', 'project_reset', 'project_cancel',
+            ]);
             $categoryLabel = 'ประวัติเอกสารและโครงงาน';
         } elseif ($targetCategory === 'security') {
-            $query->whereIn('action_type', ['login_failed', 'password_reset', 'impersonate', 'profile_update', 'system']);
+            $query->whereIn('action_type', ['login_failed', 'password_reset', 'impersonate', 'role_switch', 'profile_update', 'account_manage', 'project_manage', 'system']);
             $categoryLabel = 'ประวัติความปลอดภัยและการจัดการระบบ';
         }
 

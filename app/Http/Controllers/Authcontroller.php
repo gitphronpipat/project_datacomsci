@@ -114,7 +114,10 @@ class Authcontroller extends Controller
         $username = trim($request->input('username'));
         $password = trim($request->input('password'));
 
-        $user = Authmodel::where('username', $username)->first();
+        // รองรับทั้ง username และ email (Case-Insensitive สำหรับ PostgreSQL)
+        $user = Authmodel::where('username', $username)
+            ->orWhereRaw('LOWER(email) = ?', [strtolower($username)])
+            ->first();
 
         if (!$user) {
             SystemLogmodel::record('login_failed', "พยายามเข้าสู่ระบบแอดมินไม่สำเร็จ ไม่พบบัญชี: {$username}", null, 'guest', $username, 'failed');
@@ -174,15 +177,15 @@ class Authcontroller extends Controller
         $username = trim($request->input('username'));
         $password = trim($request->input('password'));
 
-        // 1. ค้นหาในตาราง admins ก่อน (teacher, officer)
+        // 1. ค้นหาในตาราง admins ก่อน (teacher, officer) รองรับทั้ง username และ email (Case-Insensitive)
         $user = Authmodel::where('username', $username)
-            ->orWhere('email', $username)
+            ->orWhereRaw('LOWER(email) = ?', [strtolower($username)])
             ->first();
 
-        // 2. หากไม่พบใน admins ให้ค้นหาในตาราง student (student_id, email)
+        // 2. หากไม่พบใน admins ให้ค้นหาในตาราง student (student_id, email) รองรับทั้งตัวพิมพ์เล็ก-ใหญ่ใน PostgreSQL
         if (!$user) {
             $user = Studentmodel::where('student_id', $username)
-                ->orWhere('email', $username)
+                ->orWhereRaw('LOWER(email) = ?', [strtolower($username)])
                 ->first();
             if ($user) {
                 $user->role = 'student';
@@ -211,6 +214,30 @@ class Authcontroller extends Controller
                 ->withInput($request->only('username'))
                 ->with('result', 'loginblock')
                 ->with('message', 'บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ');
+        }
+
+        // [บล็อก: ตรวจสอบสถานะนักศึกษาที่ขาดการติดต่อ/พ้นสภาพ (missing) ห้ามเข้าสู่ระบบ]
+        // • ทำงานก่อน: ตรวจสอบสถานะเปิดใช้งานบัญชี (status)
+        // • การทำงาน: บล็อกนักศึกษาที่มีสถานะ status_student เป็น 'missing' ไม่ให้เข้าสู่ระบบ
+        // • ทำงานต่อ: ตรวจสอบสถานะโครงงานถูกยกเลิก (cancelled) และตรวจสอบรหัสผ่าน (Password)
+        if ($user->role === 'student' && ($user->status_student ?? '') === 'missing') {
+            SystemLogmodel::record('login_failed', "นักศึกษาพ้นสภาพ/ขาดการติดต่อ พยายามเข้าสู่ระบบ: {$username}", $user->id, 'student', $user->name ?? $user->student_id, 'failed');
+            return redirect()->back()
+                ->withInput($request->only('username'))
+                ->with('result', 'loginblock')
+                ->with('message', 'บัญชีนี้อยู่ในสถานะขาดการติดต่อหรือพ้นสภาพนักศึกษา ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อเจ้าหน้าที่สาขาวิชา');
+        }
+
+        // [บล็อก: ตรวจสอบนักศึกษาที่สถานะโครงงานถูกยกเลิก (cancelled / cancel) ห้ามเข้าสู่ระบบ]
+        // • ทำงานก่อน: ผ่านการตรวจสถานะ missing แล้ว
+        // • การทำงาน: เรียกเมธอดกลาง isStudentProjectCancelled() เพื่อเช็กทั้งสถานะนักศึกษาและโครงงานที่สังกัด
+        // • ทำงานต่อ: หากถูกยกเลิก ให้ดีดกลับหน้า Login พร้อมล้าง Auto-Login และแจ้งเตือน
+        if ($user->role === 'student' && self::isStudentProjectCancelled($user)) {
+            SystemLogmodel::record('login_failed', "นักศึกษาที่โครงงานถูกยกเลิกพยายามเข้าสู่ระบบ: {$username}", $user->id, 'student', $user->name ?? $user->student_id, 'failed');
+            return redirect()->back()
+                ->withInput($request->only('username'))
+                ->with('result', 'loginblock')
+                ->with('message', 'โครงงานของท่านถูกยกเลิกแล้ว ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลระบบหรือเจ้าหน้าที่สาขาวิชา');
         }
 
         if (!$this->verifyPassword($user, $password)) {
@@ -249,7 +276,7 @@ class Authcontroller extends Controller
 
         // [บล็อก: ตรวจสอบและบันทึก Log การออกจากระบบ]
         // • ทำงานก่อน: มีการกดออกจากระบบ หรือเข้า URL /logout
-        // • การทำงาน: ถ้ากำลังสวมรอยอยู่ ให้บันทึกชื่อแอดมินตัวจริงที่สวมรอย ไม่บันทึกเป็นชื่อ user
+        // • การทำงาน: ถ้ากำลังสวมสิทธิ์อยู่ ให้บันทึกชื่อแอดมินตัวจริงที่สวมสิทธิ์ ไม่บันทึกเป็นชื่อ user
         // • ทำงานต่อ: ล้าง Session และ Cookie ทั้งหมด
         if ($isImpersonating) {
             $adminData  = session('impersonator_admin');
@@ -260,7 +287,7 @@ class Authcontroller extends Controller
 
             SystemLogmodel::record(
                 'logout',
-                "แอดมิน {$adminName} ออกจากระบบขณะกำลังสวมรอยบัญชี: {$targetName} ({$targetRole})",
+                "แอดมิน {$adminName} ออกจากระบบขณะกำลังสวมสิทธิ์บัญชี: {$targetName} ({$targetRole})",
                 $adminId,
                 'admin',
                 $adminName,
@@ -284,6 +311,44 @@ class Authcontroller extends Controller
         return redirect($targetUrl)
             ->with('result', 'logout')
             ->with('message', 'ออกจากระบบเรียบร้อยแล้ว');
+    }
+
+    /**
+     * [บล็อก: ตรวจสอบว่านักศึกษาอยู่ในสถานะโครงงานถูกยกเลิกหรือไม่]
+     * • ทำงานก่อน: นักศึกษาพยายามเข้าสู่ระบบ หรือกู้คืนสิทธิ์จาก Session/Cookie
+     * • การทำงาน: เช็ก status_student === 'cancelled' และตรวจใน project_members/projects ว่ามีโครงงานล่าสุดถูก cancel โดยไม่มีโครงงานที่ใช้งานอยู่
+     * • ทำงานต่อ: คืนค่า true หากควรถูกบล็อก (ห้ามเข้าระบบ), false หากเข้าใช้งานได้ตามปกติ
+     */
+    public static function isStudentProjectCancelled($student): bool
+    {
+        if (!$student) {
+            return false;
+        }
+
+        if (($student->status_student ?? '') === 'cancelled') {
+            return true;
+        }
+
+        $studentId = $student->student_id ?? null;
+        if (empty($studentId) || !Schema::hasTable('project_members') || !Schema::hasTable('projects')) {
+            return false;
+        }
+
+        $hasActiveProject = DB::table('project_members')
+            ->join('projects', 'project_members.project_id', '=', 'projects.id')
+            ->where('project_members.student_id', $studentId)
+            ->where('projects.status_project', '!=', 'cancel')
+            ->exists();
+
+        if ($hasActiveProject) {
+            return false;
+        }
+
+        return DB::table('project_members')
+            ->join('projects', 'project_members.project_id', '=', 'projects.id')
+            ->where('project_members.student_id', $studentId)
+            ->where('projects.status_project', '=', 'cancel')
+            ->exists();
     }
 
     /**
@@ -321,16 +386,27 @@ class Authcontroller extends Controller
             Cookie::queue(Cookie::forget($passwordCookieName));
         }
 
+        // [บล็อก: อัปเดตเวลาเข้าสู่ระบบล่าสุด last_login_at]
+        // • ทำงานก่อน: ตรวจสอบรหัสผ่านผ่านและเซฟ Cookie เสร็จสิ้น
+        // • การทำงาน: ตรวจสอบว่าเป็นตาราง student หรือ admins แล้วใช้ Query Builder อัปเดตเฉพาะ last_login_at และ updated_at โดยตรง
+        //             เพื่อป้องกันปัญหาคอลัมน์เกิน (เช่น role) ที่ฝังอยู่ในแรมชนกับ Schema ของฐานข้อมูล PostgreSQL
+        // • ทำงานต่อ: ดำเนินการส่งอีเมลแจ้งเตือนการเข้าสู่ระบบ
         try {
-            $user->update(['last_login_at' => now()]);
+            $isStudentUser = ($user->role ?? null) === 'student' || (!empty($user->student_id) && !isset($user->role));
+            $targetTable = $isStudentUser ? 'student' : 'admins';
+
+            DB::table($targetTable)->where('id', $user->id)->update([
+                'last_login_at' => now(),
+                'updated_at'    => now(),
+            ]);
         } catch (\Exception $e) {
             Log::warning('Cannot update last_login_at: ' . $e->getMessage());
         }
 
-        // [บล็อก: ส่งอีเมลต้อนรับเมื่อนักศึกษาเข้าสู่ระบบ]
-        // • ก่อนหน้า: ตรวจสอบล็อกอินผ่าน บันทึก Cookie และอัปเดตเวลา last_login_at
-        // • การทำงาน: หากเป็นบทบาทนักศึกษา และเปิดการแจ้งเตือนไว้ (notify_login_mail == 1) และมีอีเมล ให้ส่งอีเมลแจ้งเตือน
-        // • ถัดไป: ดำเนินการต่อและบันทึก Log การเข้าสู่ระบบ
+        // [บล็อก: ส่งอีเมลแจ้งเตือนเมื่อนักศึกษาเข้าสู่ระบบ]
+        // • ก่อนหน้า: บันทึกเวลา last_login_at ของนักศึกษาเรียบร้อย
+        // • ทำงาน: ตรวจสอบสิทธิ์แจ้งเตือน (notify_login_mail) และส่งอีเมลแจ้งเตือนเข้าสู่ระบบผ่านเทมเพลต student_login
+        // • ถัดไป: บันทึก Log การส่งอีเมลลง system_logs
         $isStudent = ($user->role ?? null) === 'student' || (!empty($user->student_id) && !isset($user->role));
         $shouldNotifyLogin = isset($user->notify_login_mail) ? ((int)$user->notify_login_mail === 1) : true;
         if ($isStudent && $shouldNotifyLogin && !empty($user->email) && filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
@@ -348,10 +424,14 @@ class Authcontroller extends Controller
                         'reviewUrl'   => $studentDashboardUrl,
                     ])->render();
 
-                    $message->to($targetEmail, $targetName)
-                            ->subject("แจ้งเตือนการเข้าสู่ระบบ — CS-DocProject ({$targetName})")
+                    // ส่งเฉพาะที่อยู่อีเมล โดยไม่ใส่ชื่อผู้รับภาษาไทยใน Envelope เพื่อหลีกเลี่ยงการถูก Exchange Server มหาวิทยาลัยมองเป็นสแปม
+                    $message->to($targetEmail)
+                            ->subject("แจ้งเตือนการเข้าสู่ระบบ — ระบบ CS-DocProject MJU")
                             ->html($html);
                 });
+
+                // [บล็อก: บันทึก Log การส่งอีเมลแจ้งเตือนเข้าสู่ระบบลงฐานข้อมูลกลาง system_logs]
+                SystemLogmodel::record('mail_sent', "ส่งอีเมลแจ้งเตือนการเข้าสู่ระบบสำเร็จไปยัง: {$targetEmail}", $user->id, $user->role ?? 'student', $user->name ?? $user->student_id, 'success');
                 Log::info("Sent student login welcome email to: {$targetEmail}");
             } catch (\Throwable $e) {
                 Log::warning('Cannot send student login email: ' . $e->getMessage());
@@ -375,6 +455,8 @@ class Authcontroller extends Controller
             'username'          => $loginIdentifier,
             'name'              => $user->name,
             'role'              => $user->role ?? 'student',
+            'base_role'         => $user->role ?? 'student',
+            'is_admin'          => (bool)($user->is_admin ?? false),
             'officer_duty'      => $user->officer_duty ?? 'none',
             'email'             => $user->email,
             'phone'             => $user->phone ?? null,
@@ -438,7 +520,7 @@ class Authcontroller extends Controller
          * 2. รหัสผ่านใหม่: หากกรอก ต้องมีความยาวอย่างน้อย 8 ตัวอักษร, มีตัวเลข (0-9), มีอักขระพิเศษ ([\W_]) และยืนยันตรงกัน
          * ======================================================== */
         $rules = [
-            'phone' => 'nullable|string|max:20',
+            'phone' => ['nullable', 'regex:/^0[0-9]{9}$/'],
             'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'password' => [
                 'nullable',
@@ -464,6 +546,7 @@ class Authcontroller extends Controller
             'password.min' => 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 8 ตัวอักษร',
             'password.regex' => 'รหัสผ่านใหม่ต้องมีตัวเลข (0-9) และอักขระพิเศษอย่างน้อยอย่างละ 1 ตัว (เช่น @, #, $, !, _)',
             'password.confirmed' => 'รหัสผ่านใหม่และการยืนยันรหัสผ่านไม่ตรงกัน',
+            'phone.regex' => 'เบอร์โทรศัพท์ต้องเป็นตัวเลข 10 หลักและขึ้นต้นด้วย 0 (เช่น 0812345678)',
             'profile_picture.image' => 'ไฟล์รูปโปรไฟล์ต้องเป็นรูปภาพเท่านั้น',
             'profile_picture.max' => 'ขนาดไฟล์รูปภาพต้องไม่เกิน 5MB',
         ];
@@ -474,6 +557,7 @@ class Authcontroller extends Controller
             $resultKey = str_contains($firstErr, 'ถูกใช้งานในระบบแล้ว') ? 'duplicate' : 'false';
             return redirect()->back()
                 ->withInput()
+                ->with('profile_error', true)
                 ->with('result', $resultKey)
                 ->with('message', $firstErr);
         }
@@ -609,8 +693,8 @@ class Authcontroller extends Controller
                     mkdir($destPath, 0755, true);
                 }
 
-                // รูปแบบชื่อไฟล์: {รหัสนักศึกษา}_{วันที่}_{เวลา}.ext (เช่น 6604101356_20261013_033330.jpg)
-                $fileName = $studentId . '_' . date('Ymd_His') . '.' . $extension;
+                // รูปแบบชื่อไฟล์: {รหัสนักศึกษา}_{ปี}_{เดือน}_{วัน}.ext (เช่น 6604101356_2026_12_07.jpg)
+                $fileName = $studentId . '_' . date('Y_m_d') . '.' . $extension;
                 $file->move($destPath, $fileName);
 
                 $relativePic = "profile_image/student/{$year}/{$fileName}";
@@ -620,7 +704,8 @@ class Authcontroller extends Controller
                 if (!file_exists($destPath)) {
                     mkdir($destPath, 0755, true);
                 }
-                $fileName = 'avatar_' . $user->id . '_' . date('Ymd_His') . '.' . $extension;
+                // รูปแบบชื่อไฟล์: {id}_{ปี}_{เดือน}_{วัน}.ext (เช่น 5_2026_12_07.jpg)
+                $fileName = $user->id . '_' . date('Y_m_d') . '.' . $extension;
                 $file->move($destPath, $fileName);
                 $relativePic = "profile_image/{$subFolder}/{$fileName}";
             }
@@ -638,13 +723,24 @@ class Authcontroller extends Controller
 
         $user->save();
 
+        // [บล็อก Log: บันทึกประวัติการแก้ไขโปรไฟล์ส่วนตัว]
+        // ก่อนหน้า: บันทึกข้อมูลโปรไฟล์/รูปภาพ/รหัสผ่านลงฐานข้อมูลแล้ว
+        // ถัดไป: redirect กลับหน้าเดิมพร้อมข้อความแจ้งเตือน
+        SystemLogmodel::record(
+            'profile_update',
+            "ผู้ใช้งาน ({$user->name}) อัปเดตข้อมูลโปรไฟล์ส่วนตัว" . ($request->filled('password') ? ' (เปลี่ยนรหัสผ่านด้วย)' : ''),
+            $user->id,
+            $role,
+            $user->name ?? $user->username ?? $user->student_id
+        );
+
         return redirect()->back()
             ->with('result', 'editinfo')
             ->with('message', 'อัปเดตข้อมูลบัญชีผู้ใช้งานเรียบร้อยแล้ว');
     }
 
     /**
-     * [บล็อกสวมรอยเป็นผู้ใช้ (User Impersonation)]
+     * [บล็อกสวมสิทธิ์เป็นผู้ใช้ (User Impersonation)]
      * ก่อนหน้า: แอดมินคลิกปุ่มเข้าสู่ระบบในฐานะผู้ใช้จากตารางหน้ารายการ
      * การทำงาน: ตรวจสอบสิทธิ์แอดมิน สำรอง Session แอดมินไว้ แล้วสลับ Session เป็นผู้ใช้เป้าหมาย
      * ถัดไป: นำทางไปยัง Dashboard ตามบทบาทของผู้ใช้นั้น พร้อมแสดงแถบสลับกลับ
@@ -654,7 +750,7 @@ class Authcontroller extends Controller
         $currentRole = session('role');
         $isImpersonating = session()->has('impersonator_admin');
 
-        // สิทธิ์เฉพาะแอดมิน หรือคนที่กำลังอยู่ในโหมดสวมรอยอยู่เท่านั้น
+        // สิทธิ์เฉพาะแอดมิน หรือคนที่กำลังอยู่ในโหมดสวมสิทธิ์อยู่เท่านั้น
         if ($currentRole !== 'admin' && !$isImpersonating) {
             abort(403, 'คุณไม่มีสิทธิ์เข้าถึงฟังก์ชันนี้');
         }
@@ -676,25 +772,25 @@ class Authcontroller extends Controller
                 ->with('message', 'ไม่พบบัญชีผู้ใช้งานที่ต้องการเข้าใช้งาน');
         }
 
-        // ป้องกันไม่ให้แอดมินกดสวมรอยบัญชีเดิมของตนเองขณะที่ไม่ได้สวมรอยใครอยู่
-        if (!$isImpersonating && $targetUser->id == session('id') && ($targetUser->role ?? '') === 'admin') {
+        // ป้องกันไม่ให้แอดมินสวมสิทธิ์บัญชีแอดมินด้วยกัน หรือสวมสิทธิ์บัญชีเดิมของตนเอง
+        if (($targetUser->role ?? '') === 'admin') {
             return redirect()->back()
                 ->with('result', 'false')
-                ->with('message', 'คุณกำลังใช้งานบัญชีนี้อยู่แล้ว');
+                ->with('message', 'ไม่สามารถสวมสิทธิ์เข้าใช้งานบัญชีผู้ดูแลระบบ (Admin) ได้');
         }
 
-        // ป้องกันไม่ให้สวมรอยบัญชีเจ้าหน้าที่ทั่วไปที่ไม่มีสิทธิ์
+        // ป้องกันไม่ให้สวมสิทธิ์บัญชีเจ้าหน้าที่ทั่วไปที่ไม่มีสิทธิ์
         if (($targetUser->role ?? '') === 'officer' && (($targetUser->officer_duty ?? 'none') === 'none' || empty($targetUser->officer_duty))) {
             return redirect()->back()
                 ->with('result', 'warning')
-                ->with('message', 'ไม่สามารถสวมรอยเข้าใช้งานบัญชีนี้ได้ เนื่องจากถูกกำหนดเป็น "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)"');
+                ->with('message', 'ไม่สามารถสวมสิทธิ์เข้าใช้งานบัญชีนี้ได้ เนื่องจากถูกกำหนดเป็น "เจ้าหน้าที่ทั่วไป (ไม่มีสิทธิ์)"');
         }
 
-        // ดึงข้อมูลแอดมินที่กำลังกดสวมรอยไว้ก่อนสลับ Session
+        // ดึงข้อมูลแอดมินที่กำลังกดสวมสิทธิ์ไว้ก่อนสลับ Session
         $adminId   = session('id');
         $adminName = session('name') ?? (session('username') ?? 'ผู้ดูแลระบบ');
 
-        // บันทึก Session เดิมของแอดมินไว้ในกระเป๋าสำรอง (เก็บเฉพาะการสวมรอยครั้งแรก)
+        // บันทึก Session เดิมของแอดมินไว้ในกระเป๋าสำรอง (เก็บเฉพาะการสวมสิทธิ์ครั้งแรก)
         if (!$isImpersonating) {
             session(['impersonator_admin' => [
                 'id'              => session('id'),
@@ -702,6 +798,8 @@ class Authcontroller extends Controller
                 'username'        => session('username'),
                 'name'            => session('name'),
                 'role'            => session('role'),
+                'base_role'       => session('base_role', 'admin'),
+                'is_admin'        => (bool)session('is_admin', false),
                 'email'           => session('email'),
                 'phone'           => session('phone'),
                 'profile_picture' => session('profile_picture'),
@@ -712,10 +810,10 @@ class Authcontroller extends Controller
         // สลับ Session เป็นผู้ใช้เป้าหมาย
         $this->createAdminSession($targetUser);
 
-        // [บล็อก: บันทึก System Log เหตุการณ์สวมรอยผู้ใช้]
+        // [บล็อก: บันทึก System Log เหตุการณ์สวมสิทธิ์ผู้ใช้]
         \App\Models\SystemLogmodel::record(
             'impersonate',
-            "แอดมิน {$adminName} สวมรอยเข้าใช้งานบัญชี: {$targetUser->name} (" . ($targetUser->role ?? 'student') . ")",
+            "แอดมิน {$adminName} สวมสิทธิ์เข้าใช้งานบัญชี: {$targetUser->name} (" . ($targetUser->role ?? 'student') . ")",
             $adminId,
             'admin',
             $adminName,
@@ -730,7 +828,7 @@ class Authcontroller extends Controller
     }
 
     /**
-     * [บล็อกออกจากโหมดสวมรอย (Exit Impersonation)]
+     * [บล็อกออกจากโหมดสวมสิทธิ์ (Exit Impersonation)]
      * ก่อนหน้า: ผู้ใช้กดปุ่ม 'สลับกลับเป็นแอดมิน' บนแถบแจ้งเตือนด้านบน
      * การทำงาน: คืนค่า Session เดิมของแอดมิน และล้าง Session ชั่วคราวทิ้ง
      * ถัดไป: พากลับไปยังหน้าเดิมของแอดมิน
@@ -753,6 +851,8 @@ class Authcontroller extends Controller
             'username'        => $adminData['username'],
             'name'            => $adminData['name'],
             'role'            => $adminData['role'],
+            'base_role'       => $adminData['base_role'] ?? ($adminData['role'] ?? 'admin'),
+            'is_admin'        => (bool)($adminData['is_admin'] ?? false),
             'email'           => $adminData['email'],
             'phone'           => $adminData['phone'],
             'profile_picture' => $adminData['profile_picture'],
@@ -766,7 +866,7 @@ class Authcontroller extends Controller
         $adminName = $adminData['name'] ?? ($adminData['username'] ?? 'ผู้ดูแลระบบ');
         \App\Models\SystemLogmodel::record(
             'impersonate',
-            "แอดมิน {$adminName} สิ้นสุดการสวมรอยและสลับกลับสู่บัญชีผู้ดูแลระบบ",
+            "แอดมิน {$adminName} สิ้นสุดการสวมสิทธิ์และสลับกลับสู่บัญชีผู้ดูแลระบบ",
             $adminId,
             'admin',
             $adminName,
@@ -829,7 +929,7 @@ class Authcontroller extends Controller
                     });
                 }
 
-                $token = Str::random(64);
+                $token = 'reset_' . Str::random(58);
                 DB::table('password_reset_tokens')->updateOrInsert(
                     ['email' => $student->email],
                     ['token' => $token, 'created_at' => now()]
@@ -839,8 +939,9 @@ class Authcontroller extends Controller
                 $studentName    = $student->name;
                 $studentId      = $student->student_id;
                 $resetUrl       = url('/reset-password/' . $token . '?email=' . urlencode($recipientEmail));
+                $loginUrl       = url('/login');
 
-                Mail::send([], [], function ($message) use ($recipientEmail, $studentName, $studentId, $resetUrl) {
+                Mail::send([], [], function ($message) use ($recipientEmail, $studentName, $studentId, $resetUrl, $loginUrl) {
                     $html = "
                     <div style='font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;'>
                         <div style='text-align: center; margin-bottom: 20px;'>
@@ -861,8 +962,9 @@ class Authcontroller extends Controller
                                 หากปุ่มไม่ทำงาน สามารถคัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์:<br>
                                 <a href='{$resetUrl}' style='color: #2563EB;'>{$resetUrl}</a>
                             </p>
-                            <p style='color: #dc2626; font-size: 11.5px; margin: 0; text-align: center; font-weight: 500;'>
-                                *ลิงก์สำหรับตั้งรหัสผ่านใหม่นี้มีอายุการใช้งาน 7 วัน และสามารถใช้งานได้เพียงครั้งเดียวเท่านั้น
+                            <p style='color: #dc2626; font-size: 11.5px; margin: 0; text-align: center; font-weight: 500; line-height: 1.5;'>
+                                *ลิงก์สำหรับตั้งรหัสผ่านใหม่นี้มีอายุการใช้งาน 3 วัน และใช้งานได้เพียงครั้งเดียวเท่านั้น<br>
+                                (หากลิงก์หมดอายุ สามารถเข้าเว็บ <a href='{$loginUrl}' style='color: #2563EB;'>{$loginUrl}</a> แล้วกด \"ลืมรหัสผ่าน\" เพื่อรับลิงก์ใหม่ได้)
                             </p>
                         </div>
                         <div style='text-align: center; color: #94a3b8; font-size: 11px; margin-top: 20px;'>
@@ -875,6 +977,12 @@ class Authcontroller extends Controller
                             ->html($html);
                 });
                 $mailSent = true;
+
+                // [บล็อก: บันทึก Log การส่งอีเมลขอรีเซ็ตรหัสผ่านของนักศึกษา]
+                // • ก่อนหน้า: Mail::send ส่งเมลสำเร็จ
+                // • การทำงาน: บันทึก action_type = 'password_reset' ลง system_logs
+                // • ถัดไป: ส่ง JSON แจ้งผลลัพธ์สำเร็จไปยังหน้าบ้าน
+                SystemLogmodel::record('password_reset', "ส่งอีเมลคำขอตั้งรหัสผ่านใหม่ไปยัง: {$recipientEmail} (รหัส: {$studentId})", $student->id, 'student', $student->name, 'success');
                 Log::info("Forgot password reset link sent successfully to student: {$recipientEmail} (ID: {$studentId})");
             } catch (\Throwable $e) {
                 Log::error("Failed to send forgot password email to {$student->email}: " . $e->getMessage());
@@ -914,7 +1022,7 @@ class Authcontroller extends Controller
                     });
                 }
 
-                $token = Str::random(64);
+                $token = 'reset_' . Str::random(58);
                 DB::table('password_reset_tokens')->updateOrInsert(
                     ['email' => $admin->email],
                     ['token' => $token, 'created_at' => now()]
@@ -923,8 +1031,9 @@ class Authcontroller extends Controller
                 $recipientEmail = $admin->email;
                 $adminName      = $admin->name;
                 $resetUrl       = url('/reset-password/' . $token . '?email=' . urlencode($recipientEmail));
+                $loginUrl       = url('/login');
 
-                Mail::send([], [], function ($message) use ($recipientEmail, $adminName, $resetUrl) {
+                Mail::send([], [], function ($message) use ($recipientEmail, $adminName, $resetUrl, $loginUrl) {
                     $html = "
                     <div style='font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;'>
                         <div style='text-align: center; margin-bottom: 20px;'>
@@ -941,8 +1050,9 @@ class Authcontroller extends Controller
                                     ตั้งรหัสผ่านใหม่
                                 </a>
                             </div>
-                            <p style='color: #dc2626; font-size: 11.5px; margin: 0; text-align: center;'>
-                                *ลิงก์สำหรับตั้งรหัสผ่านใหม่นี้มีอายุการใช้งาน 7 วัน และสามารถใช้งานได้เพียงครั้งเดียวเท่านั้น
+                            <p style='color: #dc2626; font-size: 11.5px; margin: 0; text-align: center; line-height: 1.5;'>
+                                *ลิงก์สำหรับตั้งรหัสผ่านใหม่นี้มีอายุการใช้งาน 3 วัน และใช้งานได้เพียงครั้งเดียวเท่านั้น<br>
+                                (หากลิงก์หมดอายุ สามารถเข้าเว็บ <a href='{$loginUrl}' style='color: #2563EB;'>{$loginUrl}</a> แล้วกด \"ลืมรหัสผ่าน\" เพื่อรับลิงก์ใหม่ได้)
                             </p>
                         </div>
                         <div style='text-align: center; color: #94a3b8; font-size: 11px; margin-top: 20px;'>
@@ -955,6 +1065,12 @@ class Authcontroller extends Controller
                             ->html($html);
                 });
                 $mailSent = true;
+
+                // [บล็อก: บันทึก Log การส่งอีเมลขอรีเซ็ตรหัสผ่านของบุคลากร/แอดมิน]
+                // • ก่อนหน้า: Mail::send ส่งเมลสำเร็จ
+                // • การทำงาน: บันทึก action_type = 'password_reset' ลง system_logs
+                // • ถัดไป: ส่ง JSON แจ้งผลลัพธ์สำเร็จไปยังหน้าบ้าน
+                SystemLogmodel::record('password_reset', "ส่งอีเมลคำขอตั้งรหัสผ่านใหม่ไปยัง: {$recipientEmail}", $admin->id, $admin->role ?? 'officer', $admin->name, 'success');
             } catch (\Throwable $e) {
                 Log::error("Failed to send admin reset password email to {$admin->email}: " . $e->getMessage());
             }
@@ -1008,13 +1124,14 @@ class Authcontroller extends Controller
                 ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้ถูกใช้งานไปแล้ว หรือไม่ถูกต้องในระบบ');
         }
 
-        // ตรวจสอบอายุ Token (กำหนดไว้ที่ 7 วัน)
+        // ตรวจสอบอายุ Token (ตั้งรหัสผ่านครั้งแรก setup_ = 30 วัน / ลืมรหัสผ่าน reset_ = 3 วัน)
+        $maxDays = str_starts_with((string)$token, 'setup_') ? 30 : 3;
         $createdAt = \Carbon\Carbon::parse($record->created_at);
-        if (now()->diffInDays($createdAt) > 7) {
+        if (abs($createdAt->diffInDays(now())) > $maxDays) {
             DB::table('password_reset_tokens')->where('email', $email)->delete();
             return redirect('/login')
                 ->with('result', 'false')
-                ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้หมดอายุแล้ว (เกิน 7 วัน) กรุณาทำรายการใหม่อีกครั้ง');
+                ->with('message', "ลิงก์ตั้งรหัสผ่านนี้หมดอายุแล้ว (เกิน {$maxDays} วัน) กรุณากด \"ลืมรหัสผ่าน\" ที่หน้าเข้าสู่ระบบเพื่อรับลิงก์ใหม่");
         }
 
         // ค้นหาข้อมูลผู้ใช้เพื่อส่งไปแสดงบนหน้าจอ
@@ -1089,13 +1206,14 @@ class Authcontroller extends Controller
                 ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้ถูกใช้งานไปแล้ว หรือไม่ถูกต้อง');
         }
 
-        // ตรวจสอบอายุ Token (กำหนดไว้ที่ 7 วัน)
+        // ตรวจสอบอายุ Token (ตั้งรหัสผ่านครั้งแรก setup_ = 30 วัน / ลืมรหัสผ่าน reset_ = 3 วัน)
+        $maxDays = str_starts_with((string)$token, 'setup_') ? 30 : 3;
         $createdAt = \Carbon\Carbon::parse($record->created_at);
-        if (now()->diffInDays($createdAt) > 7) {
+        if (abs($createdAt->diffInDays(now())) > $maxDays) {
             DB::table('password_reset_tokens')->where('email', $email)->delete();
             return redirect('/login')
                 ->with('result', 'false')
-                ->with('message', 'ลิงก์ตั้งรหัสผ่านใหม่นี้หมดอายุแล้ว (เกิน 7 วัน) กรุณาทำรายการใหม่อีกครั้ง');
+                ->with('message', "ลิงก์ตั้งรหัสผ่านนี้หมดอายุแล้ว (เกิน {$maxDays} วัน) กรุณากด \"ลืมรหัสผ่าน\" ที่หน้าเข้าสู่ระบบเพื่อรับลิงก์ใหม่");
         }
 
         // ตรวจสอบและอัปเดตรหัสผ่านในตาราง student ก่อน
@@ -1129,5 +1247,59 @@ class Authcontroller extends Controller
         return redirect('/login')
             ->with('result', 'true')
             ->with('message', 'ตั้งรหัสผ่านใหม่สำเร็จเรียบร้อยแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่');
+    }
+
+    /**
+     * [บล็อก: สลับโหมดการใช้งานระหว่าง อาจารย์ <-> แอดมิน สำหรับอาจารย์ที่มีสิทธิ์ is_admin]
+     * • ก่อนหน้า: อาจารย์ที่มี is_admin = 1 กดปุ่มสลับโหมดบน Navbar
+     * • ทำงาน: ตรวจสอบสิทธิ์จริงจากตาราง admins แล้วสลับ session('role') ระหว่าง 'teacher' กับ 'admin'
+     * • ถัดไป: Redirect ไปยังหน้าหลักของโหมดนั้น (/pc-csmju/admin/dashboard หรือ /teacher)
+     */
+    public function switchMode(Request $request)
+    {
+        if (!session('logged_in') || !session('id') || session()->has('impersonator_admin')) {
+            return redirect('/login');
+        }
+
+        $account = DB::table('admins')->where('id', session('id'))->first();
+        if (!$account || $account->role !== 'teacher' || empty($account->is_admin)) {
+            return redirect()->back()
+                ->with('result', 'false')
+                ->with('message', 'บัญชีนี้ไม่มีสิทธิ์สลับโหมดผู้ดูแลระบบ');
+        }
+
+        $currentMode = session('role', 'teacher');
+        $nextMode = ($currentMode === 'admin') ? 'teacher' : 'admin';
+
+        session([
+            'role'            => $nextMode,
+            'base_role'       => 'teacher',
+            'is_admin'        => true,
+            'name'            => $account->name,
+            'username'        => $account->username,
+            'email'           => $account->email,
+            'profile_picture' => $account->profile_picture,
+        ]);
+
+        // [บล็อก Log: บันทึกประวัติการสลับโหมดสิทธิ์ อาจารย์ <-> แอดมิน]
+        // ก่อนหน้า: อัปเดต session('role') เป็นโหมดเป้าหมายแล้ว
+        // ถัดไป: redirect ไปยังหน้าหลักของโหมดนั้น
+        SystemLogmodel::record(
+            'role_switch',
+            "อาจารย์ ({$account->name}) สลับโหมดจาก " . ($currentMode === 'admin' ? 'แอดมิน → อาจารย์' : 'อาจารย์ → แอดมิน'),
+            $account->id,
+            'teacher',
+            $account->name
+        );
+
+        if ($nextMode === 'admin') {
+            return redirect()->route('admin.dashboard')
+                ->with('result', 'true')
+                ->with('message', 'สลับเข้าสู่โหมดผู้ดูแลระบบ (Admin) เรียบร้อยแล้ว');
+        }
+
+        return redirect('/teacher')
+            ->with('result', 'true')
+            ->with('message', 'สลับกลับสู่โหมดอาจารย์เรียบร้อยแล้ว');
     }
 }

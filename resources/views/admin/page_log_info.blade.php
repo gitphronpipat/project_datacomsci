@@ -11,21 +11,16 @@
 --}}
 
 <style>
-    /* สไตล์การ์ดสถิติ 4 ใบด้านบน */
+    /* สไตล์การ์ดสถิติ 4 ใบด้านบน - แสดงข้อมูลอย่างเดียว ไม่ยกหรือเปลี่ยนสีเมื่อชี้ */
     .log-stat-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 14px;
         padding: 1.15rem 1.25rem;
         box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.04);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
         display: flex;
         align-items: center;
         justify-content: space-between;
-    }
-    .log-stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.08);
     }
     .log-stat-icon {
         width: 48px;
@@ -37,15 +32,11 @@
         font-size: 20px;
     }
 
-    /* กล่องหลักของหน้า Log */
-    .log-container-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.04);
-        margin-bottom: 2rem;
-        padding: 1.25rem;
-    }
+    /* =====================================================================
+     * บล็อกที่ 1: การ์ดหลักของตาราง Log ใช้ .card.shadow-sm มาตรฐานของระบบ
+     * • ก่อนหน้า: เคยใช้ .log-container-card แยกต่างหาก
+     * • การทำงาน: ปล่อยให้ theme/component.blade.php และ Bootstrap จัดการกรอบ/เงาให้เหมือนหน้าตารางอื่น
+     * ===================================================================== */
 
     /* แถบตัวกรองหมวดหมู่ (Category Pills) */
     .log-filter-btn {
@@ -90,21 +81,15 @@
     .badge-act-sec { background-color: #ffedd5; color: #c2410c; }
     .badge-act-sys { background-color: #e2e8f0; color: #334155; }
 
-    /* ปรับแต่งความสวยงามของตาราง #tableSystemLogs */
-    #tableSystemLogs tbody td {
-        vertical-align: middle !important;
-        font-size: 13.5px !important;
-        color: #1e293b !important;
-        padding: 11px 12px !important;
-    }
-    #tableSystemLogs thead th {
-        font-size: 13px !important;
-        font-weight: 600 !important;
-        background: #f8fafc !important;
-        color: #475569 !important;
-        border-bottom: 1px solid #e2e8f0 !important;
-        padding: 11px 12px !important;
-        white-space: nowrap;
+    /* =====================================================================
+     * บล็อกที่ 2: เสริมการจัดข้อความตาราง #tableSystemLogs ต่อจาก theme/component.blade.php และ table.js
+     * • ก่อนหน้า: ทำงานต่อจากสไตล์ตารางกลาง (.table-bordered, .table-striped, .table-light)
+     * • การทำงาน: อนุญาตให้คอลัมน์ "รายละเอียด" (คอลัมน์ที่ 5) ตัดบรรทัดได้เมื่อข้อความยาว
+     * • ทำงานต่อ: DataTables ใน public/js/log_table.js และ .table-responsive จะเลื่อนบนมือถือ/ไอแพดอัตโนมัติ
+     * ===================================================================== */
+    #tableSystemLogs tbody td:nth-child(5) {
+        white-space: normal !important;
+        min-width: 240px;
     }
 
     /* ซ่อนกล่องประมวลผลลอยกลางจอของ DataTables (เพราะเราให้แสดงเป็นแถวด้านใน <tbody> แทนแล้ว) */
@@ -117,30 +102,29 @@
         .log-stat-card {
             padding: 1rem;
         }
-        .log-container-card {
-            padding: 0.85rem;
-        }
     }
 </style>
 
-<div class="container-fluid px-3 px-md-4 py-4">
+<div class="container-fluid">
 
     {{-- ========================================== --}}
     {{-- ส่วนที่ 1: หัวเรื่องหน้าจอและปุ่มดำเนินการหลัก --}}
     {{-- ========================================== --}}
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
-        <div>
-            <h4 class="fw-bold mb-1" style="color: #0A2540;">
-                <i class="fas fa-history text-primary me-2"></i>บันทึกประวัติการใช้งานและกิจกรรมระบบ
-            </h4>
-            <p class="text-muted small mb-0">
-                ตรวจสอบบันทึกความปลอดภัย การเข้าสู่ระบบ การส่งอีเมล และกิจกรรมที่เกิดขึ้นทั้งหมดในระบบ CS-DocProject
-            </p>
-        </div>
-        <div class="d-flex gap-2 align-items-center">
-            <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalClearLogs">
-                <i class="fas fa-trash-alt me-1"></i> ล้างประวัติเก่า
-            </button>
+    <div class="page-heading mb-3 py-2">
+        <div class="row align-items-center gy-2">
+            <div class="col-12 col-md-8">
+                <h3 class="m-0">
+                    <i class="fas fa-history me-2"></i>บันทึกประวัติการใช้งานและกิจกรรมระบบ
+                </h3>
+                <p class="m-0 mt-1">
+                    ตรวจสอบบันทึกความปลอดภัย การเข้าสู่ระบบ การส่งอีเมล และกิจกรรมที่เกิดขึ้นทั้งหมดในระบบ CS-DocProject
+                </p>
+            </div>
+            <div class="col-12 col-md-4 text-md-end text-start">
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-3 px-3 py-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalClearLogs">
+                    <i class="fas fa-trash-alt me-1"></i> ล้างประวัติเก่า
+                </button>
+            </div>
         </div>
     </div>
 
@@ -210,9 +194,13 @@
     </div>
 
     {{-- ========================================== --}}
-    {{-- ส่วนที่ 4: ตาราง Log แบบ Server-Side DataTables ในการ์ด --}}
+    {{-- ส่วนที่ 4: ตาราง Log แบบ Server-Side DataTables ในการ์ดมาตรฐานเดียวกับหน้าอื่น --}}
+    {{-- • ก่อนหน้า: แสดงการ์ดสถิติและแผงตัวกรอง #logTableFilters --}}
+    {{-- • การทำงาน: ใช้ .card.shadow-sm + .table-bordered.table-striped + thead.table-light (อิง theme/component.blade.php) --}}
+    {{-- • ทำงานต่อ: public/js/log_table.js เรียก DataTables Server-Side (ไม่ใส่คลาส dataTable ล่วงหน้าเพื่อกันชน table.js) --}}
     {{-- ========================================== --}}
-    <div class="log-container-card">
+    <div class="card shadow-sm mb-4">
+        <div class="card-body px-3 px-md-4">
         <!-- ตัวแปรซ่อนเก็บสถานะหมวดหมู่ปัจจุบัน -->
         <input type="hidden" id="currentCategory" value="{{ $category ?? 'all' }}">
 
@@ -246,8 +234,8 @@
                 กำหนด id="tableSystemLogs" และ data-url="{{ route('admin.logs.data') }}"
                 ขับเคลื่อนด้วย public/js/log_table.js โดยไม่ชนกับ table.js เดิม 
             -->
-            <table class="table table-hover align-middle w-100" id="tableSystemLogs" data-url="{{ route('admin.logs.data') }}">
-                <thead>
+            <table class="table table-bordered table-striped table-hover align-middle w-100" id="tableSystemLogs" data-url="{{ route('admin.logs.data') }}">
+                <thead class="table-light text-nowrap">
                     <tr>
                         <th style="width: 50px;" class="text-center">#</th>
                         <th style="width: 160px;">วันและเวลา</th>
@@ -262,6 +250,7 @@
                     <!-- DataTables Server-Side AJAX จะเป็นคนเติมข้อมูลใน <tbody> อัตโนมัติ -->
                 </tbody>
             </table>
+        </div>
         </div>
     </div>
 

@@ -22,9 +22,37 @@ class Info_projectcontroller extends Controller
     */
     public function index(Request $request)
     {
-        // 1. ดึงรายชื่ออาจารย์ทั้งหมดในระบบสำหรับ Dropdown ตัวกรองของ Admin
+        // 1. ดึงปีการศึกษาที่มีในระบบ, รายชื่ออาจารย์ และรายชื่อเจ้าหน้าที่สำหรับ Dropdown ตัวกรองของ Admin
+        // ก่อนหน้า: รับ HTTP Request จากเมนูจัดการโครงงาน Admin พร้อม query string (year, teacher_id, officer_id)
+        // ทำงาน: ดึงปีการศึกษาทั้งหมดที่มี, อาจารย์, เจ้าหน้าที่ (ที่เปิดสิทธิ์งาน) และคำนวณปีที่เลือกแสดง
+        // ถัดไป: นำค่าที่เลือกไปกรองตาราง projects ทุกสถานะในขั้นตอนที่ 2
+        $availableYears = DB::table('projects')
+            ->select('project_year')
+            ->whereNotNull('project_year')
+            ->distinct()
+            ->orderBy('project_year', 'desc')
+            ->pluck('project_year')
+            ->map(fn($y) => (string)$y)
+            ->values();
+
+        $yearParam = $request->query('year');
+        if (!empty($yearParam) && $yearParam !== 'all' && $availableYears->contains((string)$yearParam)) {
+            $selectedYear = (string)$yearParam;
+        } else {
+            $selectedYear = $availableYears->isNotEmpty()
+                ? (string)$availableYears->first()
+                : (string)(date('Y') + 543);
+        }
+
         $teachers = DB::table('admins')
             ->where('role', 'teacher')
+            ->orderBy('name', 'asc')
+            ->get();
+
+        $officers = DB::table('admins')
+            ->where('role', 'officer')
+            ->whereNotNull('officer_duty')
+            ->where('officer_duty', '!=', 'none')
             ->orderBy('name', 'asc')
             ->get();
 
@@ -32,9 +60,20 @@ class Info_projectcontroller extends Controller
         $selectedTeacher = !empty($selectedTeacherId) ? $teachers->firstWhere('id', (int)$selectedTeacherId) : null;
         $teacherName = $selectedTeacher->name ?? '';
 
-        // 2. ดึงโครงงานที่ยังดำเนินการอยู่ (Ongoing: ไม่รวมที่ยกเลิกหรือเสร็จสมบูรณ์แล้ว)
+        $selectedOfficerId = $request->query('officer_id');
+        $selectedOfficer = !empty($selectedOfficerId) ? $officers->firstWhere('id', (int)$selectedOfficerId) : null;
+
+        // 2. ดึงโครงงานทั้งหมดตามปีการศึกษาที่เลือก (จำกัดทีละปีเพื่อไม่ให้โหลดหนัก และรวมทุกสถานะ)
         $query = DB::table('projects')
-            ->whereNotIn('status_project', ['cancel', 'completed', 'success', 'publish']);
+            ->where('project_year', $selectedYear);
+
+        if ($selectedOfficer) {
+            if ($selectedOfficer->officer_duty === 'coop') {
+                $query->where('type', 'coop');
+            } elseif ($selectedOfficer->officer_duty === 'project') {
+                $query->where('type', '!=', 'coop');
+            }
+        }
 
         if (!empty($selectedTeacherId)) {
             // กรณีแอดมินเลือกดูเฉพาะโครงงานของอาจารย์ท่านนั้น
@@ -62,22 +101,49 @@ class Info_projectcontroller extends Controller
                           ->orderBy('id', 'desc')
                           ->get();
 
-        // 3. เตรียมตัวแปรสถิติและแมปข้อมูล
+        // 3. เตรียมตัวแปรสถิติและดึงข้อมูลเกี่ยวข้องแบบ Batch (ลด N+1 Query)
         $presidentCount = 0;
         $committeeCount = 0;
         $specialCount = 0;
         $waitingMyReviewCount = 0;
         $reviewedByMeCount = 0;
 
+        $statusWaitCount = 0;
+        $statusPassed50Count = 0;
+        $statusSuccessCount = 0;
+        $statusPublishCount = 0;
+        $statusCancelCount = 0;
+
+        $waitingTeacherCount = 0;
+        $waitingOfficerCount = 0;
+        $waitingExam50Count = 0;
+        $waitingExam100Count = 0;
+        $draftOrNoneCount = 0;
+
         $allAdvisors = DB::table('admins')
             ->whereIn('role', ['teacher', 'admin'])
             ->pluck('name', 'id')
             ->toArray();
 
+        $projectIds = $projects->pluck('id')->toArray();
+
+        $documentsMap = (!empty($projectIds) && Schema::hasTable('documents'))
+            ? DB::table('documents')->whereIn('project_id', $projectIds)->get()->keyBy('project_id')
+            : collect();
+
+        $membersMap = (!empty($projectIds) && Schema::hasTable('project_members'))
+            ? DB::table('project_members')
+                ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                ->whereIn('project_members.project_id', $projectIds)
+                ->select('project_members.project_id', 'student.student_id', 'student.name', 'student.profile_picture')
+                ->get()
+                ->groupBy('project_id')
+            : collect();
+
         $allSpecialAdvisors = [];
-        if (Schema::hasTable('project_special_advisors') && $projects->isNotEmpty()) {
+        if (Schema::hasTable('project_special_advisors') && !empty($projectIds)) {
             $specialRows = DB::table('project_special_advisors')
-                ->whereIn('project_id', $projects->pluck('id'))
+                ->whereIn('project_id', $projectIds)
                 ->get();
             foreach ($specialRows as $row) {
                 if (!empty($row->name)) {
@@ -90,7 +156,24 @@ class Info_projectcontroller extends Controller
         $thaiMonths = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
         foreach ($projects as $project) {
-            $project->document = DB::table('documents')->where('project_id', $project->id)->first();
+            $project->document = $documentsMap->get($project->id);
+
+            $pSt = $project->status_project ?? 'wait';
+            if ($pSt === 'waiting_exam_50') {
+                $waitingExam50Count++;
+            } elseif ($pSt === 'waiting_exam_100') {
+                $waitingExam100Count++;
+            } elseif ($pSt === 'passed_50') {
+                $statusPassed50Count++;
+            } elseif ($pSt === 'success') {
+                $statusSuccessCount++;
+            } elseif ($pSt === 'publish') {
+                $statusPublishCount++;
+            } elseif ($pSt === 'cancel') {
+                $statusCancelCount++;
+            } else {
+                $statusWaitCount++;
+            }
 
             // จำแนกบทบาท
             $roles = [];
@@ -149,12 +232,8 @@ class Info_projectcontroller extends Controller
             }
             $project->special_advisors = array_values(array_unique(array_filter($specList)));
 
-            // ดึงสมาชิกกลุ่ม
-            $project->members = DB::table('project_members')
-                ->join('student', 'project_members.student_id', '=', 'student.student_id')
-                ->where('project_members.project_id', $project->id)
-                ->select('student.student_id', 'student.name', 'student.profile_picture')
-                ->get();
+            // ดึงสมาชิกกลุ่มจาก Batch Map
+            $project->members = $membersMap->get($project->id, collect());
 
             // คำนวณสถานะเอกสาร
             $project->submitted_at_formatted = null;
@@ -189,7 +268,15 @@ class Info_projectcontroller extends Controller
                 $project->is_returned_by_officer = (is_array($rawRevRequests) && !empty($rawRevRequests['officer']) && empty($rawRevRequests['officer']['resolved']));
                 $project->has_active_revision_request = !empty($rawRevRequests);
 
-                if (in_array($project->document->status, ['submitted', 'forwarded_to_officer'])) {
+                if ($project->document->status === 'submitted') {
+                    $waitingTeacherCount++;
+                } elseif ($project->document->status === 'forwarded_to_officer') {
+                    $waitingOfficerCount++;
+                } elseif ($project->document->status === 'draft') {
+                    $draftOrNoneCount++;
+                }
+
+                if (in_array($project->document->status, ['submitted', 'forwarded_to_officer', 'waiting_exam'])) {
                     if (!empty($selectedTeacherId)) {
                         $hasApproved = isset($rawApprovals[(string)$selectedTeacherId]);
                         $project->has_current_teacher_approved = $hasApproved;
@@ -202,7 +289,10 @@ class Info_projectcontroller extends Controller
                         }
                     } else {
                         // ภาพรวม Admin
-                        if ($project->is_all_teachers_approved) {
+                        if (in_array($project->document->status, ['forwarded_to_officer', 'waiting_exam'])) {
+                            $reviewedByMeCount++;
+                            $project->review_filter_status = 'forwarded_to_officer';
+                        } elseif ($project->is_all_teachers_approved) {
                             $reviewedByMeCount++;
                             $project->review_filter_status = 'approved';
                         } else {
@@ -212,23 +302,38 @@ class Info_projectcontroller extends Controller
                     }
                 } elseif ($project->document->status === 'draft') {
                     $project->review_filter_status = 'draft';
+                } elseif (in_array($project->document->status, ['approved', 'success_approved'])) {
+                    $project->review_filter_status = 'approved';
                 }
+            } else {
+                $draftOrNoneCount++;
             }
 
             $activeProjects->push($project);
         }
 
-        // จัดลำดับความสำคัญ: รอตรวจ -> ตรวจแล้ว -> กำลังยกร่าง -> ยังไม่สร้าง
-        $projects = $activeProjects->sort(function ($a, $b) {
-            $priority = [
-                'waiting'  => 1,
-                'approved' => 2,
-                'draft'    => 3,
-                'none'     => 4,
-            ];
-            $rankA = $priority[$a->review_filter_status ?? 'none'] ?? 5;
-            $rankB = $priority[$b->review_filter_status ?? 'none'] ?? 5;
-            return $rankA <=> $rankB;
+        // จัดลำดับการ์ดตามขั้นตอน: เริ่มร่าง -> ส่งตรวจ -> ส่งต่อ -> รอสอบ 50% -> ผ่าน 50% -> รอสอบ 100%/สหกิจ -> ผ่านสมบูรณ์ -> ยังไม่เริ่มร่าง -> เผยแพร่ -> ยกเลิก
+        $getStageRank = function ($item) {
+            $pSt = $item->status_project ?? 'wait';
+            $dSt = $item->document->status ?? 'none';
+            if ($pSt === 'cancel') return 99;
+            if ($pSt === 'publish') return 9;
+            if ($pSt === 'success') return 7;
+            if ($pSt === 'waiting_exam_100' || ($dSt === 'waiting_exam' && (($item->type ?? '') === 'coop' || $pSt === 'passed_50'))) return 6;
+            if ($pSt === 'passed_50') return 5;
+            if ($pSt === 'waiting_exam_50' || $dSt === 'waiting_exam') return 4;
+            if ($dSt === 'forwarded_to_officer') return 3;
+            if ($dSt === 'submitted') return 2;
+            if ($dSt === 'draft') return 1;
+            return 8; // ยังไม่เริ่มสร้างเอกสาร (อยู่หลังงานที่ดำเนินการ และก่อนเผยแพร่/ยกเลิก)
+        };
+        $projects = $activeProjects->sort(function ($a, $b) use ($getStageRank) {
+            $rankA = $getStageRank($a);
+            $rankB = $getStageRank($b);
+            if ($rankA !== $rankB) {
+                return $rankA <=> $rankB;
+            }
+            return $b->id <=> $a->id;
         })->values();
 
         /*
@@ -244,21 +349,36 @@ class Info_projectcontroller extends Controller
         $normalProjectCount = $projects->where('type', '!=', 'coop')->count();
 
         return view('admin.index', [
-            'content'              => 'admin.page_info_projects',
-            'active_menu'          => 'page_admin_projects_info',
-            'projects'             => $projects,
-            'teachers'             => $teachers,
-            'selectedTeacherId'    => $selectedTeacherId,
-            'selectedTeacher'      => $selectedTeacher,
-            'totalOngoing'         => $totalOngoing,
-            'coopCount'            => $coopCount,
-            'normalProjectCount'   => $normalProjectCount,
-            'presidentCount'       => $presidentCount,
-            'committeeCount'       => $committeeCount,
-            'specialCount'         => $specialCount,
-            'waitingMyReviewCount' => $waitingMyReviewCount,
-            'reviewedByMeCount'    => $reviewedByMeCount,
-            'admin'                => DB::table('admins')->where('id', session('id'))->first(),
+            'content'                 => 'admin.page_info_projects',
+            'active_menu'             => 'page_admin_projects_info',
+            'projects'                => $projects,
+            'teachers'                => $teachers,
+            'officers'                => $officers,
+            'availableYears'          => $availableYears,
+            'selectedYear'            => $selectedYear,
+            'selectedTeacherId'       => $selectedTeacherId,
+            'selectedTeacher'         => $selectedTeacher,
+            'selectedOfficerId'       => $selectedOfficerId,
+            'selectedOfficer'         => $selectedOfficer,
+            'totalOngoing'            => $totalOngoing,
+            'coopCount'               => $coopCount,
+            'normalProjectCount'      => $normalProjectCount,
+            'presidentCount'          => $presidentCount,
+            'committeeCount'          => $committeeCount,
+            'specialCount'            => $specialCount,
+            'waitingMyReviewCount'    => $waitingMyReviewCount,
+            'reviewedByMeCount'       => $reviewedByMeCount,
+            'statusWaitCount'         => $statusWaitCount,
+            'statusPassed50Count'     => $statusPassed50Count,
+            'statusSuccessCount'      => $statusSuccessCount,
+            'statusPublishCount'      => $statusPublishCount,
+            'statusCancelCount'       => $statusCancelCount,
+            'waitingTeacherCount'     => $waitingTeacherCount,
+            'waitingOfficerCount'     => $waitingOfficerCount,
+            'waitingExam50Count'      => $waitingExam50Count,
+            'waitingExam100Count'     => $waitingExam100Count,
+            'draftOrNoneCount'        => $draftOrNoneCount,
+            'admin'                   => DB::table('admins')->where('id', session('id'))->first(),
         ]);
     }
 }

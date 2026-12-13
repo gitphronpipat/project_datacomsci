@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class Collaboracontroller extends Controller
 {
@@ -72,11 +73,27 @@ class Collaboracontroller extends Controller
             ]);
         }
 
-        // แนบข้อมูลเอกสารและจำนวนสมาชิกให้กับทุกโครงงานเพื่อแสดงใน Dropdown
-        foreach ($officerProjects as $op) {
-            $op->document = DB::table('documents')->where('project_id', $op->id)->first();
-            $op->members_count = DB::table('project_members')->where('project_id', $op->id)->count();
-        }
+        // แนบข้อมูลเอกสารและจำนวนสมาชิกให้กับเฉพาะโครงงานที่มีไฟล์เอกสารสร้างไว้แล้วบนดิสก์
+        // • ก่อนหน้า: ดึงรายชื่อโครงงานทั้งหมดตามเงื่อนไขอาจารย์
+        // • ทำงาน: ตรวจสอบว่ามีบันทึกเอกสารในตาราง documents และมีไฟล์ .docx อยู่จริงบนเครื่องหรือไม่ (ถ้ายังไม่สร้างไฟล์ ไม่ต้องแสดงใน Dropdown)
+        // • ถัดไป: ส่งรายการโครงงานที่พร้อมเปิดตรวจไปยังหน้า Blade หรือเปิดโครงงานเป้าหมาย
+        $officerProjects = $officerProjects->filter(function ($op) {
+            $doc = DB::table('documents')->where('project_id', $op->id)->first();
+            if (!$doc) {
+                return false;
+            }
+            $memberIds = DB::table('project_members')
+                ->where('project_id', $op->id)
+                ->orderBy('student_id', 'asc')
+                ->pluck('student_id');
+            $pathInfo = $this->resolveProjectFilePath($op, $memberIds);
+            if (!file_exists($pathInfo['full_path'])) {
+                return false;
+            }
+            $op->document = $doc;
+            $op->members_count = $memberIds->count();
+            return true;
+        })->values();
 
         // 3. ตรวจสอบว่ามีโครงงานเป้าหมายหรือไม่
         $targetProjectId = $request->query('id') ?? $request->query('project_id') ?? $id;
@@ -146,29 +163,14 @@ class Collaboracontroller extends Controller
             'special'     => $project->advisor_special ?? null,
         ];
 
-        // 6. คำนวณเส้นทางไฟล์เอกสาร
-        $type = ($project->type === 'coop') ? 'coop' : 'project';
-        $rawYear = (int)($project->project_year ?? 0);
-        $year = ($rawYear >= 2500) ? (string)$rawYear : (string)(date('Y') + 543);
-
-        $last3Digits = [];
-        foreach ($members as $m) {
-            $sid = trim($m->student_id);
-            $last3Digits[] = strlen($sid) >= 3 ? substr($sid, -3) : $sid;
-        }
-        $groupFolder = !empty($last3Digits) ? implode('_', $last3Digits) : 'group_' . $project->id;
-
-        $rawTitle = !empty(trim($project->title_th ?? '')) 
-            ? trim($project->title_th) 
-            : (!empty(trim($project->title_en ?? '')) ? trim($project->title_en) : 'โครงงาน_' . $project->id);
-
-        $cleanTitle = preg_replace('/[\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
-        $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle)) ?: 'project_' . $project->id;
-
-        $relativeFolder = "document/student/{$type}/{$year}/{$groupFolder}";
-        $fileName = "{$cleanTitle}.docx";
-        $relativeFilePath = "{$relativeFolder}/{$fileName}";
-        $fullFilePath = public_path($relativeFilePath);
+        // 6. คำนวณเส้นทางไฟล์เอกสารผ่าน Helper ส่วนกลาง
+        $pathInfo = $this->resolveProjectFilePath($project, $members->pluck('student_id'));
+        $groupFolder = $pathInfo['group_folder'];
+        $relativeFolder = $pathInfo['relative_folder'];
+        $fileName = $pathInfo['file_name'];
+        $relativeFilePath = $pathInfo['relative_path'];
+        $fullFilePath = $pathInfo['full_path'];
+        $cleanTitle = $pathInfo['clean_title'];
 
         $docRecord = DB::table('documents')->where('project_id', $project->id)->first();
         $isDocumentCreated = ($docRecord !== null && file_exists($fullFilePath));
@@ -205,8 +207,12 @@ class Collaboracontroller extends Controller
                 'members'           => $members,
                 'advisors'          => $advisors,
                 'officerProjects'   => $officerProjects,
-                'isDocumentCreated' => false,
-                'noProjects'        => false,
+                'isDocumentCreated'     => false,
+                'isForwardedToOfficer'  => false,
+                'isWaitingExam'         => false,
+                'isAllTeachersApproved' => false,
+                'docStatus'             => 'none',
+                'noProjects'            => false,
                 'canApprove'        => false,
                 'currentStage'      => 'none',
                 'currentStageLabel' => '-',
@@ -277,6 +283,7 @@ class Collaboracontroller extends Controller
         }
 
         $isForwardedToOfficer = ($docStatus === 'forwarded_to_officer');
+        $isWaitingExam = ($docStatus === 'waiting_exam') || in_array($project->status_project, ['waiting_exam_50', 'waiting_exam_100']);
         $isCoop = ($project->type === 'coop');
 
         if ($project->status_project === 'success') {
@@ -285,20 +292,38 @@ class Collaboracontroller extends Controller
             $approveBtnLabel = 'ผ่านโครงงานสมบูรณ์แล้ว';
             $canApprove = false;
         } elseif ($isCoop) {
-            $currentStage = 'coop_final';
-            $currentStageLabel = 'ตรวจเล่มสหกิจศึกษา';
-            $approveBtnLabel = 'อนุมัติผ่านโครงงาน';
+            if ($isWaitingExam) {
+                $currentStage = 'coop_exam';
+                $currentStageLabel = 'รอสอบสหกิจศึกษา';
+                $approveBtnLabel = 'ยืนยันผลสอบสหกิจผ่าน';
+            } else {
+                $currentStage = 'coop_final';
+                $currentStageLabel = 'ตรวจเอกสารสหกิจศึกษา (ก่อนสอบ)';
+                $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบสหกิจ)';
+            }
             $canApprove = true; // Admin มีสิทธิ์กดอนุมัติได้ตลอดเวลา
         } else {
-            if ($project->status_project === 'wait') {
-                $currentStage = '50';
-                $currentStageLabel = 'การสอบก้าวหน้า 50%';
-                $approveBtnLabel = 'อนุมัติผ่านสอบ 50%';
+            if (in_array($project->status_project, ['wait', 'waiting_exam_50'])) {
+                if ($isWaitingExam) {
+                    $currentStage = '50_exam';
+                    $currentStageLabel = 'รอสอบก้าวหน้า 50%';
+                    $approveBtnLabel = 'ยืนยันผลสอบ 50% ผ่าน';
+                } else {
+                    $currentStage = '50';
+                    $currentStageLabel = 'ตรวจเอกสารรอบ 50% (ก่อนสอบ)';
+                    $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบ 50%)';
+                }
                 $canApprove = ($docStatus !== 'draft');
-            } elseif ($project->status_project === 'passed_50') {
-                $currentStage = '100';
-                $currentStageLabel = 'การสอบเล่มสมบูรณ์ (100%)';
-                $approveBtnLabel = 'อนุมัติผ่านเล่มโครงงาน';
+            } elseif (in_array($project->status_project, ['passed_50', 'waiting_exam_100'])) {
+                if ($isWaitingExam) {
+                    $currentStage = '100_exam';
+                    $currentStageLabel = 'รอสอบเล่มสมบูรณ์ (100%)';
+                    $approveBtnLabel = 'ยืนยันผลสอบ 100% ผ่าน';
+                } else {
+                    $currentStage = '100';
+                    $currentStageLabel = 'ตรวจเอกสารรอบ 100% (ก่อนสอบ)';
+                    $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบ 100%)';
+                }
                 $canApprove = (!$isPassed50Drafting && $docStatus !== 'draft');
             } else {
                 $currentStage = 'pending';
@@ -312,7 +337,12 @@ class Collaboracontroller extends Controller
         $canRevoke = false;
         $revokeStageLabel = '';
         if (!$isSnapshotVersion) {
-            if ($isCoop) {
+            if ($isWaitingExam) {
+                $canRevoke = true;
+                $revokeStageLabel = $isCoop
+                    ? 'การอนุมัติเอกสารเข้าสู่รอสอบสหกิจศึกษา'
+                    : (in_array($project->status_project, ['wait', 'waiting_exam_50']) ? 'การอนุมัติเอกสารเข้าสู่รอสอบ 50%' : 'การอนุมัติเอกสารเข้าสู่รอสอบ 100%');
+            } elseif ($isCoop) {
                 if ($project->status_project === 'success') {
                     $canRevoke = true;
                     $revokeStageLabel = 'การอนุมัติผ่านเล่มโครงงานสหกิจศึกษา';
@@ -475,6 +505,7 @@ class Collaboracontroller extends Controller
             'approveBtnLabel'       => $approveBtnLabel,
             'canApprove'            => $canApprove,
             'isForwardedToOfficer'  => $isForwardedToOfficer,
+            'isWaitingExam'         => $isWaitingExam,
             'isPassed50Drafting'    => $isPassed50Drafting ?? false,
             'isSnapshotVersion'     => $isSnapshotVersion,
             'viewVersion'           => $viewVersion,
@@ -592,6 +623,7 @@ class Collaboracontroller extends Controller
 
             // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
             $this->notifyStudentsStagePassed($projectId, 'passed_50', $officerDisplayName, $project->title_th);
+            \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) อนุมัติผ่านการสอบก้าวหน้า 50% ในนาม {$officerDisplayName} โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
             return response()->json([
                 'success' => true,
@@ -625,6 +657,7 @@ class Collaboracontroller extends Controller
 
             // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
             $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerDisplayName, $project->title_th);
+            \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) อนุมัติผ่านเล่มโครงงานสมบูรณ์ 100% ในนาม {$officerDisplayName} โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
             return response()->json([
                 'success' => true,
@@ -633,7 +666,43 @@ class Collaboracontroller extends Controller
             ]);
         }
 
-        // กรณีที่ 3: อนุมัติตามขั้นตอนปกติ (Fallback)
+        // กรณีที่ 3: อนุมัติตามขั้นตอนปกติ (แบ่งเป็น 2 จังหวะ: forwarded_to_officer -> waiting_exam_50/100 -> passed_50 / success)
+        if ($doc && $doc->status === 'forwarded_to_officer') {
+            $newProjectStatus = ($isCoop || $project->status_project === 'passed_50') ? 'waiting_exam_100' : 'waiting_exam_50';
+            $examLabel = $isCoop
+                ? 'รอสอบสหกิจศึกษา'
+                : ($newProjectStatus === 'waiting_exam_50' ? 'รอสอบก้าวหน้า 50%' : 'รอสอบเล่มสมบูรณ์ (100%)');
+            $examStageKey = $isCoop ? 'waiting_exam_coop' : $newProjectStatus;
+
+            $history[] = [
+                'version'     => (int)($doc->current_version ?? 1),
+                'status'      => $examStageKey,
+                'status_text' => "อนุมัติเอกสารผ่านเรียบร้อยแล้ว เข้าสู่สถานะ{$examLabel} ({$officerApprovedText})",
+                'officer'     => $officerApprovedText,
+                'date'        => $dateFormatted,
+            ];
+
+            DB::table('projects')->where('id', $projectId)->update([
+                'status_project' => $newProjectStatus,
+                'updated_at'     => now(),
+            ]);
+
+            DB::table('documents')->where('project_id', $projectId)->update([
+                'status'          => 'waiting_exam',
+                'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
+                'updated_at'      => now(),
+            ]);
+
+            $this->notifyStudentsStagePassed($projectId, $examStageKey, $officerDisplayName, $project->title_th);
+            \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) อนุมัติเอกสาร ({$examLabel}) ในนาม {$officerDisplayName} โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
+
+            return response()->json([
+                'success' => true,
+                'message' => "อนุมัติเอกสารในนาม {$officerDisplayName} เรียบร้อยแล้ว สถานะโครงงานเปลี่ยนเป็น \"{$examLabel}\"",
+                'stage'   => $newProjectStatus,
+            ]);
+        }
+
         if ($isCoop) {
             // สหกิจศึกษา: อนุมัติรอบเดียวจบ
             $history[] = [
@@ -659,6 +728,7 @@ class Collaboracontroller extends Controller
 
             // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
             $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerDisplayName, $project->title_th);
+            \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) อนุมัติผ่านเล่มโครงงานสหกิจศึกษา ในนาม {$officerDisplayName} โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
             return response()->json([
                 'success' => true,
@@ -666,8 +736,8 @@ class Collaboracontroller extends Controller
                 'stage'   => 'success',
             ]);
         } else {
-            // โครงงานทั่วไป: รอบแรก ('wait') -> passed_50, รอบสอง ('passed_50') -> success
-            if ($project->status_project === 'wait') {
+            // โครงงานทั่วไป: รอบแรก ('wait' หรือ 'waiting_exam_50') -> passed_50, รอบสอง ('passed_50' หรือ 'waiting_exam_100') -> success
+            if (in_array($project->status_project, ['wait', 'waiting_exam_50'])) {
                 $history[] = [
                     'version'     => (int)($doc->current_version ?? 1),
                     'status'      => 'passed_50_approved',
@@ -695,6 +765,7 @@ class Collaboracontroller extends Controller
 
                 // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
                 $this->notifyStudentsStagePassed($projectId, 'passed_50', $officerDisplayName, $project->title_th);
+                \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) อนุมัติผ่านการสอบก้าวหน้า 50% ในนาม {$officerDisplayName} โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
                 return response()->json([
                     'success' => true,
@@ -725,6 +796,7 @@ class Collaboracontroller extends Controller
 
                 // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
                 $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerDisplayName, $project->title_th);
+                \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) อนุมัติผ่านเล่มโครงงานสมบูรณ์ 100% ในนาม {$officerDisplayName} โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
                 return response()->json([
                     'success' => true,
@@ -770,6 +842,40 @@ class Collaboracontroller extends Controller
 
         $isCoop = ($project->type === 'coop');
 
+        // กรณีพิเศษ: ยกเลิกสถานะ "รอสอบ" (waiting_exam_50 / waiting_exam_100) กลับเป็น "รอเจ้าหน้าที่ตรวจเอกสาร"
+        if ($doc->status === 'waiting_exam' || in_array($project->status_project, ['waiting_exam_50', 'waiting_exam_100'])) {
+            $rollbackProjStatus = ($isCoop || $project->status_project === 'waiting_exam_50' || $project->status_project === 'wait')
+                ? 'wait'
+                : 'passed_50';
+
+            $history[] = [
+                'version'     => (int)($doc->current_version ?? 1),
+                'status'      => 'approval_revoked',
+                'at'          => $dateFormatted,
+                'approved_by' => "Admin: {$adminName}",
+                'note'        => 'ยกเลิกสถานะรอสอบ โดยผู้ดูแลระบบ ย้อนกลับมารอเจ้าหน้าที่ตรวจเอกสาร',
+            ];
+
+            DB::table('projects')->where('id', $projectId)->update([
+                'status_project' => $rollbackProjStatus,
+                'updated_at'     => now(),
+            ]);
+
+            DB::table('documents')->where('id', $doc->id)->update([
+                'status'          => 'forwarded_to_officer',
+                'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
+                'updated_at'      => now(),
+            ]);
+
+            \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) ยกเลิกสถานะรอสอบย้อนกลับเป็นรอเจ้าหน้าที่ตรวจ โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'ยกเลิกสถานะรอสอบเรียบร้อยแล้ว สถานะถูกย้อนกลับมาเป็น "รอเจ้าหน้าที่ตรวจเอกสาร"',
+                'stage'   => 'forwarded_to_officer',
+            ]);
+        }
+
         if ($isCoop) {
             if ($project->status_project === 'success') {
                 $history[] = [
@@ -790,6 +896,8 @@ class Collaboracontroller extends Controller
                     'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
                     'updated_at'      => now(),
                 ]);
+
+                \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) ยกเลิกการอนุมัติผ่านเล่มโครงงานสหกิจศึกษา โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
                 return response()->json([
                     'success' => true,
@@ -831,6 +939,8 @@ class Collaboracontroller extends Controller
                     'updated_at'      => now(),
                 ]);
 
+                \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) ยกเลิกการอนุมัติผ่านเล่มสมบูรณ์ 100% โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
+
                 return response()->json([
                     'success' => true,
                     'message' => $rollbackMsg,
@@ -855,6 +965,8 @@ class Collaboracontroller extends Controller
                     'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
                     'updated_at'      => now(),
                 ]);
+
+                \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) ยกเลิกการอนุมัติผ่านสอบ 50% โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
                 return response()->json([
                     'success' => true,
@@ -1078,6 +1190,39 @@ class Collaboracontroller extends Controller
 
         DB::table('documents')->where('project_id', $projectId)->update($updateDoc);
 
+        // บันทึก Log การดำเนินการของแอดมินในนามอาจารย์ลงตาราง system_logs
+        $targetAdvisorLabel = ($advisorId === 'all')
+            ? 'อาจารย์ทุกคน'
+            : (DB::table('admins')->where('id', $advisorId)->value('name') ?? "อาจารย์ ID {$advisorId}");
+        $logActionDesc = match ($action) {
+            'request_revision' => "แอดมิน ({$adminName}) กดส่งกลับไปให้นักศึกษาแก้ไข ในนาม {$targetAdvisorLabel} โครงงาน: {$project->title_th}",
+            'cancel_revision'  => "แอดมิน ({$adminName}) ยกเลิกคำสั่งส่งกลับแก้ไข ในนาม {$targetAdvisorLabel} โครงงาน: {$project->title_th}",
+            'revoke'           => "แอดมิน ({$adminName}) ยกเลิกการอนุมัติ ในนาม {$targetAdvisorLabel} โครงงาน: {$project->title_th}",
+            default            => "แอดมิน ({$adminName}) กดอนุมัติ ในนาม {$targetAdvisorLabel} โครงงาน: {$project->title_th}",
+        };
+        \App\Models\SystemLogmodel::record('system', $logActionDesc, session('id'), 'admin', $adminName);
+
+        // แจ้งเตือนนักศึกษาในกลุ่มเมื่อแอดมินอนุมัติ/ยกเลิก/ยกเลิกส่งแก้ไขแทนอาจารย์
+        if (in_array($action, ['approve', 'revoke', 'cancel_revision', '']) && Schema::hasTable('boxnotifications')) {
+            $notifType = ($action === 'revoke') ? 'teacher_revoke_approval' : (($action === 'cancel_revision') ? 'cancel_revision' : 'approved');
+            $stdIds = DB::table('project_members')
+                ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                ->where('project_members.project_id', $projectId)
+                ->pluck('student.id');
+            foreach ($stdIds as $sId) {
+                \App\Http\Controllers\Boxnotificationcontroller::send(
+                    $sId,
+                    'student',
+                    $projectId,
+                    $notifType,
+                    null,
+                    $project->title_th,
+                    url('/collabora/' . $projectId),
+                    "แอดมิน ({$adminName}) ในนาม {$targetAdvisorLabel}"
+                );
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => $msg,
@@ -1108,32 +1253,55 @@ class Collaboracontroller extends Controller
             'updated_at' => now(),
         ]);
 
-        // ยิงแจ้งเตือนไปยังเจ้าหน้าที่ (Notification Trigger & Email)
+        // ยิงแจ้งเตือนไปยังเจ้าหน้าที่สายงานที่รับผิดชอบ (Notification Trigger & Email) + แจ้งเตือนนักศึกษา
         $pObj = DB::table('projects')->where('id', $projectId)->first();
         if ($pObj) {
             $senderName = session('name') ?? 'คณะกรรมการอาจารย์';
             $reviewUrl = url('/officer/collabora/' . $projectId);
+            $targetDuty = ($pObj->type === 'coop') ? 'coop' : 'project';
 
-            \App\Http\Controllers\Boxnotificationcontroller::send(
-                null,
-                'officer',
-                $projectId,
-                'forwarded',
-                'มีเล่มโครงงานใหม่ส่งต่อมาให้ท่านตรวจรับ!',
-                $pObj->title_th,
-                $reviewUrl,
-                $senderName
-            );
-
-            // [บล็อก: ส่งอีเมลแจ้งเตือนไปยังเจ้าหน้าที่ทุกคนในระบบเมื่ออาจารย์ส่งต่อเล่ม]
             $officers = DB::table('admins')
                 ->where('role', 'officer')
-                ->whereNotNull('email')
-                ->where('email', '!=', '')
+                ->where('officer_duty', $targetDuty)
                 ->get();
+            if ($officers->isEmpty()) {
+                $officers = DB::table('admins')->where('role', 'officer')->get();
+            }
 
             foreach ($officers as $off) {
-                if (filter_var($off->email, FILTER_VALIDATE_EMAIL)) {
+                \App\Http\Controllers\Boxnotificationcontroller::send(
+                    $off->id,
+                    'officer',
+                    $projectId,
+                    'forwarded',
+                    'มีเล่มโครงงานใหม่ส่งต่อมาให้ท่านตรวจรับ!',
+                    $pObj->title_th,
+                    $reviewUrl,
+                    $senderName
+                );
+            }
+
+            // แจ้งเตือนนักศึกษาทุกคนในกลุ่มว่าส่งต่อเจ้าหน้าที่แล้ว
+            $stdIds = DB::table('project_members')
+                ->join('student', 'project_members.student_id', '=', 'student.student_id')
+                ->where('project_members.project_id', $projectId)
+                ->pluck('student.id');
+            foreach ($stdIds as $sId) {
+                \App\Http\Controllers\Boxnotificationcontroller::send(
+                    $sId,
+                    'student',
+                    $projectId,
+                    'forwarded',
+                    'ส่งต่อเล่มโครงงานไปยังเจ้าหน้าที่แล้ว',
+                    $pObj->title_th,
+                    url('/collabora/' . $projectId),
+                    $senderName
+                );
+            }
+
+            // [บล็อก: ส่งอีเมลแจ้งเตือนไปยังเจ้าหน้าที่สายงานนั้นเมื่อส่งต่อเล่ม]
+            foreach ($officers as $off) {
+                if (!empty($off->email) && filter_var($off->email, FILTER_VALIDATE_EMAIL)) {
                     try {
                         $targetEmail = $off->email;
                         $targetName = $off->name;
@@ -1157,6 +1325,9 @@ class Collaboracontroller extends Controller
                 }
             }
         }
+
+        $adminName = session('name') ?? 'Admin';
+        \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) กดส่งต่อเล่มเอกสารให้เจ้าหน้าที่ โครงงาน: " . ($pObj->title_th ?? "ID {$projectId}"), session('id'), 'admin', $adminName);
 
         return response()->json([
             'success' => true,
@@ -1227,14 +1398,17 @@ class Collaboracontroller extends Controller
                 'updated_at'        => now(),
             ]);
 
-            // ยิงแจ้งเตือนให้นักศึกษาทราบว่าผ่านสมบูรณ์แล้ว (Notification Trigger)
+            // [บล็อกแจ้งเตือน: แจ้งนักศึกษาใน Box Notification และอีเมลเมื่อแอดมินกด Super Pass 100%]
+            // ก่อนหน้า: อัปเดตสถานะโครงงานเป็น success และเอกสารเป็น success_approved แล้ว
+            // ถัดไป: บันทึก SystemLog และส่ง JSON ตอบกลับหน้าแอดมิน
             $stdMembers = DB::table('project_members')
                 ->join('student', 'project_members.student_id', '=', 'student.student_id')
                 ->where('project_members.project_id', $projectId)
-                ->pluck('student.id');
-            foreach ($stdMembers as $sId) {
+                ->select('student.id', 'student.name', 'student.email')
+                ->get();
+            foreach ($stdMembers as $stu) {
                 \App\Http\Controllers\Boxnotificationcontroller::send(
-                    $sId,
+                    $stu->id,
                     'student',
                     $projectId,
                     'super_pass',
@@ -1243,8 +1417,33 @@ class Collaboracontroller extends Controller
                     url('/collabora/' . $projectId),
                     $adminName
                 );
+
+                if (!empty($stu->email) && filter_var($stu->email, FILTER_VALIDATE_EMAIL)) {
+                    try {
+                        $targetEmail = $stu->email;
+                        $targetName  = $stu->name;
+                        $pTitle      = $project->title_th;
+                        $targetUrl   = url('/collabora/' . $projectId);
+                        Mail::send([], [], function ($message) use ($targetEmail, $targetName, $pTitle, $targetUrl) {
+                            $html = view('theme.massage_send_mail', [
+                                'mailType'     => 'passed_100',
+                                'studentName'  => $targetName,
+                                'projectTitle' => $pTitle,
+                                'targetUrl'    => $targetUrl,
+                            ])->render();
+
+                            $message->to($targetEmail, $targetName)
+                                    ->subject("ยินดีด้วย! โครงงานผ่านการอนุมัติสมบูรณ์ 100% — {$pTitle}")
+                                    ->html($html);
+                        });
+                    } catch (\Throwable $mailEx) {
+                        Log::warning("Super Pass email failed for {$stu->email}: " . $mailEx->getMessage());
+                    }
+                }
             }
         }
+
+        \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) กดอนุมัติทางลัดผ่านเล่มสมบูรณ์ 100% (Super Pass) โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
         return response()->json([
             'success' => true,
@@ -1269,12 +1468,21 @@ class Collaboracontroller extends Controller
             ->get();
 
         $isPassed100 = ($stageType === 'passed_100');
-        $notifTitle = $isPassed100
-            ? 'ยินดีด้วย! โครงงานผ่านสมบูรณ์ 100% สำเร็จการศึกษาเรียบร้อยแล้ว'
-            : 'ยินดีด้วย! โครงงานผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว';
-        $mailSubject = $isPassed100
-            ? "ยินดีด้วย! เล่มโครงงานผ่านการอนุมัติสมบูรณ์ 100% — {$projectTitle}"
-            : "ยินดีด้วย! โครงงานผ่านการสอบก้าวหน้า 50% — {$projectTitle}";
+        $isWaitingExam = str_starts_with($stageType, 'waiting_exam_');
+        if ($isWaitingExam) {
+            $examLabel = $stageType === 'waiting_exam_coop'
+                ? 'รอสอบสหกิจศึกษา'
+                : ($stageType === 'waiting_exam_50' ? 'รอสอบก้าวหน้า 50%' : 'รอสอบเล่มสมบูรณ์ 100%');
+            $notifTitle = "เอกสารผ่านการตรวจสอบจากเจ้าหน้าที่แล้ว (สถานะ: {$examLabel})";
+            $mailSubject = "แจ้งผลตรวจเอกสาร: {$examLabel} — {$projectTitle}";
+        } else {
+            $notifTitle = $isPassed100
+                ? 'ยินดีด้วย! โครงงานผ่านสมบูรณ์ 100% สำเร็จการศึกษาเรียบร้อยแล้ว'
+                : 'ยินดีด้วย! โครงงานผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว';
+            $mailSubject = $isPassed100
+                ? "ยินดีด้วย! เล่มโครงงานผ่านการอนุมัติสมบูรณ์ 100% — {$projectTitle}"
+                : "ยินดีด้วย! โครงงานผ่านการสอบก้าวหน้า 50% — {$projectTitle}";
+        }
         $targetUrl = url('/collabora/' . $projectId);
 
         foreach ($stdMembers as $st) {
@@ -1381,22 +1589,43 @@ class Collaboracontroller extends Controller
 
         \App\Models\SystemLogmodel::record('project_publish', "แอดมินเผยแพร่โครงงาน ({$project->title_th}) สู่สาธารณะ", session('id'), 'admin');
 
-        // ยิงแจ้งเตือนให้นักศึกษาทราบว่าเผยแพร่แล้ว
+        // ยิงแจ้งเตือนให้นักศึกษาทราบว่าเผยแพร่แล้ว (ทั้งกล่องข้อความและอีเมล)
         $stdMembers = DB::table('project_members')
             ->join('student', 'project_members.student_id', '=', 'student.student_id')
             ->where('project_members.project_id', $projectId)
-            ->pluck('student.id');
-        foreach ($stdMembers as $sId) {
+            ->select('student.id', 'student.name', 'student.email')
+            ->get();
+        $pubUrl = url('/student');
+        foreach ($stdMembers as $st) {
             \App\Http\Controllers\Boxnotificationcontroller::send(
-                $sId,
+                $st->id,
                 'student',
                 $projectId,
                 'publish',
                 'ยินดีด้วย! โครงงานของท่านได้รับการเผยแพร่สู่สาธารณะแล้ว',
                 $project->title_th,
-                url('/student'),
+                $pubUrl,
                 $adminName
             );
+            if (!empty($st->email) && filter_var($st->email, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    $stdEmail = $st->email;
+                    $stdName = $st->name;
+                    \Illuminate\Support\Facades\Mail::send([], [], function ($message) use ($stdEmail, $stdName, $project, $pubUrl) {
+                        $html = view('theme.massage_send_mail', [
+                            'mailType'     => 'publish',
+                            'studentName'  => $stdName,
+                            'projectTitle' => $project->title_th,
+                            'reviewUrl'    => $pubUrl,
+                        ])->render();
+                        $message->to($stdEmail, $stdName)
+                            ->subject("ยินดีด้วย! โครงงานได้รับการเผยแพร่สู่สาธารณะแล้ว — {$project->title_th}")
+                            ->html($html);
+                    });
+                } catch (\Throwable $e) {
+                    Log::warning("Failed to send publish email to student {$st->email}: " . $e->getMessage());
+                }
+            }
         }
 
         return response()->json([
@@ -1455,10 +1684,92 @@ class Collaboracontroller extends Controller
 
         \App\Models\SystemLogmodel::record('project_unpublish', "แอดมินยกเลิกการเผยแพร่โครงงาน ({$project->title_th})", session('id'), 'admin');
 
+        // แจ้งเตือนนักศึกษาทุกคนในกลุ่มทั้งกล่องข้อความและอีเมลเมื่อยกเลิกเผยแพร่
+        $stdMembers = DB::table('project_members')
+            ->join('student', 'project_members.student_id', '=', 'student.student_id')
+            ->where('project_members.project_id', $projectId)
+            ->select('student.id', 'student.name', 'student.email')
+            ->get();
+        $unpubUrl = url('/student');
+        foreach ($stdMembers as $st) {
+            \App\Http\Controllers\Boxnotificationcontroller::send(
+                $st->id,
+                'student',
+                $projectId,
+                'unpublish',
+                'โครงงานถูกยกเลิกการเผยแพร่ชั่วคราว',
+                $project->title_th,
+                $unpubUrl,
+                $adminName
+            );
+            if (!empty($st->email) && filter_var($st->email, FILTER_VALIDATE_EMAIL)) {
+                try {
+                    $stdEmail = $st->email;
+                    $stdName = $st->name;
+                    \Illuminate\Support\Facades\Mail::send([], [], function ($message) use ($stdEmail, $stdName, $project, $unpubUrl) {
+                        $html = view('theme.massage_send_mail', [
+                            'mailType'     => 'unpublish',
+                            'studentName'  => $stdName,
+                            'projectTitle' => $project->title_th,
+                            'reviewUrl'    => $unpubUrl,
+                        ])->render();
+                        $message->to($stdEmail, $stdName)
+                            ->subject("แจ้งเตือน: โครงงานถูกยกเลิกการเผยแพร่ชั่วคราว — {$project->title_th}")
+                            ->html($html);
+                    });
+                } catch (\Throwable $e) {
+                    Log::warning("Failed to send unpublish email to student {$st->email}: " . $e->getMessage());
+                }
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'ยกเลิกการเผยแพร่โครงงานเรียบร้อยแล้ว สถานะถูกย้อนกลับมาเป็น "ผ่านโครงงานสมบูรณ์"',
             'status'  => 'success',
         ]);
+    }
+
+    /**
+     * [Helper ส่วนกลาง: คำนวณเส้นทางไฟล์ .docx ของโครงงาน]
+     * • ก่อนหน้า: ได้ข้อมูล $project และรายชื่อรหัสนักศึกษาในกลุ่ม
+     * • ทำงาน: ประกอบ relative_folder, file_name, relative_path และ full_path ให้เป็นมาตรฐานเดียว
+     * • ถัดไป: นำไปใช้ทั้งกรองรายการที่มีไฟล์จริงใน Dropdown และเปิดไฟล์ใน Editor
+     */
+    private function resolveProjectFilePath(object $project, $memberStudentIds): array
+    {
+        $type = ($project->type === 'coop') ? 'coop' : 'project';
+        $rawYear = (int)($project->project_year ?? 0);
+        $year = ($rawYear >= 2500) ? (string)$rawYear : (string)(date('Y') + 543);
+
+        $last3Digits = [];
+        foreach ($memberStudentIds as $sidRaw) {
+            $sid = trim((string)$sidRaw);
+            $last3Digits[] = strlen($sid) >= 3 ? substr($sid, -3) : $sid;
+        }
+        $groupFolder = !empty($last3Digits) ? implode('_', $last3Digits) : 'group_' . $project->id;
+
+        $rawTitle = !empty(trim($project->title_th ?? ''))
+            ? trim($project->title_th)
+            : (!empty(trim($project->title_en ?? '')) ? trim($project->title_en) : 'โครงงาน_' . $project->id);
+
+        $cleanTitle = preg_replace('/[\\\\\/:\*\?"<>\|]/', '_', $rawTitle);
+        $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle)) ?: 'project_' . $project->id;
+
+        $relativeFolder = "document/student/{$type}/{$year}/{$groupFolder}";
+        $odtRel = "{$relativeFolder}/{$cleanTitle}.odt";
+        $docxRel = "{$relativeFolder}/{$cleanTitle}.docx";
+        $useOdt = file_exists(public_path($odtRel));
+        $fileName = $useOdt ? "{$cleanTitle}.odt" : "{$cleanTitle}.docx";
+        $relativePath = $useOdt ? $odtRel : $docxRel;
+
+        return [
+            'group_folder'    => $groupFolder,
+            'relative_folder' => $relativeFolder,
+            'file_name'       => $fileName,
+            'relative_path'   => $relativePath,
+            'full_path'       => public_path($relativePath),
+            'clean_title'     => $cleanTitle,
+        ];
     }
 }

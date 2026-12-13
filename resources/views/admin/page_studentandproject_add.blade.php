@@ -4,8 +4,8 @@
         <div class="page-heading mb-3 py-2">
             <div class="row align-items-center gy-2">
                 <div class="col-12 col-sm-6">
-                    <h3 class="m-0 fs-4">
-                        <i class="fas fa-user-plus me-2"></i>เพิ่มข้อมูลนักศึกษา
+                    <h3 class="m-0">
+                        <i class="fas fa-user-plus me-2"></i>เพิ่มข้อมูลโครงงานและนักศึกษา
                     </h3>
                     <p class="text-muted small m-0 mt-1">นำเข้าข้อมูลนักศึกษาและกลุ่มโครงงานจากไฟล์ CSV
                         หรือกรอกเพิ่มรายคน</p>
@@ -27,7 +27,11 @@
                 </button>
                 <span class="tab-divider">|</span>
                 <button type="button" class="step-btn" id="tabModeManual" onclick="switchAddMode('manual')">
-                    <i class="fas fa-user-edit me-2 text-primary"></i>2. กรอกเพิ่มรายคนด้วยตนเอง (Manual Form)
+                    <i class="fas fa-user-plus me-2 text-primary"></i>2. เพิ่มนักศึกษาใหม่เข้าโครงงาน
+                </button>
+                <span class="tab-divider">|</span>
+                <button type="button" class="step-btn" id="tabModeExistingStudent" onclick="switchAddMode('existing_student')">
+                    <i class="fas fa-folder-plus me-2 text-info"></i>3. เพิ่มกลุ่มโครงงานและดึงนักศึกษาเข้ากลุ่ม
                 </button>
             </div>
 
@@ -292,6 +296,51 @@
                         tr.row-anomaly:hover > td {
                             background-color: #ffe4e6 !important;
                         }
+
+                        /* ==============================================================
+                           บล็อก: ปุ่มเลือกประเภทรายวิชา (Segmented Pill Buttons)
+                           • Inactive: พื้นหลังขาว กรอบสีชัดเจน ตัวหนังสือ/ไอคอนมีสี (เหมือนปุ่มสหกิจ)
+                           • Active: พื้นหลังทึบเด่นชัด ตัวหนังสือ/ไอคอนสีขาวบริสุทธิ์ (เหมือนปุ่มโครงงาน)
+                           • สองปุ่มกว้าง 50% เท่ากันเป๊ะ มนรอบตัว 8px รองรับทุกหน้าจอ (มือถือ, ไอแพด, คอม)
+                           ============================================================== */
+                        .btn-subject-type-project {
+                            flex: 1 1 50%;
+                            border: 1.5px solid #3b82f6 !important;
+                            background-color: #ffffff !important;
+                            color: #1d4ed8 !important;
+                            border-radius: 8px !important;
+                            font-weight: 500;
+                            transition: all 0.2s ease;
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            cursor: pointer;
+                        }
+                        .btn-check:checked + .btn-subject-type-project {
+                            background-color: #2563eb !important;
+                            border-color: #2563eb !important;
+                            color: #ffffff !important;
+                            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.25);
+                        }
+                        .btn-subject-type-coop {
+                            flex: 1 1 50%;
+                            border: 1.5px solid #10b981 !important;
+                            background-color: #ffffff !important;
+                            color: #047857 !important;
+                            border-radius: 8px !important;
+                            font-weight: 500;
+                            transition: all 0.2s ease;
+                            display: inline-flex;
+                            align-items: center;
+                            justify-content: center;
+                            cursor: pointer;
+                        }
+                        .btn-check:checked + .btn-subject-type-coop {
+                            background-color: #059669 !important;
+                            border-color: #059669 !important;
+                            color: #ffffff !important;
+                            box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.25);
+                        }
                     </style>
 
                     <!-- แถบสลับดูข้อมูล Live Preview แต่ละส่วน (Step Tabs) พร้อมช่องค้นหาทางขวา -->
@@ -410,18 +459,13 @@
                                         <thead class="table-light text-nowrap">
                                             <tr>
                                                 <th scope="col" class="text-center" width="4%">ลำดับ</th>
-                                                <th scope="col" class="text-center" width="12%">รหัสนักศึกษา
-                                                </th>
-                                                <th scope="col" class="text-center" width="7%">ชื่อเล่น</th>
-                                                <th scope="col" width="18%">ชื่อ-นามสกุล</th>
-                                                <th scope="col" class="text-center" width="8%">วิชา</th>
-                                                <th scope="col" class="text-center" width="12%">สถานะนักศึกษา
-                                                </th>
-                                                <th scope="col" class="text-center" width="9%">กลุ่มโครงงาน
-                                                </th>
-                                                <th scope="col" class="text-center" width="5%">สถานะในระบบ
-                                                </th>
-                                                <th scope="col" class="text-center" width="9%">หมายเหตุ</th>
+                                                <th scope="col" class="text-center" width="14%">รหัสนักศึกษา</th>
+                                                <th scope="col" class="text-center" width="8%">ชื่อเล่น</th>
+                                                <th scope="col" width="22%">ชื่อ-นามสกุล</th>
+                                                <th scope="col" class="text-center" width="9%">วิชา</th>
+                                                <th scope="col" class="text-center" width="13%">สถานะนักศึกษา</th>
+                                                <th scope="col" class="text-center" width="8%">สถานะในระบบ</th>
+                                                <th scope="col" class="text-center" width="12%">หมายเหตุ</th>
                                                 <th scope="col" class="text-center" width="10%">จัดการ</th>
                                             </tr>
                                         </thead>
@@ -484,11 +528,10 @@
                                         <thead class="table-light text-nowrap">
                                             <tr>
                                                 <th scope="col" class="text-center" width="4%">ลำดับ</th>
-                                                <th scope="col" class="text-center" width="9%">ประเภท</th>
-                                                <th scope="col" class="text-center" width="13%">รหัส / ลำดับกลุ่ม</th>
-                                                <th scope="col" width="22%">ชื่อรายการ (นักศึกษา / โครงงาน)</th>
-                                                <th scope="col" width="38%">ปัญหา / ข้อผิดปกติที่ตรวจพบ</th>
-                                                <th scope="col" class="text-center" width="14%">จัดการ</th>
+                                                <th scope="col" class="text-center" width="12%">ประเภท</th>
+                                                <th scope="col" width="28%">ชื่อรายการ (นักศึกษา / โครงงาน)</th>
+                                                <th scope="col" width="44%">ปัญหา / ข้อผิดปกติที่ตรวจพบ</th>
+                                                <th scope="col" class="text-center" width="12%">จัดการ</th>
                                             </tr>
                                         </thead>
                                         <tbody id="tbodyPreviewAnomalies">
@@ -623,14 +666,16 @@
 
                                             <div class="col-12 col-md-6">
                                                 <label for="phone"
-                                                    class="form-label fw-medium">เบอร์โทรศัพท์</label>
+                                                    class="form-label fw-medium">เบอร์โทรศัพท์ (10 หลัก)</label>
                                                 <input type="tel" id="phone" name="phone"
-                                                    class="form-control" placeholder="เช่น 081-234-5678"
-                                                    maxlength="20" value="{{ old('phone') }}">
+                                                    class="form-control" placeholder="เช่น 0812345678"
+                                                    maxlength="10" inputmode="numeric"
+                                                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
+                                                    value="{{ old('phone') }}">
                                                 <div class="d-flex justify-content-between align-items-center mt-1">
                                                     <div class="form-text small text-muted"></div>
                                                     <div class="form-text small text-muted ms-auto text-end"
-                                                        id="counter_phone">20/20</div>
+                                                        id="counter_phone">10/10</div>
                                                 </div>
                                             </div>
 
@@ -647,7 +692,10 @@
                                                         ผ่านโครงงานแล้ว (passed)</option>
                                                     <option value="missing"
                                                         {{ old('status_student') == 'missing' ? 'selected' : '' }}>
-                                                        ขาดการติดต่อ/หายไปนาน (missing)</option>
+                                                        ขาดการติดต่อ/พ้นสภาพ (missing)</option>
+                                                    <option value="no_project"
+                                                        {{ old('status_student') == 'no_project' ? 'selected' : '' }}>
+                                                        ยังไม่มีโครงงาน (no_project)</option>
                                                 </select>
                                             </div>
 
@@ -723,14 +771,14 @@
                                                 <!-- ประเภทวิชา -->
                                                 <div class="col-12 col-md-5">
                                                     <label class="form-label fw-medium d-block">ประเภทรายวิชา <span class="text-danger">*</span></label>
-                                                    <div class="btn-group w-100" role="group">
+                                                    <div class="d-flex gap-2 w-100" role="group">
                                                         <input type="radio" class="btn-check" name="filter_project_type" id="filterTypeProject" value="project" checked autocomplete="off">
-                                                        <label class="btn btn-outline-primary py-2" for="filterTypeProject">
+                                                        <label class="btn btn-subject-type-project py-2" for="filterTypeProject">
                                                             <i class="fas fa-project-diagram me-1"></i> โครงงาน (498)
                                                         </label>
 
                                                         <input type="radio" class="btn-check" name="filter_project_type" id="filterTypeCoop" value="coop" autocomplete="off">
-                                                        <label class="btn btn-outline-success py-2" for="filterTypeCoop">
+                                                        <label class="btn btn-subject-type-coop py-2" for="filterTypeCoop">
                                                             <i class="fas fa-building me-1"></i> สหกิจ (497)
                                                         </label>
                                                     </div>
@@ -762,33 +810,30 @@
                                                         ปีที่ทำโครงงาน <span class="text-danger">*</span>
                                                     </label>
                                                     <select id="new_project_year" name="new_project_year" class="custom-select-smooth">
-                                                        @if(isset($existingYears) && count($existingYears) > 0)
-                                                            @foreach($existingYears as $yr)
-                                                                 <option value="{{ $yr }}" {{ $yr == $currentYear ? 'selected' : '' }}>ปี พ.ศ. {{ $yr }}</option>
-                                                            @endforeach
-                                                        @else
-                                                            <option value="{{ $currentYear }}">ปี พ.ศ. {{ $currentYear }}</option>
-                                                        @endif
+                                                        @php $targetNewYears = $newProjectYears ?? $existingYears ?? [$currentYear]; @endphp
+                                                        @foreach($targetNewYears as $yr)
+                                                            <option value="{{ $yr }}" {{ $yr == $currentYear ? 'selected' : '' }}>ปี พ.ศ. {{ $yr }}</option>
+                                                        @endforeach
                                                     </select>
                                                 </div>
 
                                                 <div class="col-12 col-md-6">
                                                     <label class="form-label fw-medium d-block">ประเภทรายวิชา <span class="text-danger">*</span></label>
-                                                    <div class="btn-group w-100" role="group">
+                                                    <div class="d-flex gap-2 w-100" role="group">
                                                         <input type="radio" class="btn-check" name="new_project_type" id="newTypeProject" value="project" checked autocomplete="off">
-                                                        <label class="btn btn-outline-primary py-2" for="newTypeProject">
+                                                        <label class="btn btn-subject-type-project py-2" for="newTypeProject">
                                                             <i class="fas fa-project-diagram me-1"></i> โครงงาน (498)
                                                         </label>
 
                                                         <input type="radio" class="btn-check" name="new_project_type" id="newTypeCoop" value="coop" autocomplete="off">
-                                                        <label class="btn btn-outline-success py-2" for="newTypeCoop">
+                                                        <label class="btn btn-subject-type-coop py-2" for="newTypeCoop">
                                                             <i class="fas fa-building me-1"></i> สหกิจ (497)
                                                         </label>
                                                     </div>
                                                 </div>
 
-                                                <!-- คณะกรรมการและอาจารย์ที่ปรึกษา (4 ท่าน) -->
-                                                <div class="col-12 col-md-6 col-lg-3">
+                                                <!-- คณะกรรมการที่ปรึกษาหลัก (3 ท่าน) -->
+                                                <div class="col-12 col-md-4">
                                                     <label for="new_advisor_president_id" class="form-label fw-medium">อาจารย์ที่ปรึกษาประธาน</label>
                                                     <select id="new_advisor_president_id" name="new_advisor_president_id" class="custom-select-smooth">
                                                         <option value="">ไม่ระบุ / ระบุภายหลัง</option>
@@ -798,7 +843,7 @@
                                                     </select>
                                                 </div>
 
-                                                <div class="col-12 col-md-6 col-lg-3">
+                                                <div class="col-12 col-md-4">
                                                     <label for="new_advisor_committee_1_id" class="form-label fw-medium">กรรมการ 1</label>
                                                     <select id="new_advisor_committee_1_id" name="new_advisor_committee_1_id" class="custom-select-smooth">
                                                         <option value="">ไม่ระบุ / ระบุภายหลัง</option>
@@ -808,7 +853,7 @@
                                                     </select>
                                                 </div>
 
-                                                <div class="col-12 col-md-6 col-lg-3">
+                                                <div class="col-12 col-md-4">
                                                     <label for="new_advisor_committee_2_id" class="form-label fw-medium">กรรมการ 2</label>
                                                     <select id="new_advisor_committee_2_id" name="new_advisor_committee_2_id" class="custom-select-smooth">
                                                         <option value="">ไม่ระบุ / ระบุภายหลัง</option>
@@ -818,21 +863,23 @@
                                                     </select>
                                                 </div>
 
-                                                <div class="col-12 col-md-6 col-lg-3">
-                                                    <label for="new_advisor_special" class="form-label fw-medium">อาจารย์ที่ปรึกษาพิเศษ</label>
-                                                    <select id="new_advisor_special" name="new_advisor_special" class="custom-select-smooth">
-                                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
-                                                        <optgroup label="อาจารย์ในระบบ">
-                                                            @foreach($teachers->where('role', 'teacher') as $t)
-                                                                <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
-                                                            @endforeach
-                                                        </optgroup>
-                                                        <optgroup label="เจ้าหน้าที่ในระบบ">
-                                                            @foreach($teachers->where('role', 'officer') as $t)
-                                                                <option value="{{ $t->id }}">{{ $t->name }} (เจ้าหน้าที่)</option>
-                                                            @endforeach
-                                                        </optgroup>
-                                                    </select>
+                                                <!-- อาจารย์ที่ปรึกษาพิเศษ (เพิ่มได้เรื่อยๆ สไตล์เดียวกับหน้าแก้ไข Modal) -->
+                                                <div class="col-12 mt-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <div>
+                                                            <label class="form-label fw-medium mb-0">อาจารย์ที่ปรึกษาพิเศษ (ถ้ามี)</label>
+                                                            <div class="small text-muted" style="font-size: 12px;">สามารถเลือกอาจารย์/เจ้าหน้าที่ในระบบ หรือระบุบุคคลภายนอกได้</div>
+                                                        </div>
+                                                        <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap" id="btnAddNewSpecialAdvisor" onclick="addNewSpecialAdvisorRow()">
+                                                            <i class="fas fa-plus me-1"></i>เพิ่มที่ปรึกษาพิเศษ
+                                                        </button>
+                                                    </div>
+                                                    <div class="row g-3" id="newSpecialAdvisorsContainer">
+                                                        <!-- แถวที่ปรึกษาพิเศษแบบไดนามิกจะถูกสร้างที่นี่ -->
+                                                    </div>
+                                                    <div id="emptyNewSpecialAdvisorAlert" class="text-secondary small py-2 px-3 border rounded bg-white mt-1" style="font-size: 13px;">
+                                                        <i class="fas fa-info-circle me-1 text-muted"></i>ยังไม่มีอาจารย์ที่ปรึกษาพิเศษ (กดปุ่ม &quot;+ เพิ่มที่ปรึกษาพิเศษ&quot; เพื่อระบุ)
+                                                    </div>
                                                 </div>
 
                                                 <div class="col-12 col-md-6">
@@ -877,24 +924,17 @@
                                             </div>
 
                                             <div class="col-12 col-md-6">
-                                                <label for="password" class="form-label fw-medium">รหัสผ่าน</label>
-                                                <div class="input-group">
-                                                    <input type="password" id="password" name="password"
-                                                        class="form-control" placeholder="เริ่มต้นใช้รหัสนักศึกษา (หรือระบุใหม่ 8 ตัวขึ้นไป)"
-                                                        maxlength="50"
-                                                        autocomplete="new-password">
-                                                    <button class="btn btn-outline-secondary" type="button"
-                                                        onclick="togglePasswordVisibility('password', 'eyeIcon1')"
-                                                        title="แสดง/ซ่อนรหัสผ่าน">
-                                                        <i class="fas fa-eye" id="eyeIcon1"></i>
-                                                    </button>
-                                                </div>
-                                                <div class="d-flex justify-content-between align-items-center mt-1">
-                                                    <div class="form-text small text-muted">
-                                                        <i class="fas fa-shield-alt text-primary me-1"></i>เริ่มต้นจะใช้รหัสนักศึกษาเป็นรหัสผ่านให้อัตโนมัติ (หากระบุใหม่ต้องมีอย่างน้อย 8 ตัวอักษร พร้อมตัวเลขและอักขระพิเศษ)
+                                                <label class="form-label fw-medium text-dark">
+                                                    <i class="fas fa-key text-primary me-1"></i>การกำหนดรหัสผ่านเข้าใช้งาน
+                                                </label>
+                                                <div class="p-3 border rounded-3 bg-light d-flex align-items-center gap-3">
+                                                    <div class="d-inline-flex justify-content-center align-items-center bg-primary-subtle text-primary rounded-circle flex-shrink-0" style="width: 38px; height: 38px; font-size: 16px;">
+                                                        <i class="fas fa-envelope-open-text"></i>
                                                     </div>
-                                                    <div class="form-text small text-muted ms-auto text-end"
-                                                        id="counter_password">50/50</div>
+                                                    <div style="font-size: 13px; line-height: 1.5;" class="text-secondary">
+                                                        <strong class="text-dark d-block">ส่งลิงก์ตั้งรหัสผ่านอัตโนมัติ</strong>
+                                                        ระบบไม่มีการกำหนดรหัสผ่านเริ่มต้น โดยจะส่งอีเมลแจ้งเตือนพร้อมลิงก์ให้นักศึกษาเข้าไปกำหนดรหัสผ่านด้วยตนเอง
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -915,6 +955,248 @@
                     </div>
                 </form>
             </div>
+
+            <!-- =========================================================
+                 โหมดที่ 3: เพิ่มกลุ่มโครงงานและดึงนักศึกษาเข้ากลุ่ม
+                 ========================================================= -->
+            <div id="modeExistingStudentContainer" class="d-none">
+                <form action="{{ url('pc-csmju/admin/student/existing-project') }}" method="POST" id="formAddProjectWithMembers">
+                    @csrf
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4" style="border: 1px solid #e2e8f0 !important;">
+                        <div class="card-header bg-white py-3 px-4 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2" style="border-color: #e2e8f0 !important;">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-1">
+                                    <i class="fas fa-folder-plus text-info me-2"></i> เพิ่มกลุ่มโครงงานใหม่และดึงนักศึกษาเข้ากลุ่ม
+                                </h5>
+                                <span class="text-muted small">
+                                    กำหนดรายละเอียดกลุ่มโครงงาน และเลือกดึงนักศึกษาที่มีสถานะขาดการติดต่อ หรือยกเลิกโครงงาน เข้ามาร่วมกลุ่มใหม่
+                                </span>
+                            </div>
+                            <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2 rounded-pill">
+                                นักศึกษาที่พร้อมดึงเข้ากลุ่ม: {{ count($availableExistingStudents ?? []) }} คน
+                            </span>
+                        </div>
+
+                        <div class="card-body p-4">
+                            <!-- หมวดที่ 1: ข้อมูลโครงงาน (Project Info ตามแบบรูปที่ผู้ใช้ส่งมา) -->
+                            <div class="d-flex align-items-center border-bottom pb-2 mb-3" style="border-color: #e2e8f0 !important;">
+                                <span class="d-inline-flex justify-content-center align-items-center bg-primary-subtle text-primary rounded-circle me-2" style="width: 28px; height: 28px; font-size: 13px;">
+                                    <i class="fas fa-folder"></i>
+                                </span>
+                                <h6 class="fw-bold text-dark mb-0">ข้อมูลโครงงาน</h6>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <!-- ประเภทวิชา -->
+                                <div class="col-12 col-md-4">
+                                    <label for="exist_new_project_type" class="form-label fw-medium">
+                                        ประเภทวิชา <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="custom-select-smooth" id="exist_new_project_type" name="new_project_type" onchange="toggleExistCompanyBox(this.value)">
+                                        <option value="project" selected>โครงงาน (498)</option>
+                                        <option value="coop">สหกิจศึกษา (497)</option>
+                                    </select>
+                                </div>
+
+                                <!-- ปีที่ทำโครงงาน -->
+                                <div class="col-12 col-md-4">
+                                    <label for="exist_new_project_year" class="form-label fw-medium">
+                                        ปีที่ทำโครงงาน <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="exist_new_project_year" name="new_project_year" class="custom-select-smooth">
+                                        @php $targetNewYears = $newProjectYears ?? $existingYears ?? [$currentYear]; @endphp
+                                        @foreach($targetNewYears as $yr)
+                                            <option value="{{ $yr }}" {{ $yr == $currentYear ? 'selected' : '' }}>ปี พ.ศ. {{ $yr }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <!-- สถานะโครงงาน -->
+                                <div class="col-12 col-md-4">
+                                    <label for="exist_new_project_status" class="form-label fw-medium">
+                                        สถานะโครงงาน <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="exist_new_project_status" name="new_project_status" class="custom-select-smooth">
+                                        <option value="wait" selected>กำลังดำเนินการ (wait)</option>
+                                        <option value="passed_50">ผ่านสอบ 50% (passed 50%)</option>
+                                        <option value="success">ผ่านสอบ 100% / สำเร็จ (success)</option>
+                                    </select>
+                                </div>
+
+                                <!-- ชื่อโครงงาน (ภาษาไทย) -->
+                                <div class="col-12 col-md-6">
+                                    <label for="exist_new_project_title_th" class="form-label fw-medium">
+                                        ชื่อโครงงาน (ภาษาไทย) <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" id="exist_new_project_title_th" name="new_project_title_th" class="form-control" placeholder="เช่น ระบบจัดการคลังสินค้าอัจฉริยะ" maxlength="255" required>
+                                </div>
+
+                                <!-- ชื่อโครงงาน (ภาษาอังกฤษ) -->
+                                <div class="col-12 col-md-6">
+                                    <label for="exist_new_project_title_en" class="form-label fw-medium">
+                                        ชื่อโครงงาน (ภาษาอังกฤษ)
+                                    </label>
+                                    <input type="text" id="exist_new_project_title_en" name="new_project_title_en" class="form-control" placeholder="เช่น Smart Inventory Management System" maxlength="255">
+                                </div>
+
+                                <!-- ข้อมูลสถานที่ฝึก/บริษัท (กรณีเลือกสหกิจ) -->
+                                <div class="col-12 d-none" id="existBoxNewCompany">
+                                    <label for="exist_new_company_name" class="form-label fw-medium text-success">
+                                        <i class="fas fa-building me-1"></i> สถานที่ฝึก / บริษัท / หน่วยงาน (สำหรับสหกิจศึกษา) <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" id="exist_new_company_name" name="new_company_name" class="form-control" placeholder="เช่น บริษัท บีทีเอส กรุ๊ป โฮลดิ้งส์ จำกัด (มหาชน)">
+                                </div>
+
+                                <!-- หมายเหตุโครงงาน -->
+                                <div class="col-12">
+                                    <label for="exist_new_project_remark" class="form-label fw-medium">หมายเหตุโครงงาน</label>
+                                    <textarea id="exist_new_project_remark" name="new_project_remark" class="form-control" rows="2" placeholder="ระบุหมายเหตุเพิ่มเติมของกลุ่มโครงงาน (ถ้ามี)"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- หมวดที่ 2: อาจารย์ที่ปรึกษาและกรรมการ -->
+                            <div class="d-flex align-items-center border-bottom pb-2 mb-3 mt-4" style="border-color: #e2e8f0 !important;">
+                                <span class="d-inline-flex justify-content-center align-items-center bg-primary-subtle text-primary rounded-circle me-2" style="width: 28px; height: 28px; font-size: 13px;">
+                                    <i class="fas fa-chalkboard-teacher"></i>
+                                </span>
+                                <h6 class="fw-bold text-dark mb-0">อาจารย์ที่ปรึกษาและกรรมการ</h6>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-12 col-md-4">
+                                    <label for="exist_new_advisor_president_id" class="form-label fw-medium">อาจารย์ที่ปรึกษาประธาน</label>
+                                    <select id="exist_new_advisor_president_id" name="new_advisor_president_id" class="custom-select-smooth">
+                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
+                                        @foreach($teachers->where('role', 'teacher') as $t)
+                                            <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label for="exist_new_advisor_committee_1_id" class="form-label fw-medium">กรรมการ 1</label>
+                                    <select id="exist_new_advisor_committee_1_id" name="new_advisor_committee_1_id" class="custom-select-smooth">
+                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
+                                        @foreach($teachers->where('role', 'teacher') as $t)
+                                            <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label for="exist_new_advisor_committee_2_id" class="form-label fw-medium">กรรมการ 2</label>
+                                    <select id="exist_new_advisor_committee_2_id" name="new_advisor_committee_2_id" class="custom-select-smooth">
+                                        <option value="">ไม่ระบุ / ระบุภายหลัง</option>
+                                        @foreach($teachers->where('role', 'teacher') as $t)
+                                            <option value="{{ $t->id }}">{{ $t->name }} (อาจารย์)</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <!-- ที่ปรึกษาพิเศษ -->
+                                <div class="col-12 mt-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <div>
+                                            <label class="form-label fw-medium mb-0">อาจารย์ที่ปรึกษาพิเศษ (ถ้ามี)</label>
+                                            <div class="small text-muted" style="font-size: 12px;">สามารถเลือกอาจารย์/เจ้าหน้าที่ในระบบ หรือระบุบุคคลภายนอกได้</div>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap" onclick="addNewSpecialAdvisorRowToContainer('#existSpecialAdvisorsContainer', '#emptyExistSpecialAdvisorAlert')">
+                                            <i class="fas fa-plus me-1"></i>เพิ่มที่ปรึกษาพิเศษ
+                                        </button>
+                                    </div>
+                                    <div class="row g-3" id="existSpecialAdvisorsContainer">
+                                        <!-- แถวที่ปรึกษาพิเศษแบบไดนามิกจะถูกสร้างที่นี่ -->
+                                    </div>
+                                    <div id="emptyExistSpecialAdvisorAlert" class="text-secondary small py-2 px-3 border rounded bg-white mt-1" style="font-size: 13px;">
+                                        <i class="fas fa-info-circle me-1 text-muted"></i>ยังไม่มีอาจารย์ที่ปรึกษาพิเศษ (กดปุ่ม &quot;+ เพิ่มที่ปรึกษาพิเศษ&quot; เพื่อระบุ)
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- หมวดที่ 3: สมาชิกในกลุ่มโครงงาน (นักศึกษา) -->
+                            <div class="d-flex align-items-center border-bottom pb-2 mb-3 mt-4" style="border-color: #e2e8f0 !important;">
+                                <span class="d-inline-flex justify-content-center align-items-center bg-primary-subtle text-primary rounded-circle me-2" style="width: 28px; height: 28px; font-size: 13px;">
+                                    <i class="fas fa-users"></i>
+                                </span>
+                                <h6 class="fw-bold text-dark mb-0">สมาชิกในกลุ่มโครงงาน (นักศึกษา)</h6>
+                            </div>
+
+                            <p class="text-muted small mb-3">
+                                <i class="fas fa-info-circle text-info me-1"></i>
+                                เลือกดึงนักศึกษาที่มีสถานะ <strong>ขาดการติดต่อ (missing)</strong> หรือ <strong>ยกเลิกโครงงาน (cancelled)</strong> หรือยังไม่มีกลุ่ม เข้ามาเป็นสมาชิกในโครงงานนี้ (ประวัติเดิมของนักศึกษาจะยังคงอยู่ และสถานะจะถูกปรับให้สอดคล้องกับโครงงานอัตโนมัติ)
+                            </p>
+
+                            <!-- กล่องเพิ่มสมาชิกเข้ากลุ่มใหม่ -->
+                            <div class="p-3 border rounded-3 bg-light mb-3">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-12 col-md-9">
+                                        <label for="selectAddExistingMember" class="form-label fw-medium small mb-1">
+                                            เลือกนักศึกษาเพื่อเพิ่มเข้ากลุ่ม (ไม่มีโครงงาน / ขาดการติดต่อ / ยกเลิกโครงงาน):
+                                        </label>
+                                        <select id="selectAddExistingMember" class="custom-select-smooth">
+                                            <option value="">-- เลือกนักศึกษาเพื่อดึงเข้ากลุ่ม --</option>
+                                            @foreach($availableExistingStudents ?? [] as $st)
+                                                @php
+                                                    /** @var object $st */
+                                                    $stId = data_get($st, 'student_id', '');
+                                                    $stName = data_get($st, 'name', '');
+                                                    $stStatus = data_get($st, 'computed_status') ?? data_get($st, 'status_student') ?? 'no_project';
+                                                    $stStatusText = data_get($st, 'computed_status_text') ?? match($stStatus) {
+                                                        'passed' => 'ผ่านแล้ว',
+                                                        'doing' => 'กำลังทำ',
+                                                        'missing' => 'ขาดการติดต่อ',
+                                                        'cancelled' => 'ยกเลิกโครงงาน',
+                                                        default => 'ยังไม่มีโครงงาน'
+                                                    };
+                                                @endphp
+                                                <option value="{{ $stId }}"
+                                                    data-name="{{ $stName }}"
+                                                    data-status="{{ $stStatus }}"
+                                                    data-status-text="{{ $stStatusText }}">
+                                                    {{ $stId }} - {{ $stName }} [สถานะ: {{ $stStatusText }}]
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-md-3 d-flex align-items-end mt-md-4">
+                                        <button type="button" class="btn btn-primary w-100 shadow-sm" onclick="addSelectedMemberToNewProject()">
+                                            <i class="fas fa-user-plus me-1"></i> เพิ่มเข้ากลุ่ม
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ตารางแสดงสมาชิกที่เลือกเข้ากลุ่ม -->
+                            <div class="table-responsive mb-2">
+                                <table class="table table-bordered table-hover align-middle mb-0" id="tableNewProjectMembers">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th width="8%" class="text-center">ลำดับ</th>
+                                            <th width="25%">รหัสนักศึกษา</th>
+                                            <th width="35%">ชื่อ-นามสกุล</th>
+                                            <th width="20%" class="text-center">สถานะเดิมในระบบ</th>
+                                            <th width="12%" class="text-center">จัดการ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="newProjectMembersContainer">
+                                        <!-- สมาชิกที่เลือกจะแสดงที่นี่แบบไดนามิก -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div id="emptyNewProjectMembersAlert" class="text-secondary small py-2 px-3 border rounded bg-white mt-1 text-center" style="font-size: 13px;">
+                                <i class="fas fa-exclamation-circle me-1 text-warning"></i>ยังไม่มีสมาชิกในกลุ่ม (กรุณาเลือกนักศึกษาจาก Dropdown ด้านบนแล้วกด &quot;+ เพิ่มเข้ากลุ่ม&quot;)
+                            </div>
+                        </div>
+
+                        <!-- Card Footer -->
+                        <div class="card-footer bg-light px-4 py-3 border-0 d-flex flex-wrap justify-content-end gap-2">
+                            <button type="submit" class="btn btn-success px-4 shadow-sm" id="btnSubmitNewProjectWithMembers">
+                                <i class="fas fa-save me-1"></i> บันทึกกลุ่มโครงงานและเชื่อมโยงสมาชิก
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>            </div>
 
         </div>
     </div>

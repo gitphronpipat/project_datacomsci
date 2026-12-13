@@ -90,22 +90,27 @@ window.globalParsedData = null;
 // ก้อนที่ 2: สลับโหมดการเพิ่มข้อมูล (CSV Import VS กรอกข้อมูลทีละคน)
 // ==============================================================================
 /**
- * ฟังก์ชันสลับโหมดระหว่าง 'csv' (นำเข้าไฟล์) และ 'manual' (กรอกข้อมูลทีละคน)
- * @param {string} mode - 'csv' หรือ 'manual'
+ * ฟังก์ชันสลับโหมดระหว่าง 'csv' (นำเข้าไฟล์), 'manual' (นักศึกษาใหม่), และ 'existing_student' (นักศึกษาเก่า)
+ * @param {string} mode - 'csv', 'manual', หรือ 'existing_student'
  */
 function switchAddMode(mode) {
     $('#mainStepTabs').removeClass('d-none');
     $('#btnBackPage').removeClass('d-none');
+    $('#tabModeCsv, #tabModeManual, #tabModeExistingStudent').removeClass('active');
+    $('#modeCsvContainer, #modeManualContainer, #modeExistingStudentContainer').addClass('d-none');
+
     if (mode === 'csv') {
         $('#tabModeCsv').addClass('active');
-        $('#tabModeManual').removeClass('active');
         $('#modeCsvContainer').removeClass('d-none');
-        $('#modeManualContainer').addClass('d-none');
+    } else if (mode === 'existing_student') {
+        $('#tabModeExistingStudent').addClass('active');
+        $('#modeExistingStudentContainer').removeClass('d-none');
+        if (window.initCustomSelectSmooth) {
+            window.initCustomSelectSmooth(document.getElementById('modeExistingStudentContainer'));
+        }
     } else {
         $('#tabModeManual').addClass('active');
-        $('#tabModeCsv').removeClass('active');
         $('#modeManualContainer').removeClass('d-none');
-        $('#modeCsvContainer').addClass('d-none');
     }
 }
 window.switchAddMode = switchAddMode; // เผื่อเรียกจาก onclick ใน Blade
@@ -310,17 +315,28 @@ $(document).ready(function () {
         switchProjectMode($(this).val());
     });
 
-    // ฟังก์ชันเชื่อมโยงสถานะนักศึกษากับการแสดงผลของหมวดที่ 2 (ข้อมูลกลุ่มและโครงงาน)
+    // [บล็อก: ซิงค์สถานะนักศึกษากับการเข้าถึงกลุ่มโครงงาน]
+    // ทำงานก่อน: เมื่อโหลดหน้าเว็บหรือเมื่อผู้ใช้เปลี่ยนสถานะนักศึกษา
+    // ทำงานต่อ: ปิด/เปิดโหมดสร้างกลุ่มใหม่ และกรองรายชื่อกลุ่มโครงงานเดิมให้ตรงตามสถานะ
     function syncProjectSectionWithStudentStatus() {
         const status = $('#status_student').val();
         const $section = $('#sectionProjectGroup');
+        const $cardModeCreate = $('#cardModeCreate');
+        const $modeCreateInput = $('#modeCreate');
 
-        if (status === 'no_project') {
-            // หากเลือก "ยังไม่มีโครงงาน" ให้ซ่อนหมวดข้อมูลกลุ่มทั้งหมด
-            $section.addClass('d-none');
+        // แสดงหมวดข้อมูลกลุ่มและโครงงานเสมอ (นักศึกษาทุกสถานะรวมถึงขาดการติดต่อ สามารถเข้ากลุ่มโครงงานได้)
+        $section.removeClass('d-none');
+
+        if (status === 'passed') {
+            // นักศึกษาที่ผ่านโครงงานแล้ว: ปิดโหมดสร้างกลุ่มใหม่ และบังคับเข้ากลุ่มเดิมที่สำเร็จแล้วเท่านั้น
+            $cardModeCreate.addClass('opacity-50 pe-none');
+            $modeCreateInput.prop('disabled', true);
+            $('#modeJoin').prop('checked', true);
+            switchProjectMode('join_existing');
         } else {
-            // หากเลือกสถานะอื่น (เช่น กำลังทำโครงงาน, ผ่านโครงงานแล้ว) ให้แสดงหมวดกลุ่ม
-            $section.removeClass('d-none');
+            // นักศึกษาที่กำลังทำโครงงาน หรือ ขาดการติดต่อ (missing): เปิดให้เข้ากลุ่มเดิมหรือเปิดกลุ่มได้ตามปกติ
+            $cardModeCreate.removeClass('opacity-50 pe-none');
+            $modeCreateInput.prop('disabled', false);
             let currentMode = $('input[name="project_mode"]:checked').val();
             if (currentMode !== 'create_new' && currentMode !== 'join_existing') {
                 $('#modeJoin').prop('checked', true);
@@ -328,6 +344,8 @@ $(document).ready(function () {
             }
             switchProjectMode(currentMode);
         }
+
+        updateExistingProjectsDropdown();
     }
 
     // ผูก Event เมื่อเปลี่ยนสถานะนักศึกษา
@@ -342,6 +360,7 @@ $(document).ready(function () {
     function updateExistingProjectsDropdown() {
         const selectedYear = String($('#filter_project_year').val() || '').trim();
         const selectedType = String($('input[name="filter_project_type"]:checked').val() || 'project').trim().toLowerCase();
+        const studentStatus = String($('#status_student').val() || 'doing').trim().toLowerCase();
         const $select = $('#existing_project_id');
         const $infoBox = $('#selectedProjectInfo');
 
@@ -350,11 +369,22 @@ $(document).ready(function () {
 
         const allProjects = Array.isArray(window.EXISTING_PROJECTS) ? window.EXISTING_PROJECTS : [];
 
-        // กรองตามปีและประเภทวิชา (โครงงาน 498 / สหกิจ 497)
+        // กรองตามปี, ประเภทวิชา และความสอดคล้องกับสถานะนักศึกษา
         const filtered = allProjects.filter(function (p) {
             const pYear = String(p.project_year || '').trim();
-            const pType = String(p.type_project || 'project').trim().toLowerCase();
-            return (pYear === selectedYear) && (pType === selectedType);
+            const pType = String(p.type || p.project_type || p.type_project || 'project').trim().toLowerCase();
+            const pStatus = String(p.status_project || p.status || 'wait').trim().toLowerCase();
+
+            const matchesYearAndType = (pYear === selectedYear) && (pType === selectedType);
+            if (!matchesYearAndType) return false;
+
+            if (studentStatus === 'passed') {
+                // นักศึกษาที่ผ่านแล้ว: แสดงเฉพาะกลุ่มที่ผ่านแล้วเท่านั้น
+                return ['success', 'completed', 'publish'].includes(pStatus);
+            } else {
+                // นักศึกษาที่กำลังทำ: แสดงเฉพาะกลุ่มที่กำลังทำอยู่ (ไม่รวมกลุ่มสำเร็จหรือยกเลิก)
+                return ['wait', 'passed_50'].includes(pStatus) && pStatus !== 'cancel';
+            }
         });
 
         if (filtered.length === 0) {
@@ -369,13 +399,13 @@ $(document).ready(function () {
         $select.append('<option value="">กรุณาเลือกกลุ่มโครงงาน (' + filtered.length + ' กลุ่ม)</option>');
 
         filtered.forEach(function (p) {
-            const titleTh = p.project_name_th || '';
-            const titleEn = p.project_name_en || '';
-            let displayTitle = titleTh || titleEn || 'กลุ่มโครงงานไม่มีชื่อ';
+            const titleTh = p.title_th || p.project_name_th || '';
+            const titleEn = p.title_en || p.project_name_en || '';
+            let displayTitle = titleTh || titleEn || ('กลุ่มโครงงานที่ ' + (p.project_no || p.id));
             if (displayTitle.length > 60) {
                 displayTitle = displayTitle.substring(0, 57) + '...';
             }
-            const count = p.members_count || 0;
+            const count = p.members_count || p.member_count || 0;
             const optText = displayTitle + ' (สมาชิก ' + count + ' คน)';
             $select.append($('<option>', {
                 value: p.id,
@@ -412,14 +442,15 @@ $(document).ready(function () {
         const project = allProjects.find(p => String(p.id) === String(projectId));
 
         if (project) {
-            const titleTh = project.project_name_th ? '<div><strong>ชื่อไทย:</strong> ' + project.project_name_th + '</div>' : '';
-            const titleEn = project.project_name_en ? '<div><strong>ชื่ออังกฤษ:</strong> ' + project.project_name_en + '</div>' : '';
+            const titleTh = (project.title_th || project.project_name_th) ? '<div><strong>ชื่อไทย:</strong> ' + (project.title_th || project.project_name_th) + '</div>' : '';
+            const titleEn = (project.title_en || project.project_name_en) ? '<div><strong>ชื่ออังกฤษ:</strong> ' + (project.title_en || project.project_name_en) + '</div>' : '';
             const advisor = project.advisor_name ? '<div><strong>อาจารย์ที่ปรึกษา:</strong> ' + project.advisor_name + '</div>' : '';
             let membersList = 'ยังไม่มีสมาชิกในกลุ่ม';
             if (project.member_names && project.member_names.length > 0) {
                 membersList = project.member_names.join(', ');
             }
-            const members = '<div><strong>สมาชิกเดิม (' + (project.members_count || 0) + ' คน):</strong> ' + membersList + '</div>';
+            const count = project.members_count || project.member_count || 0;
+            const members = '<div><strong>สมาชิกเดิม (' + count + ' คน):</strong> ' + membersList + '</div>';
 
             $infoBox.html(
                 '<div class="text-primary fw-bold mb-1"><i class="fas fa-info-circle me-1"></i> รายละเอียดกลุ่มโครงงานเป้าหมาย</div>' +
@@ -440,7 +471,563 @@ $(document).ready(function () {
             $('#boxNewCompany').addClass('d-none');
         }
     });
+
+    // [บล็อก: ป้องกันการเลือกอาจารย์ที่ปรึกษาซ้ำในตำแหน่งประธานและกรรมการ]
+    // ทำงานก่อน: เมื่อผู้ใช้เลือก dropdown อาจารย์ในฟอร์มสร้างกลุ่มใหม่
+    // ทำงานต่อ: หากพบว่าซ้ำจะแจ้งเตือนและรีเซ็ตค่ากลับเป็นค่าว่าง
+    function validateTeacherSelection($changedEl) {
+        const pres = $('#new_advisor_president_id').val();
+        const com1 = $('#new_advisor_committee_1_id').val();
+        const com2 = $('#new_advisor_committee_2_id').val();
+
+        let isDuplicate = false;
+        let duplicateMessage = '';
+
+        if (pres && (pres === com1 || pres === com2)) {
+            isDuplicate = true;
+            duplicateMessage = 'อาจารย์ที่ปรึกษาประธานและกรรมการต้องไม่เป็นบุคคลเดียวกัน';
+        } else if (com1 && com2 && com1 === com2) {
+            isDuplicate = true;
+            duplicateMessage = 'อาจารย์กรรมการ 1 และกรรมการ 2 ต้องไม่เป็นบุคคลเดียวกัน';
+        }
+
+        if (isDuplicate) {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'อาจารย์ซ้ำกัน',
+                    text: duplicateMessage,
+                    confirmButtonColor: '#6366f1',
+                    confirmButtonText: 'เข้าใจแล้ว'
+                });
+            } else {
+                alert(duplicateMessage);
+            }
+            $changedEl.val('').trigger('change');
+            if (window.initCustomSelectSmooth) {
+                $changedEl.next('.custom-select-wrapper').remove();
+                window.initCustomSelectSmooth($changedEl);
+            }
+        }
+    }
+
+    $('#new_advisor_president_id, #new_advisor_committee_1_id, #new_advisor_committee_2_id').on('change', function () {
+        validateTeacherSelection($(this));
+    });
+
+    // ตรวจสอบอาจารย์ซ้ำในฟอร์มแท็บ 3 (สร้างกลุ่มโครงงานใหม่และดึงสมาชิก)
+    function validateExistTeacherSelection($changedEl) {
+        const pres = $('#exist_new_advisor_president_id').val();
+        const com1 = $('#exist_new_advisor_committee_1_id').val();
+        const com2 = $('#exist_new_advisor_committee_2_id').val();
+
+        let isDuplicate = false;
+        let duplicateMessage = '';
+
+        if (pres && (pres === com1 || pres === com2)) {
+            isDuplicate = true;
+            duplicateMessage = 'อาจารย์ที่ปรึกษาประธานและกรรมการต้องไม่เป็นบุคคลเดียวกัน';
+        } else if (com1 && com2 && com1 === com2) {
+            isDuplicate = true;
+            duplicateMessage = 'อาจารย์กรรมการ 1 และกรรมการ 2 ต้องไม่เป็นบุคคลเดียวกัน';
+        }
+
+        if (isDuplicate) {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'อาจารย์ซ้ำกัน',
+                    text: duplicateMessage,
+                    confirmButtonColor: '#6366f1',
+                    confirmButtonText: 'เข้าใจแล้ว'
+                });
+            } else {
+                alert(duplicateMessage);
+            }
+            $changedEl.val('').trigger('change');
+            if (window.initCustomSelectSmooth) {
+                $changedEl.next('.custom-select-wrapper').remove();
+                window.initCustomSelectSmooth($changedEl);
+            }
+        }
+    }
+
+    $('#exist_new_advisor_president_id, #exist_new_advisor_committee_1_id, #exist_new_advisor_committee_2_id').on('change', function () {
+        validateExistTeacherSelection($(this));
+    });
+
+    // [บล็อก: ตรวจสอบความถูกต้องก่อนส่งฟอร์มแท็บ 3 (สร้างกลุ่มโครงงานและดึงสมาชิก)]
+    // ทำงานก่อน: เมื่อผู้ใช้กดปุ่มบันทึกในแท็บ 3
+    // ทำงานต่อ: ตรวจสอบชื่อโครงงานและต้องมีสมาชิกในตารางอย่างน้อย 1 คน
+    $('#formAddProjectWithMembers').on('submit', function (e) {
+        const titleTh = ($('#exist_new_project_title_th').val() || '').trim();
+        if (!titleTh) {
+            e.preventDefault();
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'กรุณากรอกชื่อโครงงาน',
+                    text: 'กรุณาระบุชื่อโครงงาน (ภาษาไทย)',
+                    confirmButtonText: 'ตกลง'
+                });
+            } else {
+                alert('กรุณาระบุชื่อโครงงาน (ภาษาไทย)');
+            }
+            $('#exist_new_project_title_th').focus();
+            return false;
+        }
+
+        const memberCount = $('#newProjectMembersContainer tr.project-member-row').length;
+        if (memberCount === 0) {
+            e.preventDefault();
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'ยังไม่มีสมาชิกในกลุ่มโครงงาน',
+                    text: 'กรุณาเลือกนักศึกษาจาก Dropdown แล้วกดปุ่ม "+ เพิ่มเข้ากลุ่ม" อย่างน้อย 1 คน',
+                    confirmButtonText: 'ตกลง'
+                });
+            } else {
+                alert('กรุณาเลือกนักศึกษาจาก Dropdown แล้วกดปุ่ม "+ เพิ่มเข้ากลุ่ม" อย่างน้อย 1 คน');
+            }
+            return false;
+        }
+    });
 });
+
+// ==============================================================================
+// ก้อนที่ 9: จัดการอาจารย์ที่ปรึกษาพิเศษในโหมดกรอกข้อมูล (DYNAMIC SPECIAL ADVISORS)
+// ==============================================================================
+
+/**
+ * [บล็อก: ฟังก์ชันแสดง/ซ่อนกล่องแจ้งเตือนเมื่อไม่มีที่ปรึกษาพิเศษ]
+ * ก่อนหน้า: มีการเพิ่มหรือลบแถวที่ปรึกษาพิเศษ
+ * การทำงาน: นับจำนวนแถวใน #newSpecialAdvisorsContainer ถ้าเป็น 0 ให้แสดงกล่องแจ้งเตือนสีขาว/เทา
+ * ถัดไป: อัปเดต UI ให้สอดคล้องกับสถานะปัจจุบัน
+ */
+function updateNewSpecialAdvisorEmptyNotice() {
+    const rowCount = $('#newSpecialAdvisorsContainer .new-special-advisor-row').length;
+    if (rowCount === 0) {
+        $('#emptyNewSpecialAdvisorAlert').removeClass('d-none');
+    } else {
+        $('#emptyNewSpecialAdvisorAlert').addClass('d-none');
+    }
+}
+window.updateNewSpecialAdvisorEmptyNotice = updateNewSpecialAdvisorEmptyNotice;
+
+/**
+ * [บล็อก: ฟังก์ชันเพิ่มแถวอาจารย์ที่ปรึกษาพิเศษแบบไดนามิก]
+ * ก่อนหน้า: ผู้ใช้กดปุ่ม "+ เพิ่มที่ปรึกษาพิเศษ"
+ * การทำงาน: สร้างการ์ดแถวใหม่ (รองรับ Responsive: มือถือเต็มกว้าง, ไอแพด/เดสก์ท็อป 2 คอลัมน์)
+ *          ประกอบด้วย Dropdown รายชื่ออาจารย์และเจ้าหน้าที่ + ตัวเลือกบุคคลภายนอก, ช่องกรอกชื่อ และปุ่มลบ
+ * ถัดไป: แปลงเป็น custom-select-smooth และรอรับค่า input
+ */
+function addNewSpecialAdvisorRow(data) {
+    data = data || { name: '', admin_id: null, role: 'external' };
+    const container = document.getElementById('newSpecialAdvisorsContainer');
+    if (!container) return;
+
+    $('#emptyNewSpecialAdvisorAlert').addClass('d-none');
+
+    const rowId = 'new_sa_row_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const teachers = (window.TEACHERS_LIST && Array.isArray(window.TEACHERS_LIST)) ? window.TEACHERS_LIST : [];
+    const teacherList = teachers.filter(t => t.role === 'teacher');
+    const officerList = teachers.filter(t => t.role === 'officer');
+
+    let teacherOptions = '';
+    teacherList.forEach(function (t) {
+        const isSel = (data.admin_id && String(data.admin_id) === String(t.id)) || (data.name && data.name === t.name);
+        teacherOptions += `<option value="${t.name}" data-id="${t.id}" data-role="teacher" ${isSel ? 'selected' : ''}>${t.name} (อาจารย์)</option>`;
+    });
+
+    let officerOptions = '';
+    officerList.forEach(function (t) {
+        const isSel = (data.admin_id && String(data.admin_id) === String(t.id)) || (data.name && data.name === t.name);
+        officerOptions += `<option value="${t.name}" data-id="${t.id}" data-role="officer" ${isSel ? 'selected' : ''}>${t.name} (เจ้าหน้าที่)</option>`;
+    });
+
+    const isExternal = (data.role === 'external' || !data.admin_id) && data.name;
+
+    const rowHtml = `
+        <div class="col-12 col-md-6 new-special-advisor-row" id="${rowId}">
+            <div class="p-2 border rounded bg-white shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold text-secondary">
+                        <i class="fas fa-user-tie me-1 text-primary"></i>ที่ปรึกษาพิเศษ
+                    </span>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" onclick="removeNewSpecialAdvisorRow(this)" title="ลบที่ปรึกษาท่านนี้">
+                        <i class="fas fa-trash-alt me-1"></i><span class="small">ลบ</span>
+                    </button>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <select class="custom-select-smooth new-special-advisor-select" onchange="onNewSpecialAdvisorSelectChange(this)">
+                        <option value="">เลือกอาจารย์/เจ้าหน้าที่ในระบบ</option>
+                        <option value="_EXTERNAL_" data-id="" data-role="external" ${isExternal ? 'selected' : ''}>บุคคลภายนอก (พิมพ์ชื่อระบุเอง)</option>
+                        <optgroup label="อาจารย์ในระบบ">
+                            ${teacherOptions}
+                        </optgroup>
+                        <optgroup label="เจ้าหน้าที่ในระบบ">
+                            ${officerOptions}
+                        </optgroup>
+                    </select>
+                    <input type="text" name="new_special_advisor_name[]" class="form-control form-control-sm new-special-advisor-name" value="${data.name || ''}" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ... หรือชื่อบุคคลภายนอก" oninput="onNewSpecialAdvisorNameInput(this)">
+                    <input type="hidden" name="new_special_advisor_id[]" class="new-special-advisor-id" value="${data.admin_id || ''}">
+                    <input type="hidden" name="new_special_advisor_role[]" class="new-special-advisor-role" value="${data.role || 'external'}">
+                </div>
+            </div>
+        </div>
+    `;
+
+    $(container).append(rowHtml);
+
+    // แปลง Select เป็น custom-select-smooth
+    if (window.initCustomSelectSmooth) {
+        window.initCustomSelectSmooth(document.getElementById(rowId));
+    }
+}
+window.addNewSpecialAdvisorRow = addNewSpecialAdvisorRow;
+
+/**
+ * [บล็อก: ฟังก์ชันลบแถวอาจารย์ที่ปรึกษาพิเศษ]
+ * ก่อนหน้า: ผู้ใช้กดปุ่มลบ (trash icon)
+ * การทำงาน: ลบแถวออกจาก DOM พร้อม Animation จางหาย
+ * ถัดไป: อัปเดตกล่องแจ้งเตือนสถานะว่างหากไม่มีที่ปรึกษาเหลืออยู่
+ */
+function removeNewSpecialAdvisorRow(btn) {
+    $(btn).closest('.new-special-advisor-row').fadeOut(150, function () {
+        $(this).remove();
+        updateNewSpecialAdvisorEmptyNotice();
+    });
+}
+window.removeNewSpecialAdvisorRow = removeNewSpecialAdvisorRow;
+
+/**
+ * [บล็อก: จัดการเมื่อเปลี่ยน Dropdown ที่ปรึกษาพิเศษ]
+ * ก่อนหน้า: ผู้ใช้เลือกตัวเลือกใน Dropdown
+ * การทำงาน: ซิงค์ค่าชื่อ, ID และ Role ใน input ซ่อน
+ * ถัดไป: ซิงค์ Custom Select Wrapper ให้ไฮไลต์ตัวเลือกถูกต้อง
+ */
+function onNewSpecialAdvisorSelectChange(selectEl) {
+    const $row = $(selectEl).closest('.new-special-advisor-row');
+    const $opt = $(selectEl).find('option:selected');
+    const val = selectEl.value;
+    const role = $opt.attr('data-role') || 'external';
+    const id = $opt.attr('data-id') || '';
+    const $nameInput = $row.find('.new-special-advisor-name');
+    const $idInput = $row.find('.new-special-advisor-id');
+    const $roleInput = $row.find('.new-special-advisor-role');
+
+    if (val === '_EXTERNAL_') {
+        $idInput.val('');
+        $roleInput.val('external');
+        $nameInput.focus();
+    } else if (val && id) {
+        $nameInput.val(val);
+        $idInput.val(id);
+        $roleInput.val(role);
+    } else {
+        $idInput.val('');
+        $roleInput.val('external');
+    }
+
+    if (window.syncCustomSelect) {
+        window.syncCustomSelect(selectEl);
+    }
+}
+window.onNewSpecialAdvisorSelectChange = onNewSpecialAdvisorSelectChange;
+
+/**
+ * [บล็อก: ตรวจจับเมื่อผู้ใช้พิมพ์ชื่อที่ปรึกษาพิเศษเอง]
+ * ก่อนหน้า: ผู้ใช้พิมพ์ชื่อในช่อง Input
+ * การทำงาน: ค้นหาชื่อใน TEACHERS_LIST อัตโนมัติ (ผ่าน findTeacherMatch)
+ *          หากตรงกับอาจารย์ในระบบ จะผูก ID และเปลี่ยน Dropdown ให้อัตโนมัติ
+ * ถัดไป: หากไม่ตรง จะกำหนดเป็นบุคคลภายนอก (role = 'external')
+ */
+function onNewSpecialAdvisorNameInput(inputEl) {
+    const $row = $(inputEl).closest('.new-special-advisor-row');
+    const nameVal = inputEl.value.trim();
+    const $idInput = $row.find('.new-special-advisor-id');
+    const $roleInput = $row.find('.new-special-advisor-role');
+    const $select = $row.find('.new-special-advisor-select');
+
+    if (!nameVal) {
+        $idInput.val('');
+        $roleInput.val('external');
+        $select.val('');
+        if (window.syncCustomSelect) window.syncCustomSelect($select[0]);
+        return;
+    }
+
+    if (typeof window.findTeacherMatch === 'function') {
+        const found = window.findTeacherMatch(nameVal, ['teacher', 'officer']);
+        if (found) {
+            $idInput.val(found.id);
+            $roleInput.val(found.role);
+            $select.val(found.name);
+            if (window.syncCustomSelect) window.syncCustomSelect($select[0]);
+            return;
+        }
+    }
+
+    $idInput.val('');
+    $roleInput.val('external');
+    $select.val('_EXTERNAL_');
+    if (window.syncCustomSelect) window.syncCustomSelect($select[0]);
+}
+window.onNewSpecialAdvisorNameInput = onNewSpecialAdvisorNameInput;
+
+// ==============================================================================
+// ก้อนที่ 10: จัดการฟอร์มเพิ่มนักศึกษาเก่าเข้าโครงงาน (EXISTING STUDENT FORM - TAB 3)
+// ==============================================================================
+
+/**
+ * [บล็อก: เพิ่มนักศึกษาเดิมที่เลือกเข้าสู่ตารางสมาชิกกลุ่มโครงงานใหม่ - แท็บ 3]
+ * ก่อนหน้า: ผู้ใช้เลือกนักศึกษาจาก Dropdown #selectAddExistingMember แล้วกดปุ่ม "+ เพิ่มเข้ากลุ่ม"
+ * การทำงาน: ตรวจสอบความถูกต้อง, ป้องกันการเลือกซ้ำ, เพิ่มแถวใหม่ลงใน #newProjectMembersContainer และจัดลำดับที่
+ * ถัดไป: แสดงรายชื่อในตาราง และเปิดให้ลบออกได้หากต้องการเปลี่ยนใจ
+ */
+function addSelectedMemberToNewProject() {
+    const $select = $('#selectAddExistingMember');
+    const sid = $select.val();
+    if (!sid) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'กรุณาเลือกนักศึกษา',
+                text: 'โปรดเลือกนักศึกษาจาก Dropdown ก่อนกดเพิ่มเข้ากลุ่ม',
+                confirmButtonText: 'ตกลง'
+            });
+        } else {
+            alert('กรุณาเลือกนักศึกษาจาก Dropdown ก่อนกดเพิ่มเข้ากลุ่ม');
+        }
+        return;
+    }
+
+    const $opt = $select.find('option:selected');
+    const name = $opt.attr('data-name') || '-';
+    const status = $opt.attr('data-status') || '';
+    const statusText = $opt.attr('data-status-text') || '-';
+
+    // ตรวจสอบว่ามีนักศึกษาคนนี้ในตารางแล้วหรือไม่
+    let isDuplicate = false;
+    $('#newProjectMembersContainer input[name="member_student_ids[]"]').each(function() {
+        if ($(this).val() === sid) {
+            isDuplicate = true;
+            return false;
+        }
+    });
+
+    if (isDuplicate) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'มีนักศึกษาคนนี้ในกลุ่มแล้ว',
+                text: 'นักศึกษารหัส ' + sid + ' (' + name + ') ถูกเพิ่มเข้าในตารางแล้ว',
+                confirmButtonText: 'ตกลง'
+            });
+        } else {
+            alert('นักศึกษารหัส ' + sid + ' (' + name + ') ถูกเพิ่มเข้าในตารางแล้ว');
+        }
+        return;
+    }
+
+    // กำหนด badge สีสถานะเดิม
+    let badgeClass = 'bg-secondary-subtle text-secondary border border-secondary-subtle';
+    if (status === 'missing') {
+        badgeClass = 'bg-danger-subtle text-danger border border-danger-subtle';
+    } else if (status === 'cancelled') {
+        badgeClass = 'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
+    } else if (status === 'no_project') {
+        badgeClass = 'bg-info-subtle text-info border border-info-subtle';
+    } else if (status === 'doing') {
+        badgeClass = 'bg-primary-subtle text-primary border border-primary-subtle';
+    } else if (status === 'passed') {
+        badgeClass = 'bg-success-subtle text-success border border-success-subtle';
+    }
+
+    const rowHtml = `
+        <tr class="project-member-row">
+            <td class="text-center fw-bold member-idx"></td>
+            <td>
+                <input type="hidden" name="member_student_ids[]" value="${sid}">
+                <div class="fw-semibold text-dark">${sid}</div>
+            </td>
+            <td>
+                <div class="fw-medium text-dark">${name}</div>
+            </td>
+            <td class="text-center">
+                <span class="badge ${badgeClass} px-2 py-1 rounded-pill" style="font-size: 12px;">${statusText}</span>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-2 py-0.5" onclick="removeMemberFromNewProject(this)" title="ลบออกจากกลุ่ม">
+                    <i class="fas fa-trash-alt me-1"></i>ลบ
+                </button>
+            </td>
+        </tr>
+    `;
+
+    $('#newProjectMembersContainer').append(rowHtml);
+    updateNewProjectMembersIndices();
+    $('#emptyNewProjectMembersAlert').addClass('d-none');
+
+    // รีเซ็ต Dropdown
+    $select.val('');
+    if (window.syncCustomSelect) {
+        window.syncCustomSelect($select[0]);
+    }
+}
+window.addSelectedMemberToNewProject = addSelectedMemberToNewProject;
+
+/**
+ * [บล็อก: ลบแถวนักศึกษาออกจากกลุ่มโครงงานใหม่ - แท็บ 3]
+ * ก่อนหน้า: ผู้ใช้กดปุ่ม "ลบ" ในแถวของตารางสมาชิก
+ * การทำงาน: ลบแถวนั้นออกจาก DOM และรันเลขลำดับในตารางใหม่
+ * ถัดไป: หากไม่มีสมาชิกเหลืออยู่เลย จะแสดงกล่องแจ้งเตือนสีเหลือง
+ */
+function removeMemberFromNewProject(btn) {
+    $(btn).closest('tr.project-member-row').remove();
+    updateNewProjectMembersIndices();
+}
+window.removeMemberFromNewProject = removeMemberFromNewProject;
+
+/**
+ * [บล็อก: อัปเดตเลขลำดับสมาชิกในตารางแท็บ 3]
+ * ก่อนหน้า: มีการเพิ่มหรือลบสมาชิกในตาราง #tableNewProjectMembers
+ * การทำงาน: วนลูปนับ index 1, 2, 3... ใส่ในแต่ละแถว และเช็กสถานะกล่องว่างเปล่า
+ * ถัดไป: แสดงผลเลขลำดับที่ถูกต้องในหน้าจอ
+ */
+function updateNewProjectMembersIndices() {
+    const $rows = $('#newProjectMembersContainer tr.project-member-row');
+    if ($rows.length === 0) {
+        $('#emptyNewProjectMembersAlert').removeClass('d-none');
+    } else {
+        $('#emptyNewProjectMembersAlert').addClass('d-none');
+        $rows.each(function(idx) {
+            $(this).find('.member-idx').text(idx + 1);
+        });
+    }
+}
+window.updateNewProjectMembersIndices = updateNewProjectMembersIndices;
+
+/**
+ * [บล็อก: สลับแสดงกล่องสถานประกอบการสหกิจ และซ่อนตัวเลือก "ผ่านสอบ 50%" ในแท็บ 3]
+ * ก่อนหน้า: ผู้ใช้เลือกประเภทวิชาในแท็บ 3 (#exist_new_project_type)
+ * การทำงาน: แสดง/ซ่อน #existBoxNewCompany และซ่อนตัวเลือก passed_50 ใน #exist_new_project_status เมื่อเลือกสหกิจ
+ * ถัดไป: ควบคุมการกรอกชื่อบริษัทและสถานะให้ถูกต้องตามหลักสูตรสหกิจ
+ */
+function toggleExistCompanyBox(typeVal) {
+    const isCoop = (typeVal === 'coop');
+    if (isCoop) {
+        $('#existBoxNewCompany').removeClass('d-none');
+    } else {
+        $('#existBoxNewCompany').addClass('d-none');
+    }
+
+    const $statusSel = $('#exist_new_project_status');
+    if ($statusSel.length > 0) {
+        const $opt50 = $statusSel.find('option[value="passed_50"]');
+        if (isCoop) {
+            // ต้องรีเซ็ตค่าก่อนสั่ง disabled มิฉะนั้นบางเบราว์เซอร์จะอ่าน val() จาก option ที่ disabled ไม่ได้
+            if ($statusSel.val() === 'passed_50' || $opt50.is(':selected')) {
+                $statusSel.val('wait');
+            }
+            $opt50.prop('disabled', true).hide();
+        } else {
+            $opt50.prop('disabled', false).show();
+        }
+
+        const $wrapper = $statusSel.next('.custom-select-wrapper');
+        if ($wrapper.length > 0) {
+            const $customOpt50 = $wrapper.find('.custom-select-option[data-val="passed_50"]');
+            $customOpt50.toggleClass('d-none', isCoop).toggleClass('d-flex', !isCoop);
+        }
+
+        if (window.syncCustomSelect) {
+            window.syncCustomSelect($statusSel[0]);
+        }
+    }
+}
+window.toggleExistCompanyBox = toggleExistCompanyBox;
+
+/**
+ * [บล็อก: ฟังก์ชันเพิ่มแถวอาจารย์ที่ปรึกษาพิเศษแบบระบุ Container]
+ * ก่อนหน้า: ผู้ใช้กดปุ่ม "+ เพิ่มที่ปรึกษาพิเศษ" ในแท็บ 2 หรือแท็บ 3
+ * การทำงาน: สร้างการ์ดแถวไดนามิกใน Container ที่ระบุ รองรับทั้งสองฟอร์มอย่างยืดหยุ่น
+ * ถัดไป: แปลงเป็น custom-select-smooth
+ */
+function addNewSpecialAdvisorRowToContainer(containerSelector, noticeSelector) {
+    const container = document.querySelector(containerSelector);
+    if (!container) return;
+
+    if (noticeSelector) $(noticeSelector).addClass('d-none');
+
+    const rowId = 'dyn_sa_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const teachers = (window.TEACHERS_LIST && Array.isArray(window.TEACHERS_LIST)) ? window.TEACHERS_LIST : [];
+    const teacherList = teachers.filter(t => t.role === 'teacher');
+    const officerList = teachers.filter(t => t.role === 'officer');
+
+    let teacherOptions = '';
+    teacherList.forEach(function (t) {
+        teacherOptions += `<option value="${t.name}" data-id="${t.id}" data-role="teacher">${t.name} (อาจารย์)</option>`;
+    });
+
+    let officerOptions = '';
+    officerList.forEach(function (t) {
+        officerOptions += `<option value="${t.name}" data-id="${t.id}" data-role="officer">${t.name} (เจ้าหน้าที่)</option>`;
+    });
+
+    const rowHtml = `
+        <div class="col-12 col-md-6 new-special-advisor-row" id="${rowId}">
+            <div class="p-2 border rounded bg-white shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-semibold text-secondary">
+                        <i class="fas fa-user-tie me-1 text-primary"></i>ที่ปรึกษาพิเศษ
+                    </span>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" onclick="removeDynamicSpecialAdvisorRow(this, '${containerSelector}', '${noticeSelector || ''}')" title="ลบที่ปรึกษาท่านนี้">
+                        <i class="fas fa-trash-alt me-1"></i><span class="small">ลบ</span>
+                    </button>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <select class="custom-select-smooth new-special-advisor-select" onchange="onNewSpecialAdvisorSelectChange(this)">
+                        <option value="">เลือกอาจารย์/เจ้าหน้าที่ในระบบ</option>
+                        <option value="_EXTERNAL_" data-id="" data-role="external">บุคคลภายนอก (พิมพ์ชื่อระบุเอง)</option>
+                        <optgroup label="อาจารย์ในระบบ">
+                            ${teacherOptions}
+                        </optgroup>
+                        <optgroup label="เจ้าหน้าที่ในระบบ">
+                            ${officerOptions}
+                        </optgroup>
+                    </select>
+                    <input type="text" name="new_special_advisor_name[]" class="form-control form-control-sm new-special-advisor-name" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ... หรือชื่อบุคคลภายนอก" oninput="onNewSpecialAdvisorNameInput(this)">
+                    <input type="hidden" name="new_special_advisor_id[]" class="new-special-advisor-id" value="">
+                    <input type="hidden" name="new_special_advisor_role[]" class="new-special-advisor-role" value="external">
+                </div>
+            </div>
+        </div>
+    `;
+
+    $(container).append(rowHtml);
+
+    if (window.initCustomSelectSmooth) {
+        window.initCustomSelectSmooth(document.getElementById(rowId));
+    }
+}
+window.addNewSpecialAdvisorRowToContainer = addNewSpecialAdvisorRowToContainer;
+
+/**
+ * [บล็อก: ฟังก์ชันลบแถวอาจารย์ที่ปรึกษาพิเศษพร้อมตรวจเช็กกล่องแจ้งเตือน]
+ */
+function removeDynamicSpecialAdvisorRow(btn, containerSelector, noticeSelector) {
+    $(btn).closest('.new-special-advisor-row').fadeOut(150, function () {
+        $(this).remove();
+        if (containerSelector && noticeSelector) {
+            if ($(containerSelector + ' .new-special-advisor-row').length === 0) {
+                $(noticeSelector).removeClass('d-none');
+            }
+        }
+    });
+}
+window.removeDynamicSpecialAdvisorRow = removeDynamicSpecialAdvisorRow;
 
 // ==============================================================================
 // ก้อนที่ 5: ฟังก์ชันสร้างตารางตรวจสอบและสถิติ (LIVE PREVIEW RENDERER)
@@ -485,9 +1072,9 @@ function renderLivePreview(data) {
         const count = batchCounts[batch];
         const isMain = (bIdx === 0);
         const badgeClass = isMain 
-            ? 'badge bg-primary-subtle text-primary border border-primary-subtle' 
-            : 'badge bg-secondary-subtle text-secondary border border-secondary-subtle';
-        batchBadgesHtml += '<span class="' + badgeClass + ' px-2 py-1" style="font-size: 0.72rem;">' +
+            ? 'badge stat-pill-primary' 
+            : 'badge stat-pill-secondary';
+        batchBadgesHtml += '<span class="' + badgeClass + '">' +
             'รหัส ' + batch + ': ' + count + ' คน' +
             '</span>';
     });
@@ -527,7 +1114,7 @@ function renderLivePreview(data) {
         if (batches.length === 0) return '<span class="text-muted small">-</span>';
         let html = '';
         batches.forEach(function (b) {
-            html += '<span class="badge bg-' + colorClass + '-subtle text-' + colorClass + ' border border-' + colorClass + '-subtle px-2 py-1 me-1" style="font-size: 0.70rem;">' +
+            html += '<span class="badge stat-pill-' + colorClass + ' me-1">' +
                 'รหัส ' + b + ': ' + countsObj[b] + ' คน' +
                 '</span>';
         });
@@ -567,7 +1154,7 @@ function renderLivePreview(data) {
     let noProjBadgesHtml = '';
     if (noProjBatches.length > 0) {
         noProjBatches.forEach(function (b) {
-            noProjBadgesHtml += '<span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1 me-1" style="font-size: 0.72rem;">' +
+            noProjBadgesHtml += '<span class="badge stat-pill-warning me-1">' +
                 'รหัส ' + b + ': ' + noProjBatchCounts[b] + ' คน' +
                 '</span>';
         });
@@ -844,14 +1431,13 @@ function renderLivePreview(data) {
                 '<td><strong>' + s.name + '</strong></td>' +
                 '<td class="text-center">' + typeText + '</td>' +
                 '<td class="text-center">' + statusBadge + '</td>' +
-                '<td class="text-center">' + (s.project_no ? 'กลุ่มที่ ' + s.project_no : '-') + '</td>' +
                 '<td class="text-center">' + existsBadge + '</td>' +
                 studentRemarkTd +
                 '<td class="text-center text-nowrap">' + editedBadge + actionBtns + '</td>' +
                 '</tr>';
         });
     } else {
-        htmlStudents = '<tr><td colspan="10" class="text-center py-4 text-muted">ไม่พบข้อมูลนักศึกษาในไฟล์นี้</td></tr>';
+        htmlStudents = '<tr><td colspan="9" class="text-center py-4 text-muted">ไม่พบข้อมูลนักศึกษาในไฟล์นี้</td></tr>';
     }
     $('#tbodyPreviewStudents').html(htmlStudents);
 
@@ -928,24 +1514,21 @@ function renderLivePreview(data) {
                     : '<span class="badge bg-primary-subtle text-primary border"><i class="fas fa-project-diagram me-1"></i>โครงงาน (498)</span>')
                 : '<span class="badge bg-info-subtle text-dark border"><i class="fas fa-user-graduate me-1"></i>นักศึกษา</span>';
 
-            // 2. คอลัมน์รหัส / ลำดับกลุ่ม
-            const codeCol = isProject
-                ? '<span class="text-dark fw-semibold" style="font-size: 13px;">' + (a.project_no ? 'กลุ่มที่ ' + a.project_no : '-') + '</span>'
-                : '<span class="badge bg-danger text-white border border-danger px-2 py-0.5" style="font-size: 12px;"><i class="fas fa-exclamation-triangle me-1"></i>' + (a.student_id || '-') + '</span>';
-
-            // 3. คอลัมน์ชื่อรายการ
+            // 2. คอลัมน์ชื่อรายการ (รวมชื่อและรหัสนักศึกษาให้ชัดเจนในคอลัมน์เดียว)
             let titleCol = '';
             if (isProject) {
-                titleCol = '<div class="fw-bold text-dark">' + a.title + '</div>';
+                titleCol = '<div class="fw-bold text-dark fs-6">' + a.title + '</div>';
             } else {
                 const nickBadge = a.nickname
                     ? ' <span class="badge bg-primary-subtle text-primary ms-1">(' + a.nickname + ')</span>'
                     : '';
-                titleCol = '<div><strong>' + a.name + '</strong>' + nickBadge + '</div>' +
-                    '<div class="small text-muted"><i class="fas fa-folder me-1 text-secondary"></i>' + a.group + '</div>';
+                const studentIdBadge = a.student_id
+                    ? '<div class="mt-1"><span class="badge bg-danger text-white border border-danger px-2 py-0.5" style="font-size: 11px;"><i class="fas fa-id-card me-1"></i>' + a.student_id + '</span></div>'
+                    : '';
+                titleCol = '<div><strong class="text-dark">' + a.name + '</strong>' + nickBadge + '</div>' + studentIdBadge;
             }
 
-            // 4. คอลัมน์ปัญหา / ข้อผิดปกติที่ตรวจพบ
+            // 3. คอลัมน์ปัญหา / ข้อผิดปกติที่ตรวจพบ
             let issuesHtml = '';
             if (a.issues && a.issues.length > 0) {
                 issuesHtml = '<div class="d-flex flex-column gap-2 py-1">' +
@@ -960,7 +1543,7 @@ function renderLivePreview(data) {
                 issuesHtml = a.issue_badge || '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5">พบข้อผิดปกติ</span>';
             }
 
-            // 5. คอลัมน์ปุ่มจัดการ
+            // 4. คอลัมน์ปุ่มจัดการ
             const actionCol = isProject
                 ? '<button type="button" class="btn btn-warning btn-sm" onclick="openEditProjectModal(' + a.project_idx + ')" title="แก้ไขข้อมูลโครงงาน">' +
                     '<i class="fas fa-edit"></i>' +
@@ -972,14 +1555,13 @@ function renderLivePreview(data) {
             htmlAnomalies += '<tr class="row-anomaly">' +
                 '<td class="text-center fw-bold text-danger">' + (aIdx + 1) + '</td>' +
                 '<td class="text-center text-nowrap">' + typeBadge + '</td>' +
-                '<td class="text-center text-nowrap">' + codeCol + '</td>' +
                 '<td>' + titleCol + '</td>' +
                 '<td>' + issuesHtml + '</td>' +
                 '<td class="text-center text-nowrap">' + actionCol + '</td>' +
                 '</tr>';
         });
     } else {
-        htmlAnomalies = '<tr><td colspan="6" class="text-center py-5 text-success">' +
+        htmlAnomalies = '<tr><td colspan="5" class="text-center py-5 text-success">' +
             '<i class="fas fa-check-circle fa-2x mb-2 d-block text-success"></i>' +
             '<strong class="fs-6">ไม่พบข้อมูลผิดปกติในไฟล์นี้</strong>' +
             '<div class="small text-muted mt-1">โครงงานและนักศึกษาทุกคนมีข้อมูลถูกต้องสมบูรณ์ พร้อมนำเข้าสู่ระบบ</div>' +

@@ -280,7 +280,7 @@
                         student_id: s.student_id,
                         nickname: s.nickname || '',
                         name: s.name || '',
-                        group: s.project_no ? ('กลุ่มที่ ' + s.project_no + ' (' + (s.type === 'coop' ? 'สหกิจ' : 'โครงงาน') + ')') : 'ยังไม่มีกลุ่ม',
+                        group: (s.status_student === 'no_project' || !s.project_no) ? 'ยังไม่มีกลุ่ม' : (s.type === 'coop' ? 'สหกิจ (497)' : 'โครงงาน (498)'),
                         issues: studentIssues
                     });
                 }
