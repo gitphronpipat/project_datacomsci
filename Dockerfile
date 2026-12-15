@@ -47,6 +47,14 @@ RUN { \
 # 3. เปิดใช้งาน Apache mod_rewrite สำหรับระบบ Route ของ Laravel
 RUN a2enmod rewrite
 
+# 3.1 ตั้งค่า Apache KeepAlive ให้รองรับ Cloudflare Tunnel / Reverse Proxy (กัน ERR_HTTP2_PROTOCOL_ERROR)
+RUN { \
+    echo 'KeepAlive On'; \
+    echo 'KeepAliveTimeout 75'; \
+    echo 'MaxKeepAliveRequests 0'; \
+} > /etc/apache2/conf-available/keepalive-proxy.conf \
+    && a2enconf keepalive-proxy
+
 # 4. ตั้งค่า DocumentRoot ของ Apache ให้ชี้ไปที่โฟลเดอร์ /public ของ Laravel
 ENV APACHE_DOCUMENT_ROOT /var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \

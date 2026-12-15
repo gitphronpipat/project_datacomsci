@@ -58,19 +58,14 @@ nano .env
 * บันทึกใน `nano`: กด **`Ctrl + O`** → **`Enter`** → **`Ctrl + X`**
 
 ### 3.2 ตั้งค่า `docker-compose.yml` สำหรับ Production
+ใน `docker-compose.yml` เปิดส่วน `web:` และตั้งค่า Bind Mount (`.env`, `storage`, `document`, `profile_image`) ไว้เรียบร้อยแล้ว เหลือแค่สลับพอร์ตเฉพาะของเครื่อง Server 3 จุดด้วยคำสั่งนี้ (หรือแก้ผ่าน `nano docker-compose.yml` ก็ได้):
 ```bash
-nano docker-compose.yml
+sed -i 's/- "9980:9980"/- "4011:9980"/' docker-compose.yml
+sed -i 's/ssl.termination=false/ssl.termination=true/' docker-compose.yml
+sed -i 's/- "5432:5432"/- "5435:5432"/' docker-compose.yml
+docker compose config --quiet && echo "YAML OK"
 ```
-1. **เปิดส่วน `web:`** (เอา `#` ออกตั้งแต่ `web:` จนถึง `app-network` โดยคงระยะเว้นวรรคให้ตรงแนว) เพื่อเปิดพอร์ต **`4010:80`**
-2. **ตรวจสอบ `volumes:` ของ `web:`** — ระบบตั้งค่า Bind Mount ไว้ให้แล้ว (`.env`, `./storage/app`, `./storage/logs`, `./public/document`, `./public/profile_image`) เพื่อไม่ให้ไฟล์ `.env`, เอกสาร `.odt` และรูปโปรไฟล์หายเวลา `--build` ใหม่
-3. **ส่วน `collabora-online`:**
-   * ปิด `- "9980:9980"` (ใส่ `#`) แล้วเปิด **`- "4011:9980"`** (จัดแนว `-` ให้ตรงกันเป๊ะ)
-   * ปิดบรรทัด `ssl.termination=false` แล้วเปิดบรรทัด **`ssl.termination=true`**
-4. **ส่วน `postgres-db`:** ถ้าพอร์ต `5432` บนเครื่อง Server ชนกับระบบอื่น ให้เปลี่ยนเป็น **`- "5435:5432"`**
-5. บันทึกไฟล์ (`Ctrl + O` → `Enter` → `Ctrl + X`) แล้วตรวจความถูกต้องของ YAML:
-   ```bash
-   docker compose config --quiet && echo "YAML OK"
-   ```
+*(เช็กให้ขึ้นคำว่า `YAML OK` ก่อนไปขั้นถัดไป)*
 
 ### 3.3 Build และเปิด Container + สร้างตารางฐานข้อมูล
 ```bash
@@ -85,12 +80,14 @@ docker compose exec -T postgres-db psql -U admin66 -d pc_csmjudb < DB/postgres/c
 docker compose exec web php artisan migrate --force
 docker compose exec web php artisan storage:link
 
-# 3. ตั้งสิทธิ์เขียนไฟล์เอกสารและรูปโปรไฟล์
-docker compose exec web chown -R www-data:www-data /var/www/html/public/document /var/www/html/public/profile_image
-docker compose exec web chmod -R 775 /var/www/html/public/document /var/www/html/public/profile_image
+# 3. ตั้งสิทธิ์เขียนไฟล์ (ใช้ 0:33 บน Rootless Docker เพื่อให้ทั้ง git และ www-data เขียนได้)
+docker compose exec web chown -R 0:33 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image
+docker compose exec web chmod -R 775 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image
 
-# 4. ล้างแคช Laravel
+# 4. ล้างแคชและสร้างแคช Production ของ Laravel
 docker compose exec web php artisan optimize:clear
+docker compose exec web php artisan config:cache
+docker compose exec web php artisan view:cache
 ```
 
 ---
@@ -100,16 +97,18 @@ docker compose exec web php artisan optimize:clear
 *(ไฟล์ `.env` และฐานข้อมูลจะอยู่ครบเหมือนเดิม ไม่ต้องตั้งใหม่)*
 
 ```bash
-ssh project@202.28.37.1
-$CSmjuProject1234
 cd ~/project_datacomsci
-git stash
+git checkout -- docker-compose.yml storage/
 git pull origin main
-git stash pop
-# (เช็กใน nano docker-compose.yml ว่ายังเป็น 4011:9980, ssl.termination=true และ 5435:5432)
+sed -i 's/- "9980:9980"/- "4011:9980"/' docker-compose.yml
+sed -i 's/ssl.termination=false/ssl.termination=true/' docker-compose.yml
+sed -i 's/- "5432:5432"/- "5435:5432"/' docker-compose.yml
 docker compose up -d --build
+docker compose exec web chown -R 0:33 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image
+docker compose exec web chmod -R 775 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image
 docker compose exec web php artisan optimize:clear
-docker compose exec web php artisan optimize
+docker compose exec web php artisan config:cache
+docker compose exec web php artisan view:cache
 ```
 
 ---
@@ -140,6 +139,7 @@ docker compose exec web php artisan optimize
 | หมวด | รายละเอียดที่ตั้งค่าไว้ | เหตุผล / ข้อควรรู้ |
 | :--- | :--- | :--- |
 | **PHP OPcache** (`Dockerfile`) | `opcache.enable=1`, `memory_consumption=128`, `interned_strings_buffer=16`, `max_accelerated_files=10000`, `validate_timestamps=0` | โหลดโค้ด Laravel เร็วขึ้น 3–5 เท่า และประหยัด RAM รวมเมื่อมีผู้ใช้พร้อมกันหลายคน |
+| **Apache KeepAlive** (`Dockerfile`) | `KeepAlive On`, `KeepAliveTimeout 75`, `MaxKeepAliveRequests 0` | ป้องกัน Apache ตัดท่อก่อน Cloudflare Tunnel (แก้ `ERR_HTTP2_PROTOCOL_ERROR` เวลากดเปลี่ยนหน้าถี่ๆ) |
 | **PHP Limits & รูปภาพ** (`Dockerfile` + `Collaboracontroller`) | `upload_max_filesize=100M`, `post_max_size=110M`, `memory_limit=512M`, `max_execution_time=120`, `max:102400` | รับไฟล์ `.odt` ได้สูงสุด **100 MB** ตามเพดาน Cloudflare Free Plan และย่อรูปภาพข้างในเป็น Full HD (`1920px`) อัตโนมัติ |
 | **Session & Cache** (`.env`) | `SESSION_DRIVER=file`, `CACHE_STORE=file` | ประหยัด RAM (ไม่ค้างใน RAM), ไม่เพิ่มภาระ Query ให้ PostgreSQL (เหมาะกับ Server 1 เครื่อง) |
 | **Docker Bind Mounts** (`docker-compose.yml`) | Mount `.env`, `public/document`, `public/profile_image`, `storage/app`, `storage/logs` | ป้องกันไฟล์ `.env`, เอกสาร และรูปโปรไฟล์หายเมื่อสั่ง `--build` ใหม่ |
