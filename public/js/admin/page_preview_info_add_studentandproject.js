@@ -1221,8 +1221,9 @@ function renderLivePreview(data) {
     // --------------------------------------------------------------------------
     const verificationResult = (window.StudentVerify && typeof window.StudentVerify.scanAll === 'function')
         ? window.StudentVerify.scanAll(data)
-        : { anomaliesList: [], totalCount: 0 };
-    const anomaliesList = verificationResult.anomaliesList || [];
+        : { anomaliesList: [], warningList: [], criticalList: [], totalCount: 0 };
+    const warningList = verificationResult.warningList || verificationResult.anomaliesList || [];
+    const criticalList = verificationResult.criticalList || [];
 
     // --------------------------------------------------------------------------
     // ตาราง โครงงานกับสหกิจ
@@ -1500,35 +1501,42 @@ function renderLivePreview(data) {
     $('#tbodyPreviewNoProject').html(htmlNoProj);
 
     // --------------------------------------------------------------------------
-    // 5.4 เรนเดอร์ตารางแท็บที่ 5: รายการที่พบข้อมูลผิดปกติ / ต้องตรวจสอบ (Anomalies)
+    // 5.4 เรนเดอร์ตารางแท็บที่ 5 (ข้อมูลผิดปกติ - บันทึกได้) และแท็บที่ 6 (ข้อมูลสูญหาย / ห้ามนำเข้า)
     // --------------------------------------------------------------------------
-    let htmlAnomalies = '';
-    if (anomaliesList.length > 0) {
-        anomaliesList.forEach(function (a, aIdx) {
+    const buildVerifyTableRows = function (list, emptyTitle, emptyDesc, isCriticalTable) {
+        if (!list || list.length === 0) {
+            return '<tr><td colspan="5" class="text-center py-5 text-success">' +
+                '<i class="fas fa-check-circle fa-2x mb-2 d-block text-success"></i>' +
+                '<strong class="fs-6">' + emptyTitle + '</strong>' +
+                '<div class="small text-muted mt-1">' + emptyDesc + '</div>' +
+                '</td></tr>';
+        }
+        let rowsHtml = '';
+        list.forEach(function (a, aIdx) {
             const isProject = (a.target_type === 'project');
 
-            // 1. คอลัมน์ประเภท
             const typeBadge = isProject
                 ? (a.project_type === 'coop'
                     ? '<span class="badge bg-success-subtle text-success border"><i class="fas fa-building me-1"></i>สหกิจ (497)</span>'
                     : '<span class="badge bg-primary-subtle text-primary border"><i class="fas fa-project-diagram me-1"></i>โครงงาน (498)</span>')
                 : '<span class="badge bg-info-subtle text-dark border"><i class="fas fa-user-graduate me-1"></i>นักศึกษา</span>';
 
-            // 2. คอลัมน์ชื่อรายการ (รวมชื่อและรหัสนักศึกษาให้ชัดเจนในคอลัมน์เดียว)
             let titleCol = '';
             if (isProject) {
                 titleCol = '<div class="fw-bold text-dark fs-6">' + a.title + '</div>';
             } else {
+                const displayName = (a.name && String(a.name).trim())
+                    ? a.name
+                    : '<span class="text-danger fst-italic">ไม่มีชื่อ-นามสกุล</span>';
                 const nickBadge = a.nickname
                     ? ' <span class="badge bg-primary-subtle text-primary ms-1">(' + a.nickname + ')</span>'
                     : '';
-                const studentIdBadge = a.student_id
+                const studentIdBadge = (a.student_id && String(a.student_id).trim())
                     ? '<div class="mt-1"><span class="badge bg-danger text-white border border-danger px-2 py-0.5" style="font-size: 11px;"><i class="fas fa-id-card me-1"></i>' + a.student_id + '</span></div>'
-                    : '';
-                titleCol = '<div><strong class="text-dark">' + a.name + '</strong>' + nickBadge + '</div>' + studentIdBadge;
+                    : '<div class="mt-1"><span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5" style="font-size: 11px;"><i class="fas fa-ban me-1"></i>ไม่มีรหัสนักศึกษา</span></div>';
+                titleCol = '<div><strong class="text-dark">' + displayName + '</strong>' + nickBadge + '</div>' + studentIdBadge;
             }
 
-            // 3. คอลัมน์ปัญหา / ข้อผิดปกติที่ตรวจพบ
             let issuesHtml = '';
             if (a.issues && a.issues.length > 0) {
                 issuesHtml = '<div class="d-flex flex-column gap-2 py-1">' +
@@ -1543,39 +1551,66 @@ function renderLivePreview(data) {
                 issuesHtml = a.issue_badge || '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5">พบข้อผิดปกติ</span>';
             }
 
-            // 4. คอลัมน์ปุ่มจัดการ
-            const actionCol = isProject
-                ? '<button type="button" class="btn btn-warning btn-sm" onclick="openEditProjectModal(' + a.project_idx + ')" title="แก้ไขข้อมูลโครงงาน">' +
+            let actionCol = '';
+            if (isProject) {
+                actionCol = '<button type="button" class="btn btn-warning btn-sm" onclick="openEditProjectModal(' + a.project_idx + ')" title="แก้ไขข้อมูลโครงงาน">' +
                     '<i class="fas fa-edit"></i>' +
-                  '</button>'
-                : '<button type="button" class="btn btn-warning btn-sm" onclick="openEditStudentModal(\'' + a.student_id + '\')" title="แก้ไขข้อมูลนักศึกษา">' +
+                    '</button>';
+            } else if (a.student_id && String(a.student_id).trim()) {
+                actionCol = '<button type="button" class="btn btn-warning btn-sm" onclick="openEditStudentModal(\'' + a.student_id + '\')" title="แก้ไขข้อมูลนักศึกษา">' +
                     '<i class="fas fa-edit"></i>' +
-                  '</button>';
+                    '</button>';
+            } else {
+                actionCol = '<span class="badge bg-secondary-subtle text-secondary border" title="กรุณาเติมรหัสนักศึกษาในไฟล์ CSV แล้วอัปโหลดใหม่">แก้ในไฟล์</span>';
+            }
 
-            htmlAnomalies += '<tr class="row-anomaly">' +
-                '<td class="text-center fw-bold text-danger">' + (aIdx + 1) + '</td>' +
+            const numClass = isCriticalTable ? 'text-danger' : 'text-warning-emphasis';
+            rowsHtml += '<tr class="row-anomaly">' +
+                '<td class="text-center fw-bold ' + numClass + '">' + (aIdx + 1) + '</td>' +
                 '<td class="text-center text-nowrap">' + typeBadge + '</td>' +
                 '<td>' + titleCol + '</td>' +
                 '<td>' + issuesHtml + '</td>' +
                 '<td class="text-center text-nowrap">' + actionCol + '</td>' +
                 '</tr>';
         });
-    } else {
-        htmlAnomalies = '<tr><td colspan="5" class="text-center py-5 text-success">' +
-            '<i class="fas fa-check-circle fa-2x mb-2 d-block text-success"></i>' +
-            '<strong class="fs-6">ไม่พบข้อมูลผิดปกติในไฟล์นี้</strong>' +
-            '<div class="small text-muted mt-1">โครงงานและนักศึกษาทุกคนมีข้อมูลถูกต้องสมบูรณ์ พร้อมนำเข้าสู่ระบบ</div>' +
-            '</td></tr>';
-    }
-    $('#tbodyPreviewAnomalies').html(htmlAnomalies);
+        return rowsHtml;
+    };
 
-    // ปรับตัวเลขแท็บที่ 5 (แสดงเป็นตัวเลขธรรมดา ไร้กรอบ เหมือนแท็บอื่น)
-    $('#tabCountAnomalies').text(anomaliesList.length).removeClass('badge bg-danger text-white');
-    $('#badgeTotalAnomalies').text(anomaliesList.length + ' รายการ');
+    $('#tbodyPreviewAnomalies').html(buildVerifyTableRows(
+        warningList,
+        'ไม่พบข้อมูลผิดปกติในไฟล์นี้',
+        'ข้อมูลทั้งหมดอยู่ในเกณฑ์ปกติ',
+        false
+    ));
+    $('#tabCountAnomalies').text(warningList.length).removeClass('badge bg-danger text-white');
+    $('#badgeTotalAnomalies').text(warningList.length + ' รายการ');
     $('#btnPreviewTabAnomalies').removeClass('text-danger fw-bold');
 
-    // เปิดแท็บเริ่มต้น (หรือแท็บที่ผู้ใช้เปิดค้างไว้) พร้อมใส่คลาส active
-    const activeSubTab = window.currentPreviewTab || 'projects498';
+    $('#tbodyPreviewCriticalErrors').html(buildVerifyTableRows(
+        criticalList,
+        'ไม่พบข้อมูลสูญหายหรือข้อผิดพลาดร้ายแรง',
+        'ข้อมูลสำคัญครบถ้วน พร้อมสำหรับนำเข้าสู่ระบบ',
+        true
+    ));
+    $('#tabCountCriticalErrors').text(criticalList.length);
+    $('#badgeTotalCriticalErrors').text(criticalList.length + ' รายการ');
+
+    // อัปเดตสถานะปุ่มบันทึกข้อมูล (ล็อกการอัปโหลดหากพบข้อมูลสูญหาย/ผิดพลาดร้ายแรง)
+    const $btnSave = $('#btnConfirmSave');
+    if (criticalList.length > 0) {
+        $btnSave
+            .removeClass('btn-success')
+            .addClass('btn-danger')
+            .html('<i class="fas fa-ban me-1"></i> ห้ามนำเข้า (พบข้อมูลสูญหาย ' + criticalList.length + ' รายการ)');
+    } else {
+        $btnSave
+            .removeClass('btn-danger')
+            .addClass('btn-success')
+            .html('<i class="fas fa-save me-1"></i> บันทึกข้อมูลลงระบบ');
+    }
+
+    // เปิดแท็บเริ่มต้น (หากมีข้อผิดพลาดร้ายแรงและยังไม่ได้เลือกแท็บอื่น ให้เปิดแท็บห้ามนำเข้าก่อนทันที)
+    const activeSubTab = window.currentPreviewTab || (criticalList.length > 0 ? 'criticalErrors' : 'projects498');
     switchPreviewSubTab(activeSubTab);
     applyPreviewSearch();
 
@@ -1697,11 +1732,28 @@ $(document).on('click', '#btnConfirmSave', function () {
         return;
     }
 
-    // ตรวจสอบจำนวนข้อผิดพลาดทั้งหมดจากโมดูล StudentVerify
+    // ตรวจสอบข้อผิดพลาดทั้ง 2 ระดับจากโมดูล StudentVerify
     const verificationResult = (window.StudentVerify && typeof window.StudentVerify.scanAll === 'function')
         ? window.StudentVerify.scanAll(globalParsedData)
-        : { anomaliesList: [], totalCount: 0 };
-    const anomalyCount = (verificationResult.anomaliesList || []).length;
+        : { anomaliesList: [], warningList: [], criticalList: [], totalCount: 0 };
+    const criticalList = verificationResult.criticalList || [];
+    const warningList = verificationResult.warningList || verificationResult.anomaliesList || [];
+    const anomalyCount = warningList.length;
+
+    // หากพบข้อมูลสูญหาย / ผิดพลาดร้ายแรง (Critical) ให้บล็อกการอัปโหลดทันที
+    if (criticalList.length > 0) {
+        if (typeof window.showNotify === 'function') {
+            window.showNotify(
+                'error',
+                'ไม่สามารถบันทึกข้อมูลได้',
+                'พบข้อมูลสูญหายหรือผิดพลาดร้ายแรง ' + criticalList.length + ' รายการ กรุณาแก้ไขในแท็บ "ข้อมูลสูญหาย / ห้ามนำเข้า" ก่อน'
+            );
+        } else {
+            alert('ไม่สามารถบันทึกข้อมูลได้: พบข้อมูลสูญหายหรือผิดพลาดร้ายแรง ' + criticalList.length + ' รายการ');
+        }
+        switchPreviewSubTab('criticalErrors');
+        return;
+    }
 
     const modalEl = document.getElementById('modalConfirmSaveData');
     if (!modalEl) {

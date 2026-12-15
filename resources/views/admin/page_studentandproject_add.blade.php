@@ -372,8 +372,14 @@
                             <span class="tab-divider">|</span>
                             <button type="button" class="preview-tab-btn" id="btnPreviewTabAnomalies"
                                 onclick="switchPreviewSubTab('anomalies')">
-                                <i class="fas fa-exclamation-circle me-2 text-danger"></i>ข้อมูลพบข้อผิดปกติ (<span
+                                <i class="fas fa-exclamation-triangle me-2 text-warning"></i>ข้อมูลผิดปกติ (บันทึกได้) (<span
                                     id="tabCountAnomalies">0</span>)
+                            </button>
+                            <span class="tab-divider">|</span>
+                            <button type="button" class="preview-tab-btn" id="btnPreviewTabCriticalErrors"
+                                onclick="switchPreviewSubTab('criticalErrors')">
+                                <i class="fas fa-ban me-2 text-danger"></i>ข้อมูลสูญหาย / ห้ามนำเข้า (<span
+                                    id="tabCountCriticalErrors">0</span>)
                             </button>
                         </div>
 
@@ -509,18 +515,18 @@
                                 </div>
                             </div>
 
-                            <!-- แท็บย่อย 5: ตารางรายการที่พบข้อมูลผิดปกติ / ต้องตรวจสอบ -->
+                            <!-- แท็บย่อย 5: ตารางรายการที่พบข้อมูลผิดปกติ (บันทึกได้) -->
                             <div id="subTabPaneAnomalies" class="d-none">
-                                <div class="alert alert-danger border-0 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 rounded-3 py-2.5 px-3"
-                                    style="background-color: #fee2e2; color: #991b1b;">
+                                <div class="alert alert-warning border-0 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 rounded-3 py-2.5 px-3"
+                                    style="background-color: #fef3c7; color: #92400e;">
                                     <div class="d-flex align-items-center gap-2">
-                                        <i class="fas fa-exclamation-circle fa-2x text-danger"></i>
+                                        <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
                                         <div>
-                                            <div class="fw-bold fs-6">พบรายการข้อมูลผิดปกติหรือต้องตรวจสอบก่อนบันทึก</div>
-                                            <div class="small" style="color: #7f1d1d;">รวบรวมทั้งกลุ่มโครงงานและนักศึกษาที่พบปัญหา เช่น ไม่มีชื่อโครงงาน, สหกิจไม่ระบุสถานที่ฝึกงาน, รหัสซ้ำ, รหัสไม่ครบ 10 หลัก, รหัสไม่ใช่สาขา 04101 หรือไม่พบอาจารย์ในระบบ สามารถกดปุ่มแก้ไขเพื่อปรับปรุงข้อมูลได้ทันที</div>
+                                            <div class="fw-bold fs-6">พบข้อมูลผิดปกติหรือยังไม่สมบูรณ์ (ยังสามารถบันทึกได้)</div>
+                                            <div class="small" style="color: #78350f;">รวบรวมรายการที่ควรตรวจสอบ เช่น รหัสไม่ใช่สาขา 04101, ไม่พบชื่ออาจารย์ในระบบ, สหกิจไม่ระบุบริษัท หรืออีเมลไม่ถูกต้อง สามารถกดแก้ไขก่อนบันทึก หรือยืนยันบันทึกแล้วไปปรับปรุงภายหลังได้</div>
                                         </div>
                                     </div>
-                                    <span class="badge bg-danger text-white rounded-pill px-3 py-1.5 fs-6" id="badgeTotalAnomalies">0 รายการ</span>
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1.5 fs-6" id="badgeTotalAnomalies">0 รายการ</span>
                                 </div>
                                 <div class="table-responsive">
                                     <table class="table table-bordered table-striped table-hover align-middle w-100"
@@ -535,6 +541,38 @@
                                             </tr>
                                         </thead>
                                         <tbody id="tbodyPreviewAnomalies">
+                                            <!-- เติมข้อมูลด้วย JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- แท็บย่อย 6: ตารางข้อมูลสูญหาย / ผิดพลาดร้ายแรง (ห้ามนำเข้า) -->
+                            <div id="subTabPaneCriticalErrors" class="d-none">
+                                <div class="alert alert-danger border-0 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 rounded-3 py-2.5 px-3"
+                                    style="background-color: #fee2e2; color: #991b1b;">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="fas fa-ban fa-2x text-danger"></i>
+                                        <div>
+                                            <div class="fw-bold fs-6">พบข้อมูลสูญหายหรือผิดพลาดร้ายแรง — ไม่สามารถอัปโหลด/บันทึกข้อมูลได้</div>
+                                            <div class="small" style="color: #7f1d1d;">เช่น รหัสนักศึกษาว่าง/ไม่ครบ 10 หลัก, ชื่อ-นามสกุลนักศึกษาหาย, รหัสซ้ำกันในไฟล์, ไม่มีชื่อโครงงาน, ปีการศึกษาผิดรูปแบบ หรือกลุ่มไม่มีสมาชิก — กรุณาแก้ไขข้อมูลให้ถูกต้องก่อนบันทึก</div>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-danger text-white rounded-pill px-3 py-1.5 fs-6" id="badgeTotalCriticalErrors">0 รายการ</span>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-striped table-hover align-middle w-100"
+                                        id="tablePreviewCriticalErrors">
+                                        <thead class="table-light text-nowrap">
+                                            <tr>
+                                                <th scope="col" class="text-center" width="4%">ลำดับ</th>
+                                                <th scope="col" class="text-center" width="12%">ประเภท</th>
+                                                <th scope="col" width="28%">ชื่อรายการ (นักศึกษา / โครงงาน)</th>
+                                                <th scope="col" width="44%">ข้อผิดพลาดร้ายแรงที่ตรวจพบ</th>
+                                                <th scope="col" class="text-center" width="12%">จัดการ</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbodyPreviewCriticalErrors">
                                             <!-- เติมข้อมูลด้วย JavaScript -->
                                         </tbody>
                                     </table>
