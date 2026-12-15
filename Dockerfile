@@ -27,7 +27,22 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
         pdo_mysql \
         gd \
         zip \
-        bcmath
+        bcmath \
+        opcache
+
+# 2.1 ตั้งค่า PHP Production (OPcache + Upload/Memory Limits)
+RUN { \
+    echo 'upload_max_filesize=100M'; \
+    echo 'post_max_size=110M'; \
+    echo 'memory_limit=512M'; \
+    echo 'max_execution_time=120'; \
+    echo 'opcache.enable=1'; \
+    echo 'opcache.memory_consumption=128'; \
+    echo 'opcache.interned_strings_buffer=16'; \
+    echo 'opcache.max_accelerated_files=10000'; \
+    echo 'opcache.validate_timestamps=0'; \
+    echo 'opcache.save_comments=1'; \
+} > /usr/local/etc/php/conf.d/99-production.ini
 
 # 3. เปิดใช้งาน Apache mod_rewrite สำหรับระบบ Route ของ Laravel
 RUN a2enmod rewrite
@@ -49,9 +64,10 @@ COPY . /var/www/html
 # 8. ติดตั้ง Composer Dependencies (สำหรับ Production: ปิด dev dependencies และทำ autoloader optimize)
 RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
-# 9. ปรับสิทธิ์การเขียนไฟล์สำหรับ storage และ bootstrap/cache
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
-    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
+# 9. ปรับสิทธิ์การเขียนไฟล์สำหรับ storage, bootstrap/cache, document และ profile_image
+RUN mkdir -p /var/www/html/public/document /var/www/html/public/profile_image \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public/document /var/www/html/public/profile_image \
+    && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public/document /var/www/html/public/profile_image
 
 # 10. พอร์ตที่ Apache ให้บริการภายใน Container
 EXPOSE 80

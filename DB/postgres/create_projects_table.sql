@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS projects (
     status_project VARCHAR(50) DEFAULT 'wait',
     company_name VARCHAR(255) DEFAULT NULL,
     remark TEXT DEFAULT NULL,
+    former_members TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

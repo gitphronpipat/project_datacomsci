@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS admins (
     real_pass VARCHAR(255) DEFAULT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'officer',
     officer_duty VARCHAR(20) DEFAULT 'none',
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE,
     status VARCHAR(5) NOT NULL DEFAULT '1',
     name VARCHAR(100) DEFAULT NULL,
     email VARCHAR(100) DEFAULT NULL UNIQUE,
@@ -63,6 +64,7 @@ CREATE TABLE IF NOT EXISTS projects (
     status_project VARCHAR(50) DEFAULT 'wait',
     company_name VARCHAR(255) DEFAULT NULL,
     remark TEXT DEFAULT NULL,
+    former_members TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -96,6 +98,7 @@ CREATE TABLE IF NOT EXISTS documents (
     teacher_approvals JSONB DEFAULT NULL,
     revision_requests JSONB DEFAULT NULL,
     submitted_at TIMESTAMP DEFAULT NULL,
+    wopi_epoch INT NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

@@ -6,25 +6,28 @@ services:
   # • โหมด Production บน Server: เปิดพอร์ต "4010:80" เข้าใช้งานผ่าน https://projects.csmju.com
   # • โหมด Local (เครื่องเรา): คอมเมนต์ปิดไว้เพื่อใช้ php artisan serve พัฒนาในเครื่องได้อิสระ
   # ==============================================================================
-  # web:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #   container_name: csmju_web
-  #   restart: unless-stopped
-  #   ports:
-  #     - "4010:80"
-  #   environment:
-  #     - APACHE_RUN_USER=www-data
-  #     - APACHE_RUN_GROUP=www-data
-  #   volumes:
-  #     - ./storage/app:/var/www/html/storage/app
-  #     - ./storage/logs:/var/www/html/storage/logs
-  #   depends_on:
-  #     - postgres-db
-  #     - collabora-online
-  #   networks:
-  #     - app-network
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: csmju_web
+    restart: unless-stopped
+    ports:
+      - "4010:80"
+    environment:
+      - APACHE_RUN_USER=www-data
+      - APACHE_RUN_GROUP=www-data
+    volumes:
+      - ./.env:/var/www/html/.env
+      - ./storage/app:/var/www/html/storage/app
+      - ./storage/logs:/var/www/html/storage/logs
+      - ./public/document:/var/www/html/public/document
+      - ./public/profile_image:/var/www/html/public/profile_image
+    depends_on:
+      - postgres-db
+      - collabora-online
+    networks:
+      - app-network
 
   # ==============================================================================
   # 2. Collabora Online (CODE - Document Editor)
@@ -44,8 +47,8 @@ services:
     # • net.frame_ancestors: อนุญาตให้ iframe ฝังในโดเมนจริง projects.csmju.com และทุกโดเมนที่กำหนด
     environment:
       - aliasgroup1=http://.*:.*,https://.*:.*
-      # - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:welcome.enable=false --o:net.frame_ancestors=http://* https://*"
-      - "extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:welcome.enable=false --o:net.frame_ancestors=http://* https://*"
+      - "extra_params=--o:ssl.enable=false --o:ssl.termination=false --o:welcome.enable=false --o:net.frame_ancestors=http://* https://*"
+      # - "extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:welcome.enable=false --o:net.frame_ancestors=http://* https://*"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

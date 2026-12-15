@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS documents (
     teacher_approvals JSONB DEFAULT NULL,
     revision_requests JSONB DEFAULT NULL,
     submitted_at TIMESTAMP DEFAULT NULL,
+    wopi_epoch INT NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

@@ -3476,10 +3476,10 @@ class Collaboracontroller extends Controller
         }
 
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'odt_file' => 'required|file|max:51200',
+            'odt_file' => 'required|file|max:102400',
         ], [
             'odt_file.required' => 'กรุณาเลือกไฟล์ .odt ที่ต้องการนำเข้า',
-            'odt_file.max'      => 'ขนาดไฟล์ต้องไม่เกิน 50 MB',
+            'odt_file.max'      => 'ขนาดไฟล์ต้องไม่เกิน 100 MB',
         ]);
 
         if ($validator->fails()) {
