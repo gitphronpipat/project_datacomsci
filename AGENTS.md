@@ -24,8 +24,8 @@
 * **ส่วนกลาง:** `Authcontroller.php`, `Homecontroller.php`, `Boxnotificationcontroller.php`
 * **แยกตาม Role:**
   * `app/Http/Controllers/admin/` (`Dashboardcontroller`, `Studentandprojectcontroller`, `Teacherandofficercontroller`, `Info_projectcontroller`, `Info_default_template_wordcontroller`, `Default_template_wordcontroller`, `Collaboracontroller`, `Logcontroller`, `StorageCleanupController`)
-  * `app/Http/Controllers/teacher/` (`Dashboardcontroller`, `Collaboracontroller`, `Projectarchivecontroller`)
-  * `app/Http/Controllers/officer/` (`Dashboardcontroller`, `Collaboracontroller`, `Projectarchivecontroller`)
+  * `app/Http/Controllers/teacher/` (`Dashboardcontroller`, `Collaboracontroller`)
+  * `app/Http/Controllers/officer/` (`Dashboardcontroller`, `Collaboracontroller`)
   * `app/Http/Controllers/student/` (`Dashboardcontroller`, `Collaboracontroller`)
 
 ### 2.2 Views (`resources/views/`)

@@ -255,10 +255,11 @@
                 }
                 unset($st);
 
-                $latestYear = !empty($yearStats) ? array_key_first($yearStats) : null;
+                $latestYear = $latestYear ?? (!empty($yearStats) ? (string)array_key_first($yearStats) : null);
+                $selectedYear = $selectedYear ?? $latestYear;
                 $currentStat =
-                    $latestYear && isset($yearStats[$latestYear])
-                        ? $yearStats[$latestYear]
+                    $selectedYear && isset($yearStats[$selectedYear])
+                        ? $yearStats[$selectedYear]
                         : [
                             'year' => '-',
                             'total_projects' => 0,
@@ -442,12 +443,12 @@
                                 </div>
                             </div>
                             <div class="stat-metric-value" id="cardCurrentYearDisplay">ปี พ.ศ.
-                                {{ $latestYear ?? '-' }}
+                                {{ $selectedYear ?? '-' }}
                             </div>
-                            <div class="stat-metric-subtext" id="cardYearSubtext">ปีล่าสุดที่มีข้อมูลในระบบ</div>
+                            <div class="stat-metric-subtext" id="cardYearSubtext">{{ ($selectedYear && $selectedYear == $latestYear) ? 'ปีล่าสุดที่มีข้อมูลในระบบ' : 'ปีการศึกษาที่กำลังแสดงผล' }}</div>
                             <div class="stat-footer-bar">
                                 <span class="badge stat-pill-info" id="cardYearBadge">
-                                    <i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี {{ $latestYear ?? '-' }} (ล่าสุด)
+                                    <i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี {{ $selectedYear ?? '-' }}{{ ($selectedYear && $selectedYear == $latestYear) ? ' (ล่าสุด)' : '' }}
                                 </span>
                             </div>
                         </div>
@@ -470,11 +471,12 @@
                                     </span>
                                     <select id="selectFilterProjectGroupYear" class="custom-select-smooth"
                                         title="เลือกปีการศึกษา">
-                                        @foreach ($yearStats as $yr => $st)
+                                        @php $yearDropdownList = !empty($availableYears) ? $availableYears : array_map(fn($s) => $s['total_projects'] ?? 0, $yearStats); @endphp
+                                        @foreach ($yearDropdownList as $yr => $projCount)
                                             <option value="{{ $yr }}"
-                                                {{ $yr == $latestYear ? 'selected' : '' }}>
-                                                ปี พ.ศ. {{ $yr }} ({{ $st['total_projects'] }}
-                                                กลุ่ม){{ $yr == $latestYear ? ' - ล่าสุด' : '' }}
+                                                {{ (string)$yr === (string)$selectedYear ? 'selected' : '' }}>
+                                                ปี พ.ศ. {{ $yr }} ({{ $projCount }}
+                                                กลุ่ม){{ (string)$yr === (string)$latestYear ? ' - ล่าสุด' : '' }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -870,11 +872,13 @@
                                     </span>
                                     <select id="selectFilterStudentYear" class="custom-select-smooth"
                                         title="เลือกปีการศึกษา">
-                                        @foreach ($yearStats as $yr => $st)
+                                        @php $studentYearDropdownList = !empty($availableYears) ? $availableYears : $yearStats; @endphp
+                                        @foreach ($studentYearDropdownList as $yr => $unusedVal)
+                                            @php $stuCnt = $studentCountsByYear[$yr] ?? ($yearStats[$yr]['total_students'] ?? 0); @endphp
                                             <option value="{{ $yr }}"
-                                                {{ $yr == $latestYear ? 'selected' : '' }}>
-                                                ปี พ.ศ. {{ $yr }} ({{ $st['total_students'] }}
-                                                คน){{ $yr == $latestYear ? ' - ล่าสุด' : '' }}
+                                                {{ (string)$yr === (string)$selectedYear ? 'selected' : '' }}>
+                                                ปี พ.ศ. {{ $yr }} ({{ $stuCnt }}
+                                                คน){{ (string)$yr === (string)$latestYear ? ' - ล่าสุด' : '' }}
                                             </option>
                                         @endforeach
                                     </select>
@@ -1141,6 +1145,7 @@
     window.CSRF_TOKEN = '{{ csrf_token() }}';
     window.YEAR_STATS = {!! json_encode($yearStats ?? []) !!};
     window.LATEST_YEAR = '{{ $latestYear ?? '' }}';
+    window.SELECTED_YEAR = '{{ $selectedYear ?? '' }}';
     window.ALL_STUDENTS = {!! json_encode(
         ($students ?? collect([]))->map(function ($s) {
                 return [

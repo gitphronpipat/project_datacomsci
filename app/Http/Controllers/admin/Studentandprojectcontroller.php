@@ -21,48 +21,48 @@ class Studentandprojectcontroller extends Controller
     /**
      * หน้ารายการนักศึกษาและกลุ่มโครงงาน (ตาราง)
      */
-    public function index()
+    public function index(Request $request)
     {
-        // 1. ดึงข้อมูลบัญชีนักศึกษา (สำหรับ Step 2: บัญชีผู้ใช้นักศึกษา)
-        if (Schema::hasTable('student')) {
-            // ดึงเฉพาะฟิลด์ที่ต้องใช้แสดงในตาราง ไม่ต้องดึง password ออกมา (ประหยัด RAM และปลอดภัย)
-            $students = Studentmodel::select('id', 'student_id', 'name', 'nickname', 'email', 'phone', 'status', 'status_student', 'remark', 'profile_picture', 'last_login_at')
-                ->orderBy('id', 'desc')
-                ->get();
+        // 0. ดึงรายชื่อปีการศึกษาที่มีอยู่และจำนวนโครงงาน/นักศึกษาต่อปี (GROUP BY บน SQL โดยไม่ดึงข้อมูลทุกปีขึ้นมา)
+        $availableYears = [];
+        $studentCountsByYear = [];
+        if (Schema::hasTable('projects')) {
+            $availableYears = DB::table('projects')
+                ->whereNotNull('project_year')
+                ->select('project_year', DB::raw('COUNT(*) as total_projects'))
+                ->groupBy('project_year')
+                ->orderByDesc('project_year')
+                ->pluck('total_projects', 'project_year')
+                ->toArray();
 
-            if (Schema::hasTable('project_members') && Schema::hasTable('projects')) {
-                // ดึงโครงงานของนักศึกษาโดยเรียงตามปีและ ID เพื่อให้ keyBy เก็บโครงงานล่าสุดเสมอ
-                $studentProjectsMap = DB::table('project_members')
+            if (Schema::hasTable('project_members')) {
+                $studentCountsByYear = DB::table('project_members')
                     ->join('projects', 'project_members.project_id', '=', 'projects.id')
-                    ->orderBy('projects.project_year', 'asc')
-                    ->orderBy('projects.id', 'asc')
-                    ->select('project_members.student_id', 'projects.id as project_id', 'projects.type', 'projects.status_project')
-                    ->get()
-                    ->keyBy('student_id');
-
-                foreach ($students as $s) {
-                    $sid = $s->student_id;
-                    if (isset($studentProjectsMap[$sid]) && ($s->status_student ?? '') !== 'no_project') {
-                        $s->project_type = $studentProjectsMap[$sid]->type;
-                        $s->project_id = $studentProjectsMap[$sid]->project_id;
-                        $s->project_status = $studentProjectsMap[$sid]->status_project ?? null;
-                    } else {
-                        $s->project_type = 'project';
-                        $s->project_id = null;
-                        $s->project_status = null;
-                    }
-                }
+                    ->whereNotNull('projects.project_year')
+                    ->select('projects.project_year', DB::raw('COUNT(DISTINCT project_members.student_id) as total_students'))
+                    ->groupBy('projects.project_year')
+                    ->pluck('total_students', 'projects.project_year')
+                    ->toArray();
             }
-        } else {
-            $students = collect([]);
         }
 
-        // 2. ดึงข้อมูลโครงงานและสมาชิกกลุ่ม (สำหรับ Step 1: ข้อมูลกลุ่มโครงงาน project_members)
+        $latestYear = !empty($availableYears) ? (string)array_key_first($availableYears) : null;
+        $yearParam = $request->query('year');
+        $selectedYear = ($yearParam !== null && $yearParam !== '' && array_key_exists((string)$yearParam, $availableYears))
+            ? (string)$yearParam
+            : $latestYear;
+
+        // 1. ดึงข้อมูลกลุ่มโครงงานเฉพาะปีการศึกษาที่เลือก (สำหรับ Step 1: ข้อมูลกลุ่มโครงงาน project_members)
+        $yearStudentIds = [];
+        $projectIds = [];
         if (Schema::hasTable('projects') && Schema::hasTable('project_members')) {
-            $projectGroups = \Illuminate\Support\Facades\DB::table('projects')
+            $projectGroups = DB::table('projects')
                 ->leftJoin('admins as adv_pres', 'projects.advisor_president_id', '=', 'adv_pres.id')
                 ->leftJoin('admins as adv_com1', 'projects.advisor_committee_1_id', '=', 'adv_com1.id')
                 ->leftJoin('admins as adv_com2', 'projects.advisor_committee_2_id', '=', 'adv_com2.id')
+                ->when($selectedYear !== null, function ($q) use ($selectedYear) {
+                    $q->where('projects.project_year', $selectedYear);
+                })
                 ->select(
                     'projects.*',
                     'adv_pres.name as advisor_president_name',
@@ -72,35 +72,54 @@ class Studentandprojectcontroller extends Controller
                 ->orderBy('projects.id', 'desc')
                 ->get();
 
-            // ดึงข้อมูลเอกสารทั้งหมดในระบบเพื่อตรวจสอบการมีอยู่ของเอกสาร (หลีกเลี่ยง N+1 Query)
-            $documentsMap = Schema::hasTable('documents')
-                ? DB::table('documents')->get()->keyBy('project_id')
+            $projectIds = $projectGroups->pluck('id')->all();
+
+            // ดึงข้อมูลเอกสารเฉพาะโครงงานในปีที่เลือก (หลีกเลี่ยง N+1 Query และการดึงทั้งฐานข้อมูล)
+            $documentsMap = (!empty($projectIds) && Schema::hasTable('documents'))
+                ? DB::table('documents')->whereIn('project_id', $projectIds)->get()->keyBy('project_id')
                 : collect([]);
 
-            // ดึงรายชื่อนักศึกษาที่เป็นสมาชิกของแต่ละโครงงาน
-            foreach ($projectGroups as $p) {
-                if (Schema::hasTable('student')) {
-                    $p->members = \Illuminate\Support\Facades\DB::table('project_members')
+            // ดึงสมาชิกและที่ปรึกษาพิเศษแบบ Batch Query (หลีกเลี่ยง N+1 Query เมื่อโครงงานมีจำนวนมาก)
+            if (!empty($projectIds)) {
+                $membersByProject = Schema::hasTable('student')
+                    ? DB::table('project_members')
                         ->join('student', 'project_members.student_id', '=', 'student.student_id')
-                        ->where('project_members.project_id', $p->id)
-                        ->select('student.student_id', 'student.name', 'student.profile_picture', 'project_members.joined_at')
-                        ->get();
-                } else {
-                    $p->members = \Illuminate\Support\Facades\DB::table('project_members')
-                        ->where('project_id', $p->id)
-                        ->select('student_id', 'joined_at')
-                        ->get();
-                }
+                        ->whereIn('project_members.project_id', $projectIds)
+                        ->select('project_members.project_id', 'student.student_id', 'student.name', 'student.profile_picture', 'project_members.joined_at')
+                        ->get()
+                        ->groupBy('project_id')
+                    : DB::table('project_members')
+                        ->whereIn('project_id', $projectIds)
+                        ->select('project_id', 'student_id', 'joined_at')
+                        ->get()
+                        ->groupBy('project_id');
 
-                // ดึงรายชื่อที่ปรึกษาพิเศษจากตาราง project_special_advisors
-                if (Schema::hasTable('project_special_advisors')) {
-                    $p->special_advisors = \Illuminate\Support\Facades\DB::table('project_special_advisors')
-                        ->where('project_id', $p->id)
-                        ->pluck('name')
-                        ->toArray();
-                } else {
-                    $p->special_advisors = [];
+                foreach ($membersByProject as $mList) {
+                    foreach ($mList as $m) {
+                        $msid = trim((string)($m->student_id ?? ''));
+                        if ($msid !== '') {
+                            $yearStudentIds[$msid] = true;
+                        }
+                    }
                 }
+                $yearStudentIds = array_keys($yearStudentIds);
+
+                $specialAdvisorsByProject = Schema::hasTable('project_special_advisors')
+                    ? DB::table('project_special_advisors')
+                        ->whereIn('project_id', $projectIds)
+                        ->select('project_id', 'name')
+                        ->get()
+                        ->groupBy('project_id')
+                    : collect([]);
+            } else {
+                $membersByProject = collect([]);
+                $specialAdvisorsByProject = collect([]);
+            }
+
+            // ผูกข้อมูลสมาชิกและที่ปรึกษาพิเศษเข้าแต่ละโครงงาน
+            foreach ($projectGroups as $p) {
+                $p->members = $membersByProject->get($p->id, collect([]));
+                $p->special_advisors = $specialAdvisorsByProject->get($p->id, collect([]))->pluck('name')->toArray();
 
                 // ดึงประวัติสมาชิกที่เคยถูกปลดออกจากกลุ่ม (former_members JSON)
                 $decodedFormer = !empty($p->former_members) ? json_decode($p->former_members, true) : [];
@@ -148,6 +167,49 @@ class Studentandprojectcontroller extends Controller
             $projectGroups = collect([]);
         }
 
+        // 2. ดึงข้อมูลบัญชีนักศึกษาเฉพาะปีการศึกษาที่เลือก + นักศึกษาที่ยังไม่มีกลุ่ม (สำหรับ Step 2: บัญชีผู้ใช้นักศึกษา)
+        if (Schema::hasTable('student')) {
+            $studentsQuery = Studentmodel::select('id', 'student_id', 'name', 'nickname', 'email', 'phone', 'status', 'status_student', 'remark', 'profile_picture', 'last_login_at');
+
+            if ($selectedYear !== null) {
+                $studentsQuery->where(function ($q) use ($yearStudentIds) {
+                    if (!empty($yearStudentIds)) {
+                        $q->whereIn('student_id', $yearStudentIds)
+                          ->orWhere('status_student', 'no_project');
+                    } else {
+                        $q->where('status_student', 'no_project');
+                    }
+                });
+            }
+
+            $students = $studentsQuery->orderBy('id', 'desc')->get();
+
+            if (!empty($projectIds) && Schema::hasTable('project_members') && Schema::hasTable('projects')) {
+                $studentProjectsMap = DB::table('project_members')
+                    ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                    ->whereIn('projects.id', $projectIds)
+                    ->orderBy('projects.id', 'asc')
+                    ->select('project_members.student_id', 'projects.id as project_id', 'projects.type', 'projects.status_project')
+                    ->get()
+                    ->keyBy('student_id');
+
+                foreach ($students as $s) {
+                    $sid = $s->student_id;
+                    if (isset($studentProjectsMap[$sid]) && ($s->status_student ?? '') !== 'no_project') {
+                        $s->project_type = $studentProjectsMap[$sid]->type;
+                        $s->project_id = $studentProjectsMap[$sid]->project_id;
+                        $s->project_status = $studentProjectsMap[$sid]->status_project ?? null;
+                    } else {
+                        $s->project_type = 'project';
+                        $s->project_id = null;
+                        $s->project_status = null;
+                    }
+                }
+            }
+        } else {
+            $students = collect([]);
+        }
+
         $teachers = Schema::hasTable('admins')
             ? DB::table('admins')->where('status', '1')->orderBy('name', 'asc')->get()
             : collect([]);
@@ -161,11 +223,15 @@ class Studentandprojectcontroller extends Controller
         | • ทำงานต่อ: เรนเดอร์หน้าจอผ่าน layout admin/index
         */
         $data = [
-            'content'       => 'admin/page_studentandproject',
-            'active_menu'   => 'page_student',
-            'students'      => $students,
-            'projectGroups' => $projectGroups,
-            'teachers'      => $teachers,
+            'content'             => 'admin/page_studentandproject',
+            'active_menu'         => 'page_student',
+            'students'            => $students,
+            'projectGroups'       => $projectGroups,
+            'teachers'            => $teachers,
+            'availableYears'      => $availableYears,
+            'studentCountsByYear' => $studentCountsByYear,
+            'selectedYear'        => $selectedYear,
+            'latestYear'          => $latestYear,
         ];
         Log::info('Studentandprojectcontroller index method called');
 
@@ -2127,17 +2193,22 @@ class Studentandprojectcontroller extends Controller
             $company        = $this->getCellValue($row, $columnMap, 'company_name');
             $remark         = $this->getCellValue($row, $columnMap, 'remark');
 
-            // ตรวจสอบว่าเป็นรหัสนักศึกษา 10 หลัก
-            if (!$this->isStudentId($studentId)) {
-                continue;
+            // ตรวจสอบรหัสนักศึกษา: ข้ามเฉพาะแถวที่ว่างเปล่าจริงๆ หากมีข้อมูลอื่น (เช่น ชื่อ, เลขกลุ่ม, ชื่อโครงงาน หรือรหัสไม่ครบ 10 หลัก)
+            // ให้เก็บส่งไปหน้าพรีวิวเพื่อให้ระบบตรวจจับในแท็บ "ข้อมูลสูญหาย / ห้ามนำเข้า" แทนการทิ้งเงียบๆ
+            $isValidSid = $this->isStudentId($studentId);
+            if (!$isValidSid) {
+                $hasAnyData = (!empty($studentId) || !empty($name) || !empty($titleTh) || !empty($titleEn) || ($projectNo !== '' && is_numeric($projectNo)));
+                if (!$hasAnyData) {
+                    continue;
+                }
             }
 
             // ตรวจสอบว่ามีข้อมูลโครงงานระบุไว้หรือไม่
             $hasProjectInfo = (!empty($titleTh) || !empty($titleEn) || !empty($advisor1) || !empty($advisor2) || !empty($company));
 
-            // ตรวจสอบสถานะการมีอยู่ในฐานข้อมูล
-            $existsInDb = Schema::hasTable('student') 
-                ? DB::table('student')->where('student_id', $studentId)->exists() 
+            // ตรวจสอบสถานะการมีอยู่ในฐานข้อมูล (query เฉพาะรหัส 10 หลักที่ถูกต้อง)
+            $existsInDb = ($isValidSid && Schema::hasTable('student'))
+                ? DB::table('student')->where('student_id', $studentId)->exists()
                 : false;
 
             if ($projectNo !== '' && is_numeric($projectNo)) {
@@ -2177,7 +2248,7 @@ class Studentandprojectcontroller extends Controller
                     ]],
                 ];
 
-                $students[$studentId] = [
+                $students[] = [
                     'student_id'     => $studentId,
                     'name'           => $name,
                     'nickname'       => $nickname,
@@ -2187,8 +2258,8 @@ class Studentandprojectcontroller extends Controller
                     'remark'         => $remark,
                     'exists_in_db'   => $existsInDb,
                 ];
-            } elseif ($currentProject !== null && $hasProjectInfo) {
-                // สมาชิกคนที่ 2, 3 ของกลุ่มเดิม
+            } elseif ($currentProject !== null && ($hasProjectInfo || (!$isValidSid && (!empty($name) || !empty($studentId))))) {
+                // สมาชิกคนที่ 2, 3 ของกลุ่มเดิม (รวมกรณีรหัสนักศึกษาหาย/ไม่ครบ 10 หลัก เพื่อให้ตรวจจับเป็นข้อผิดพลาดได้)
                 $currentProject['student_ids'][] = $studentId;
                 $currentProject['members'][] = [
                     'student_id' => $studentId,
@@ -2203,7 +2274,7 @@ class Studentandprojectcontroller extends Controller
                     $currentProject['title_en'] = $titleEn;
                 }
 
-                $students[$studentId] = [
+                $students[] = [
                     'student_id'     => $studentId,
                     'name'           => $name,
                     'nickname'       => $nickname,
@@ -2214,23 +2285,36 @@ class Studentandprojectcontroller extends Controller
                     'exists_in_db'   => $existsInDb,
                 ];
             } else {
-                // นักศึกษาที่ยังไม่มีกลุ่มโครงงาน (ข้าม ไม่นำใส่ $students เพื่อไม่ให้นำเข้าสู่ระบบ)
+                // นักศึกษาที่ยังไม่มีกลุ่มโครงงาน (ยกเว้นกรณีรหัสไม่ถูกต้อง/สูญหาย ให้ส่งเข้า $students[] เพื่อบล็อกการนำเข้า)
                 if ($currentProject !== null && !$hasProjectInfo && $projectNo === '') {
                     $projects[] = $currentProject;
                     $currentProject = null;
                 }
 
-                $noProjItem = [
-                    'student_id'     => $studentId,
-                    'name'           => $name,
-                    'nickname'       => $nickname,
-                    'type'           => $currentType,
-                    'status_student' => 'no_project',
-                    'remark'         => $remark,
-                    'exists_in_db'   => $existsInDb,
-                ];
-                $studentsWithoutProject[] = $noProjItem;
-                // ไม่เพิ่มลงใน $students[$studentId] เพื่อไม่ให้นำเข้าสู่ระบบ
+                if (!$isValidSid) {
+                    $students[] = [
+                        'student_id'     => $studentId,
+                        'name'           => $name,
+                        'nickname'       => $nickname,
+                        'type'           => $currentType,
+                        'project_no'     => $projectNo,
+                        'status_student' => 'doing',
+                        'remark'         => $remark,
+                        'exists_in_db'   => false,
+                    ];
+                } else {
+                    $noProjItem = [
+                        'student_id'     => $studentId,
+                        'name'           => $name,
+                        'nickname'       => $nickname,
+                        'type'           => $currentType,
+                        'status_student' => 'no_project',
+                        'remark'         => $remark,
+                        'exists_in_db'   => $existsInDb,
+                    ];
+                    $studentsWithoutProject[] = $noProjItem;
+                    // ไม่เพิ่มลงใน $students เพื่อให้ไม่ถูกนำเข้าสู่ระบบ
+                }
             }
         }
 

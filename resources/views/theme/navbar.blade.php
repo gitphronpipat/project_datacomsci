@@ -425,19 +425,24 @@
                     @endphp
                 @endif
 
-                {{-- ปุ่มสลับโหมด อาจารย์ <-> แอดมิน สำหรับอาจารย์ที่ได้รับสิทธิ์ is_admin --}}
-                @if (session('base_role') === 'teacher' && session('is_admin') && !session()->has('impersonator_admin') && !$isHomePage)
+                {{-- ปุ่มสลับโหมด อาจารย์ / เจ้าหน้าที่ <-> แอดมิน สำหรับผู้ที่ได้รับสิทธิ์ is_admin --}}
+                @if (in_array(session('base_role'), ['teacher', 'officer']) && session('is_admin') && !session()->has('impersonator_admin') && !$isHomePage)
+                    @php
+                        $isOfficerBase = (session('base_role') === 'officer');
+                        $baseRoleLabel = $isOfficerBase ? 'เจ้าหน้าที่' : 'อาจารย์';
+                        $baseRoleIcon  = $isOfficerBase ? 'fa-user-tie' : 'fa-chalkboard-teacher';
+                    @endphp
                     <a href="{{ route('role.switch_mode') }}"
                         class="btn btn-sm rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs fw-medium"
                         style="font-size: 12px; {{ session('role') === 'admin' ? 'background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;' : 'background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;' }}"
-                        title="{{ session('role') === 'admin' ? 'สลับกลับไปใช้งานโหมดอาจารย์' : 'สลับไปใช้งานโหมดผู้ดูแลระบบ (Admin)' }}">
-                        <i class="fas {{ session('role') === 'admin' ? 'fa-chalkboard-teacher' : 'fa-user-shield' }}"></i>
-                        <span class="d-none d-sm-inline">{{ session('role') === 'admin' ? 'สลับเป็นอาจารย์' : 'สลับเป็นแอดมิน' }}</span>
+                        title="{{ session('role') === 'admin' ? 'สลับกลับไปใช้งานโหมด' . $baseRoleLabel : 'สลับไปใช้งานโหมดผู้ดูแลระบบ (Admin)' }}">
+                        <i class="fas {{ session('role') === 'admin' ? $baseRoleIcon : 'fa-user-shield' }}"></i>
+                        <span class="d-none d-sm-inline">{{ session('role') === 'admin' ? 'สลับเป็น' . $baseRoleLabel : 'สลับเป็นแอดมิน' }}</span>
                     </a>
                 @endif
 
-                {{-- กล่องกระดิ่งแจ้งเตือนบน Navbar (แสดงเฉพาะ student, teacher, officer / ซ่อนสำหรับแอดมิน และซ่อนในหน้าแรก) --}}
-                @if (session('role') !== 'admin' && !$isHomePage)
+                {{-- กล่องกระดิ่งแจ้งเตือนบน Navbar (แสดงสำหรับทุกสิทธิ์ที่ล็อกอิน ยกเว้นหน้าแรกสาธารณะ) --}}
+                @if (session('logged_in') && !$isHomePage)
                     @include('theme.boxnotify')
                 @endif
 

@@ -1375,7 +1375,10 @@ function renderLivePreview(data) {
     if (studentsList && studentsList.length > 0) {
         studentsList.forEach(function (s, idx) {
             const isCs = isComputerScienceMajor(s.student_id);
-            const studentRowClass = !isCs ? ' class="row-anomaly"' : '';
+            const sIssues = (window.StudentVerify && typeof window.StudentVerify.verifyStudent === 'function')
+                ? window.StudentVerify.verifyStudent(s)
+                : [];
+            const studentRowClass = (!isCs || sIssues.length > 0) ? ' class="row-anomaly"' : '';
             const typeText = s.type === 'coop' ? 'สหกิจศึกษา' : 'โครงงาน';
             const statusBadge = s.status_student === 'doing'
                 ? '<span class="badge bg-primary-subtle text-primary px-2 py-1">กำลังทำโครงงาน</span>'

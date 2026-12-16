@@ -1250,10 +1250,10 @@ class Authcontroller extends Controller
     }
 
     /**
-     * [บล็อก: สลับโหมดการใช้งานระหว่าง อาจารย์ <-> แอดมิน สำหรับอาจารย์ที่มีสิทธิ์ is_admin]
-     * • ก่อนหน้า: อาจารย์ที่มี is_admin = 1 กดปุ่มสลับโหมดบน Navbar
-     * • ทำงาน: ตรวจสอบสิทธิ์จริงจากตาราง admins แล้วสลับ session('role') ระหว่าง 'teacher' กับ 'admin'
-     * • ถัดไป: Redirect ไปยังหน้าหลักของโหมดนั้น (/pc-csmju/admin/dashboard หรือ /teacher)
+     * [บล็อก: สลับโหมดการใช้งานระหว่าง อาจารย์/เจ้าหน้าที่ <-> แอดมิน สำหรับผู้ที่มีสิทธิ์ is_admin]
+     * • ก่อนหน้า: อาจารย์หรือเจ้าหน้าที่ที่มี is_admin = 1 กดปุ่มสลับโหมดบน Navbar
+     * • ทำงาน: ตรวจสอบสิทธิ์จริงจากตาราง admins แล้วสลับ session('role') ระหว่างบทบาทเดิมกับ 'admin'
+     * • ถัดไป: Redirect ไปยังหน้าหลักของโหมดนั้น (/pc-csmju/admin/dashboard, /teacher หรือ /officer)
      */
     public function switchMode(Request $request)
     {
@@ -1262,18 +1262,20 @@ class Authcontroller extends Controller
         }
 
         $account = DB::table('admins')->where('id', session('id'))->first();
-        if (!$account || $account->role !== 'teacher' || empty($account->is_admin)) {
+        if (!$account || !in_array($account->role, ['teacher', 'officer'], true) || empty($account->is_admin)) {
             return redirect()->back()
                 ->with('result', 'false')
                 ->with('message', 'บัญชีนี้ไม่มีสิทธิ์สลับโหมดผู้ดูแลระบบ');
         }
 
-        $currentMode = session('role', 'teacher');
-        $nextMode = ($currentMode === 'admin') ? 'teacher' : 'admin';
+        $baseRole = $account->role;
+        $baseRoleLabel = ($baseRole === 'officer') ? 'เจ้าหน้าที่' : 'อาจารย์';
+        $currentMode = session('role', $baseRole);
+        $nextMode = ($currentMode === 'admin') ? $baseRole : 'admin';
 
         session([
             'role'            => $nextMode,
-            'base_role'       => 'teacher',
+            'base_role'       => $baseRole,
             'is_admin'        => true,
             'name'            => $account->name,
             'username'        => $account->username,
@@ -1281,14 +1283,14 @@ class Authcontroller extends Controller
             'profile_picture' => $account->profile_picture,
         ]);
 
-        // [บล็อก Log: บันทึกประวัติการสลับโหมดสิทธิ์ อาจารย์ <-> แอดมิน]
+        // [บล็อก Log: บันทึกประวัติการสลับโหมดสิทธิ์ อาจารย์/เจ้าหน้าที่ <-> แอดมิน]
         // ก่อนหน้า: อัปเดต session('role') เป็นโหมดเป้าหมายแล้ว
         // ถัดไป: redirect ไปยังหน้าหลักของโหมดนั้น
         SystemLogmodel::record(
             'role_switch',
-            "อาจารย์ ({$account->name}) สลับโหมดจาก " . ($currentMode === 'admin' ? 'แอดมิน → อาจารย์' : 'อาจารย์ → แอดมิน'),
+            "{$baseRoleLabel} ({$account->name}) สลับโหมดจาก " . ($currentMode === 'admin' ? "แอดมิน → {$baseRoleLabel}" : "{$baseRoleLabel} → แอดมิน"),
             $account->id,
-            'teacher',
+            $baseRole,
             $account->name
         );
 
@@ -1298,8 +1300,8 @@ class Authcontroller extends Controller
                 ->with('message', 'สลับเข้าสู่โหมดผู้ดูแลระบบ (Admin) เรียบร้อยแล้ว');
         }
 
-        return redirect('/teacher')
+        return redirect($baseRole === 'officer' ? '/officer' : '/teacher')
             ->with('result', 'true')
-            ->with('message', 'สลับกลับสู่โหมดอาจารย์เรียบร้อยแล้ว');
+            ->with('message', "สลับกลับสู่โหมด{$baseRoleLabel}เรียบร้อยแล้ว");
     }
 }

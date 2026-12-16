@@ -11,12 +11,10 @@ use App\Http\Controllers\admin\Studentandprojectcontroller;
 use App\Http\Controllers\admin\Teacherandofficercontroller;
 use App\Http\Controllers\officer\Collaboracontroller as OfficerCollaboracontroller;
 use App\Http\Controllers\officer\Dashboardcontroller as OfficerDashboardController;
-use App\Http\Controllers\officer\Projectarchivecontroller as OfficerProjectarchivecontroller;
 use App\Http\Controllers\student\Collaboracontroller;
 use App\Http\Controllers\student\Dashboardcontroller as StudentDashboardController;
 use App\Http\Controllers\teacher\Collaboracontroller as TeacherCollaboracontroller;
 use App\Http\Controllers\teacher\Dashboardcontroller as TeacherDashboardController;
-use App\Http\Controllers\teacher\Projectarchivecontroller as TeacherProjectarchivecontroller;
 use App\Http\Controllers\Authcontroller;
 use App\Http\Controllers\Boxnotificationcontroller;
 use App\Http\Controllers\Homecontroller;
@@ -396,9 +394,6 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::get('/pc-csmju/admin/projects', [Info_projectcontroller::class, 'index'])->name('admin.projects.index');
     Route::get('/pc-csmju/admin/projects/document/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.document');
     Route::get('/pc-csmju/admin/projects/collabora/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.collabora');
-    Route::get('/pc-csmju/admin/archive', function () {
-        return redirect('/pc-csmju/admin/student');
-    })->name('admin.projects.archive');
     Route::post('/pc-csmju/admin/projects/approve-as-teacher', [AdminCollaboracontroller::class, 'approveAsTeacher'])->name('admin.projects.approve.teacher');
     Route::post('/pc-csmju/admin/projects/forward-officer', [AdminCollaboracontroller::class, 'forwardToOfficer'])->name('admin.projects.forward.officer');
     Route::post('/pc-csmju/admin/projects/approve-stage', [AdminCollaboracontroller::class, 'approveStage'])->name('admin.projects.approve.stage');
@@ -437,13 +432,6 @@ Route::middleware(TeacherAuthMiddleware::class)->group(function () {
     Route::get('/teacher/collabora/{id?}', [TeacherCollaboracontroller::class, 'editor'])->name('teacher.collabora');
     Route::post('/teacher/document/forward-officer', [TeacherCollaboracontroller::class, 'forwardToOfficer'])->name('teacher.document.forward');
     Route::post('/teacher/document/toggle-approval', [TeacherCollaboracontroller::class, 'toggleApproval'])->name('teacher.document.toggle.approval');
-
-    // [บล็อก: คลังโครงงานที่เสร็จสิ้นแล้วสำหรับอาจารย์ (Project Archive)]
-    // • ก่อนหน้า: อาจารย์คลิกเมนูคลังโครงงานที่เสร็จสิ้น หรือเข้า URL /teacher/projects
-    // • ทำงาน: เรียก Projectarchivecontroller@index กรองดึงเฉพาะโครงงานที่อนุมัติเล่มสมบูรณ์แล้ว
-    // • ถัดไป: ส่งไปแสดงผลที่ View teacher.page_project_archive
-    Route::get('/teacher/projects', [TeacherProjectarchivecontroller::class, 'index'])->name('teacher.projects');
-    Route::get('/teacher/archive', [TeacherProjectarchivecontroller::class, 'index'])->name('teacher.archive');
 });
 
 // =========================================================
@@ -458,10 +446,6 @@ Route::middleware(OfficerAuthMiddleware::class)->group(function () {
     Route::post('/officer/document/publish', [OfficerCollaboracontroller::class, 'publishProject'])->name('officer.document.publish');
     Route::post('/officer/document/unpublish', [OfficerCollaboracontroller::class, 'unpublishProject'])->name('officer.document.unpublish');
     Route::post('/officer/document/reset-or-cancel', [OfficerCollaboracontroller::class, 'resetOrCancelProject'])->name('officer.document.reset_or_cancel');
-
-    // [บล็อก: คลังโครงงานที่เสร็จสิ้นแล้วสำหรับเจ้าหน้าที่ (Officer Project Archive)]
-    Route::get('/officer/projects', [OfficerProjectarchivecontroller::class, 'index'])->name('officer.projects');
-    Route::get('/officer/archive', [OfficerProjectarchivecontroller::class, 'index'])->name('officer.archive');
 });
 
 // =========================================================

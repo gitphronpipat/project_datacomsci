@@ -366,7 +366,7 @@
                             <span class="tab-divider">|</span>
                             <button type="button" class="preview-tab-btn" id="btnPreviewTabNoProject"
                                 onclick="switchPreviewSubTab('noProject')">
-                                <i class="fas fa-exclamation-triangle me-2 text-warning"></i>ยังไม่มีกลุ่มโครงงาน (<span
+                                <i class="fas fa-user-clock me-2 text-secondary"></i>ยังไม่มีกลุ่มโครงงาน (<span
                                     id="tabCountNoProject">0</span>)
                             </button>
                             <span class="tab-divider">|</span>
@@ -902,11 +902,11 @@
                                                 </div>
 
                                                 <!-- อาจารย์ที่ปรึกษาพิเศษ (เพิ่มได้เรื่อยๆ สไตล์เดียวกับหน้าแก้ไข Modal) -->
-                                                <div class="col-12 mt-3">
-                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <div class="col-12 mt-4 mb-2">
+                                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                                                         <div>
                                                             <label class="form-label fw-medium mb-0">อาจารย์ที่ปรึกษาพิเศษ (ถ้ามี)</label>
-                                                            <div class="small text-muted" style="font-size: 12px;">สามารถเลือกอาจารย์/เจ้าหน้าที่ในระบบ หรือระบุบุคคลภายนอกได้</div>
+                                                            <div class="small text-muted mt-1" style="font-size: 12px;">สามารถเลือกอาจารย์/เจ้าหน้าที่ในระบบ หรือระบุบุคคลภายนอกได้</div>
                                                         </div>
                                                         <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap" id="btnAddNewSpecialAdvisor" onclick="addNewSpecialAdvisorRow()">
                                                             <i class="fas fa-plus me-1"></i>เพิ่มที่ปรึกษาพิเศษ
@@ -915,7 +915,7 @@
                                                     <div class="row g-3" id="newSpecialAdvisorsContainer">
                                                         <!-- แถวที่ปรึกษาพิเศษแบบไดนามิกจะถูกสร้างที่นี่ -->
                                                     </div>
-                                                    <div id="emptyNewSpecialAdvisorAlert" class="text-secondary small py-2 px-3 border rounded bg-white mt-1" style="font-size: 13px;">
+                                                    <div id="emptyNewSpecialAdvisorAlert" class="text-secondary small py-3 px-3 border rounded-3 bg-white mt-2" style="font-size: 13px;">
                                                         <i class="fas fa-info-circle me-1 text-muted"></i>ยังไม่มีอาจารย์ที่ปรึกษาพิเศษ (กดปุ่ม &quot;+ เพิ่มที่ปรึกษาพิเศษ&quot; เพื่อระบุ)
                                                     </div>
                                                 </div>
@@ -1132,11 +1132,11 @@
                                 </div>
 
                                 <!-- ที่ปรึกษาพิเศษ -->
-                                <div class="col-12 mt-3">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="col-12 mt-4 mb-2">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                                         <div>
                                             <label class="form-label fw-medium mb-0">อาจารย์ที่ปรึกษาพิเศษ (ถ้ามี)</label>
-                                            <div class="small text-muted" style="font-size: 12px;">สามารถเลือกอาจารย์/เจ้าหน้าที่ในระบบ หรือระบุบุคคลภายนอกได้</div>
+                                            <div class="small text-muted mt-1" style="font-size: 12px;">สามารถเลือกอาจารย์/เจ้าหน้าที่ในระบบ หรือระบุบุคคลภายนอกได้</div>
                                         </div>
                                         <button type="button" class="btn btn-sm btn-outline-primary shadow-sm text-nowrap" onclick="addNewSpecialAdvisorRowToContainer('#existSpecialAdvisorsContainer', '#emptyExistSpecialAdvisorAlert')">
                                             <i class="fas fa-plus me-1"></i>เพิ่มที่ปรึกษาพิเศษ
@@ -1145,7 +1145,7 @@
                                     <div class="row g-3" id="existSpecialAdvisorsContainer">
                                         <!-- แถวที่ปรึกษาพิเศษแบบไดนามิกจะถูกสร้างที่นี่ -->
                                     </div>
-                                    <div id="emptyExistSpecialAdvisorAlert" class="text-secondary small py-2 px-3 border rounded bg-white mt-1" style="font-size: 13px;">
+                                    <div id="emptyExistSpecialAdvisorAlert" class="text-secondary small py-3 px-3 border rounded-3 bg-white mt-2" style="font-size: 13px;">
                                         <i class="fas fa-info-circle me-1 text-muted"></i>ยังไม่มีอาจารย์ที่ปรึกษาพิเศษ (กดปุ่ม &quot;+ เพิ่มที่ปรึกษาพิเศษ&quot; เพื่อระบุ)
                                     </div>
                                 </div>

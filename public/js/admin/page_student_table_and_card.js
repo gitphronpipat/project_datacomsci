@@ -7,6 +7,14 @@
 $(document).ready(function () {
     'use strict';
 
+    // เปิดแท็บ Step 2 อัตโนมัติเมื่อเปลี่ยนปีการศึกษาจากแท็บบัญชีนักศึกษา (?step=2)
+    try {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('step') === '2') {
+            $('.step-btn[data-step="2"]').trigger('click');
+        }
+    } catch (e) {}
+
     // 1. ฟังก์ชันอัปเดตตัวเลขในการ์ดสรุปทั้ง 4 ใบให้สะท้อนเฉพาะปีการศึกษาที่เลือก
     function updateCardStats(year) {
         if (!window.YEAR_STATS || !window.YEAR_STATS[year]) return;
@@ -124,9 +132,13 @@ $(document).ready(function () {
         return true;
     });
 
-    // 5. ดักฟังเมื่อเปลี่ยนตัวกรองของตารางกลุ่มโครงงาน (#selectFilterProjectGroupYear)
+    // 5. ดักฟังเมื่อเปลี่ยนตัวกรองของตารางกลุ่มโครงงาน (#selectFilterProjectGroupYear) — โหลดใหม่เฉพาะปีที่เลือกจาก SQL
     $(document).on('change', '#selectFilterProjectGroupYear', function () {
         const selectedYear = $(this).val().trim();
+        if (selectedYear && String(selectedYear) !== String(window.SELECTED_YEAR || '')) {
+            window.location.href = window.location.pathname + '?year=' + encodeURIComponent(selectedYear);
+            return;
+        }
         updateCardStats(selectedYear);
         if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tableProjectGroups')) {
             $('#tableProjectGroups').DataTable().draw();
@@ -186,6 +198,10 @@ $(document).ready(function () {
 
     // 7. ปุ่ม 'คืนค่ารายการ' ของตารางกลุ่มโครงงาน (#tableProjectGroups_wrapper .btn-reset-filter)
     $(document).on('click', '#tableProjectGroups_wrapper .btn-reset-filter', function () {
+        if (window.LATEST_YEAR && String(window.SELECTED_YEAR || '') !== String(window.LATEST_YEAR)) {
+            window.location.href = window.location.pathname + '?year=' + encodeURIComponent(window.LATEST_YEAR);
+            return;
+        }
         $('#selectFilterProjectGroupYear').val(window.LATEST_YEAR);
         $('#selectFilterProjectGroupType').val('');
         $('#selectFilterProjectGroupStatus').val('');
@@ -205,9 +221,13 @@ $(document).ready(function () {
         }
     });
 
-    // 8. ดักฟังเมื่อเปลี่ยนปีการศึกษาในหัวตารางบัญชีนักศึกษา (#selectFilterStudentYear)
+    // 8. ดักฟังเมื่อเปลี่ยนปีการศึกษาในหัวตารางบัญชีนักศึกษา (#selectFilterStudentYear) — โหลดใหม่เฉพาะปีที่เลือกจาก SQL
     $(document).on('change', '#selectFilterStudentYear', function () {
         const selectedYear = $(this).val().trim();
+        if (selectedYear && String(selectedYear) !== String(window.SELECTED_YEAR || '')) {
+            window.location.href = window.location.pathname + '?year=' + encodeURIComponent(selectedYear) + '&step=2';
+            return;
+        }
         updateCardStats(selectedYear);
         if ($.fn.DataTable && $.fn.DataTable.isDataTable('#tableStudentAccounts')) {
             $('#tableStudentAccounts').DataTable().draw();
@@ -223,6 +243,10 @@ $(document).ready(function () {
 
     // 10. ปุ่ม 'คืนค่ารายการ' ของตารางบัญชีนักศึกษา (#tableStudentAccounts_wrapper .btn-reset-filter)
     $(document).on('click', '#tableStudentAccounts_wrapper .btn-reset-filter', function () {
+        if (window.LATEST_YEAR && String(window.SELECTED_YEAR || '') !== String(window.LATEST_YEAR)) {
+            window.location.href = window.location.pathname + '?year=' + encodeURIComponent(window.LATEST_YEAR) + '&step=2';
+            return;
+        }
         $('#selectFilterStudentYear').val(window.LATEST_YEAR);
         $('#selectFilterStudentStatus').val('');
         if (window.syncCustomSelect) {

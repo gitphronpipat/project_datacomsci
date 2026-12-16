@@ -131,6 +131,7 @@ docker compose exec web php artisan view:cache
 1. ทดสอบเปิดเว็บ `https://projects.csmju.com` และเปิดแก้ไขไฟล์ `.odt` ใน Collabora (`https://collabora.csmju.com`)
 2. ทดสอบส่งอีเมลตั้งรหัสผ่าน / ลืมรหัสผ่าน (เช็กค่า `MAIL_*` ใน `.env`)
 3. **สำคัญ:** ในไฟล์ `app/Http/Controllers/admin/Studentandprojectcontroller.php` อย่าลืมสลับรหัสผ่านนักศึกษาเริ่มต้นจาก `Hash::make($studentId)` กลับไปใช้ `Hash::make(Str::random(40))` เพื่อให้นักศึกษาตั้งรหัสผ่านเองผ่านลิงก์ในอีเมลอย่างปลอดภัย
+4. **สำคัญ:** ในไฟล์ `app/Http/Controllers/admin/StorageCleanupController.php` อย่าลืมเปิดคอมเมนต์ `[PRODUCTION - เปิดกลับก่อนใช้งานจริง]` ทั้ง 4 จุด เพื่อจำกัดการล้างไฟล์เก่าและรูปโปรไฟล์เฉพาะโครงงาน/นักศึกษาที่จบหรือยกเลิกแล้วเท่านั้น
 
 ---
 

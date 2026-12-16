@@ -3753,9 +3753,4 @@ class Collaboracontroller extends Controller
                 : 'รีเซ็ตเอกสารกลับเป็นแม่แบบเริ่มต้นเรียบร้อยแล้ว',
         ]);
     }
-
-    public function restoreVersion(Request $request, $version)
-    {
-        return $this->createVersionFromBase($request, $version);
-    }
 }

@@ -137,7 +137,7 @@ class Teacherandofficercontroller extends Controller
 
         // 1. บันทึกข้อมูลเบื้องต้นลงฐานข้อมูลก่อนเพื่อเอา ID มาตั้งชื่อไฟล์รูปภาพ
         $officerDuty = ($request->role === 'officer') ? ($request->input('officer_duty') ?: 'none') : null;
-        $isAdminFlag = ($request->role === 'teacher') ? $request->boolean('is_admin') : false;
+        $isAdminFlag = in_array($request->role, ['teacher', 'officer'], true) ? $request->boolean('is_admin') : false;
         $admin = Teacherandofficermodel::create([
             'username'        => $request->username,
             'password'        => Hash::make($request->password),
@@ -180,17 +180,17 @@ class Teacherandofficercontroller extends Controller
             $actorName = session('name') ?? 'ผู้ดูแลระบบ';
             $roleLabel = match($admin->role) {
                 'teacher' => $isAdminFlag ? 'อาจารย์ (แอดมิน)' : 'อาจารย์',
-                'officer' => 'เจ้าหน้าที่',
+                'officer' => $isAdminFlag ? 'เจ้าหน้าที่ (แอดมิน)' : 'เจ้าหน้าที่',
                 'admin'   => 'ผู้ดูแลระบบ',
                 default   => 'ผู้ใช้งาน',
             };
             $dashUrl = match($admin->role) {
-                'teacher' => url('/pc-csmju/teacher/dashboard'),
-                'officer' => url('/pc-csmju/officer/dashboard'),
-                default   => url('/pc-csmju/admin/dashboard'),
+                'teacher' => url('/teacher'),
+                'officer' => url('/officer'),
+                default   => url('/pc-csmju'),
             };
 
-            if (in_array($admin->role, ['teacher', 'officer'])) {
+            if (in_array($admin->role, ['admin', 'teacher', 'officer'])) {
                 Boxnotificationcontroller::send(
                     $admin->id,
                     $admin->role,
@@ -211,7 +211,7 @@ class Teacherandofficercontroller extends Controller
                     'staffName' => $admin->name,
                     'roleLabel' => $roleLabel,
                     'username'  => $admin->username,
-                    'targetUrl' => url('/login'),
+                    'targetUrl' => ($admin->role === 'admin') ? url('/pc-csmju/admin') : url('/login'),
                 ], function ($message) use ($admin) {
                     $message->to($admin->email, $admin->name)
                             ->subject('ยินดีต้อนรับเข้าสู่ระบบ CS-DocProject - บัญชีผู้ใช้งานพร้อมใช้งานแล้ว');
@@ -226,7 +226,7 @@ class Teacherandofficercontroller extends Controller
             $actorLogName = session('name') ?? 'ผู้ดูแลระบบ';
             $roleLogLabel = match($admin->role) {
                 'teacher' => $isAdminFlag ? 'อาจารย์ (แอดมิน)' : 'อาจารย์',
-                'officer' => 'เจ้าหน้าที่',
+                'officer' => $isAdminFlag ? 'เจ้าหน้าที่ (แอดมิน)' : 'เจ้าหน้าที่',
                 'admin'   => 'ผู้ดูแลระบบ',
                 default   => $admin->role,
             };
@@ -367,7 +367,7 @@ class Teacherandofficercontroller extends Controller
         $oldOfficerDuty = $admin->officer_duty;
 
         $officerDuty = ($request->role === 'officer') ? ($request->input('officer_duty') ?: 'none') : null;
-        $isAdminFlag = ($request->role === 'teacher') ? $request->boolean('is_admin') : false;
+        $isAdminFlag = in_array($request->role, ['teacher', 'officer'], true) ? $request->boolean('is_admin') : false;
         $updateData = [
             'username'     => $request->username,
             'name'         => $request->name,

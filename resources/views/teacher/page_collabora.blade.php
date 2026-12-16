@@ -379,12 +379,9 @@
                 <i class="fas fa-folder-open"></i>
             </div>
             <h4 class="fw-bold text-dark mb-2">ไม่พบข้อมูลโครงงานที่ท่านรับผิดชอบ</h4>
-            <p class="text-muted small mx-auto mb-4" style="max-width: 500px;">
+            <p class="text-muted small mx-auto mb-0" style="max-width: 500px;">
                 ท่านยังไม่ได้เป็นประธานที่ปรึกษาหรือกรรมการสอบในโครงงานที่กำลังดำเนินการ (Ongoing) ใดๆ ในระบบ
             </p>
-            <a href="{{ url('/teacher') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-4 py-2">
-                <i class="fas fa-arrow-left me-1"></i> กลับหน้าหลัก Dashboard
-            </a>
         </div>
 
     {{-- =========================================================================

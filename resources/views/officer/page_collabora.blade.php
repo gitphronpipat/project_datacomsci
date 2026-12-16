@@ -537,12 +537,9 @@
                 <i class="fas fa-folder-open"></i>
             </div>
             <h4 class="fw-bold text-dark mb-2">ไม่พบข้อมูลโครงงานในความรับผิดชอบ</h4>
-            <p class="text-muted small mx-auto mb-4" style="max-width: 500px;">
+            <p class="text-muted small mx-auto mb-0" style="max-width: 500px;">
                 ไม่พบโครงงานประเภท{{ $dutyLabel ?? 'โครงงาน' }}ที่เปิดดำเนินการในระบบขณะนี้
             </p>
-            <a href="{{ route('officer.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-4 py-2">
-                <i class="fas fa-arrow-left me-1"></i> กลับหน้าหลัก Dashboard
-            </a>
         </div>
 
     {{-- =========================================================================

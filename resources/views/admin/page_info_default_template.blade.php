@@ -435,7 +435,7 @@
                                         $note = $vh['note'] ?? '-';
                                         $isInitial = ($vNum === '1') || (($vh['file_name'] ?? '') === 'template_v1_initial.docx') || ($note === 'แม่แบบเอกสารโครงงานตั้งต้นของระบบ');
                                         $editor = $vh['edited_by'] ?? 'ผู้ดูแลระบบ';
-                                        $date = !empty($vh['created_at']) ? date('d/m/Y H:i', strtotime($vh['created_at'])) : '-';
+                                        $date = !empty($vh['created_at']) ? date('d/m/Y H:i', strtotime($vh['created_at'])) . ' น.' : '-';
                                         $vBytes = $vh['file_size'] ?? 0;
                                         $vSize = ($vBytes >= 1048576) ? number_format($vBytes / 1048576, 2) . ' MB' : number_format($vBytes / 1024, 1) . ' KB';
                                     @endphp

@@ -120,9 +120,9 @@
                                             </select>
                                         </div>
 
-                                        {{-- ช่องกำหนดสิทธิ์ผู้ดูแลระบบเพิ่มเติมสำหรับอาจารย์ (แสดงเฉพาะเมื่อเลือก role = teacher) --}}
-                                        <div class="col-12 col-md-6" id="teacherAdminContainer" style="{{ old('role') === 'teacher' ? '' : 'display: none;' }}">
-                                            <label class="form-label fw-medium d-block">สิทธิ์เพิ่มเติม (สำหรับอาจารย์)</label>
+                                        {{-- ช่องกำหนดสิทธิ์ผู้ดูแลระบบเพิ่มเติมสำหรับอาจารย์และเจ้าหน้าที่ (แสดงเฉพาะเมื่อเลือก role = teacher หรือ officer) --}}
+                                        <div class="col-12 col-md-6" id="teacherAdminContainer" style="{{ in_array(old('role'), ['teacher', 'officer']) ? '' : 'display: none;' }}">
+                                            <label class="form-label fw-medium d-block">สิทธิ์เพิ่มเติม (สำหรับอาจารย์ / เจ้าหน้าที่)</label>
                                             <div class="form-check form-switch mt-1 p-2 px-3 rounded-3 border bg-light d-flex align-items-center gap-2">
                                                 <input class="form-check-input ms-0" type="checkbox" role="switch" id="isAdminSwitch" name="is_admin" value="1" {{ old('is_admin') ? 'checked' : '' }} style="cursor: pointer;">
                                                 <label class="form-check-label small fw-medium text-dark mb-0" for="isAdminSwitch" style="cursor: pointer;">
@@ -208,7 +208,7 @@ function toggleOfficerDuty() {
         officerDutyContainer.style.display = (roleSelect.value === 'officer') ? '' : 'none';
     }
     if (teacherAdminContainer) {
-        teacherAdminContainer.style.display = (roleSelect.value === 'teacher') ? '' : 'none';
+        teacherAdminContainer.style.display = (roleSelect.value === 'teacher' || roleSelect.value === 'officer') ? '' : 'none';
     }
 }
 

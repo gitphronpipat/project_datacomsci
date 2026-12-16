@@ -38,7 +38,7 @@ class StorageCleanupController extends Controller
         $availableYears = [];
         if (Schema::hasTable('projects')) {
             $availableYears = DB::table('projects')
-                ->whereIn('status_project', ['success', 'cancel'])
+                // [PRODUCTION - เปิดกลับก่อนใช้งานจริง] ->whereIn('status_project', ['success', 'cancel'])
                 ->whereNotNull('project_year')
                 ->distinct()
                 ->orderByDesc('project_year')
@@ -212,7 +212,7 @@ class StorageCleanupController extends Controller
         $rows = self::queryEligibleVersionProjects($statusFilter, $yearFilter, $olderDays, $search);
 
         $years = DB::table('projects')
-            ->whereIn('status_project', ['success', 'cancel'])
+            // [PRODUCTION - เปิดกลับก่อนใช้งานจริง] ->whereIn('status_project', ['success', 'cancel'])
             ->whereNotNull('project_year')
             ->distinct()
             ->orderByDesc('project_year')
@@ -245,7 +245,7 @@ class StorageCleanupController extends Controller
 
         $query = DB::table('projects')
             ->join('documents', 'projects.id', '=', 'documents.project_id')
-            ->whereIn('projects.status_project', ['success', 'cancel'])
+            // [PRODUCTION - เปิดกลับก่อนใช้งานจริง] ->whereIn('projects.status_project', ['success', 'cancel'])
             ->select(
                 'projects.id as project_id',
                 'projects.title_th',
@@ -462,7 +462,7 @@ class StorageCleanupController extends Controller
         }
 
         $query = DB::table('student')
-            ->whereIn('status_student', ['passed', 'cancelled', 'missing'])
+            // [PRODUCTION - เปิดกลับก่อนใช้งานจริง] ->whereIn('status_student', ['passed', 'cancelled', 'missing'])
             ->whereNotNull('profile_picture')
             ->where('profile_picture', '!=', '')
             ->select('id', 'student_id', 'name', 'status_student', 'profile_picture', 'updated_at');
