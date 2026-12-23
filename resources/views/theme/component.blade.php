@@ -1007,6 +1007,57 @@
             color: #334155 !important;
         }
 
+        /* กริดป้ายสถานะมาตรฐานในการ์ดสถิติทุกหน้า (2 คอลัมน์เท่ากัน ชิดบน ชื่อซ้าย-เลขขวา) */
+        .stat-badge-grid,
+        .ov-badge-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            width: 100%;
+            padding-top: 0.65rem;
+            margin-top: 0.5rem;
+            border-top: 1px solid #f1f5f9;
+        }
+        .stat-badge-grid-compact {
+            padding-top: 0;
+            margin-top: 0;
+            border-top: 0;
+        }
+        .stat-badge-grid .badge,
+        .ov-badge-grid .badge {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            width: 100%;
+            padding: 5px 6px;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.25;
+            border-radius: 8px;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            color: #334155 !important;
+        }
+        .stat-badge-label,
+        .ov-badge-label {
+            display: inline-flex;
+            align-items: center;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stat-badge-val,
+        .ov-badge-val {
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .stat-badge-span-2,
+        .ov-badge-span-2 {
+            grid-column: 1 / -1;
+        }
+
         /* =========================================================
            ธีมพื้นหลัง + ขอบบาง + สีไอคอนส่วนกลางสำหรับ .badge (.stat-pill-*)
            =========================================================

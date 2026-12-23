@@ -94,6 +94,45 @@ class Default_template_wordcontroller extends Controller
         }
 
         // แปลงการจัดกระจายแบบไทย (thaiDistribute) เป็น Justified
+        // หากเปิดแก้ไขเวอร์ชันหลักอยู่ ให้สำรอง snapshot เวอร์ชัน active ปัจจุบันไว้ก่อนถูก Collabora แก้ไขทับ
+        if (!$isReadOnly && file_exists($this->masterTemplatePath)) {
+            if (!is_dir($this->versionsDir)) {
+                mkdir($this->versionsDir, 0755, true);
+            }
+            $masterExt = strtolower(pathinfo($this->masterTemplatePath, PATHINFO_EXTENSION) ?: 'odt');
+            $activeRecord = TemplateVersionModel::where('is_active', true)->first()
+                ?? TemplateVersionModel::orderByRaw('CAST(version AS INTEGER) DESC')->first();
+            if ($activeRecord) {
+                $backupName = !empty($activeRecord->file_name)
+                    ? $activeRecord->file_name
+                    : ('template_v' . $activeRecord->version . '.' . $masterExt);
+                $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupName;
+                if (!file_exists($backupPath)) {
+                    if (copy($this->masterTemplatePath, $backupPath)) {
+                        $activeRecord->update([
+                            'file_name' => $backupName,
+                            'file_size' => filesize($backupPath),
+                        ]);
+                    }
+                }
+            } else {
+                $backupName = 'template_v1_initial.' . $masterExt;
+                $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupName;
+                if (!file_exists($backupPath)) {
+                    copy($this->masterTemplatePath, $backupPath);
+                }
+                TemplateVersionModel::create([
+                    'version'    => '1',
+                    'file_name'  => $backupName,
+                    'edited_by'  => 'ระบบตั้งต้น',
+                    'note'       => 'แม่แบบเอกสารโครงงานตั้งต้นของระบบ',
+                    'created_at' => date('Y-m-d H:i:s', filemtime($this->masterTemplatePath)),
+                    'file_size'  => filesize($this->masterTemplatePath),
+                    'is_active'  => true,
+                ]);
+            }
+        }
+
         $this->convertThaiDistributedToJustified($fullPath);
 
         // คำนวณรหัส docKey และ Access Token ที่รองรับ WOPI Protocol ของ Collabora

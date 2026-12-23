@@ -1022,7 +1022,7 @@
             <!-- หัว Modal -->
             <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
                 <h5 class="modal-title fs-6 fw-bold text-dark d-flex align-items-center" id="modalSubmissionApprovalLabel">
-                    <i class="fas fa-file-signature me-2 text-primary"></i> {{ $isPassed50Round ? 'ยินยอมส่งเล่มตรวจรอบ 100% ให้อาจารย์ที่ปรึกษา' : ($hasRevisionHistory ? 'ยินยอมส่งเล่มฉบับแก้ไขให้อาจารย์ที่ปรึกษา' : 'ยินยอมส่งเล่มตรวจให้อาจารย์ที่ปรึกษา') }}
+                    <i class="fas fa-file-signature me-2 text-primary"></i> {{ !empty($isReturnedByOfficer) ? 'ยินยอมส่งเล่มฉบับแก้ไขให้เจ้าหน้าที่' : ($isPassed50Round ? 'ยินยอมส่งเล่มตรวจรอบ 100% ให้อาจารย์ที่ปรึกษา' : ($hasRevisionHistory ? 'ยินยอมส่งเล่มฉบับแก้ไขให้อาจารย์ที่ปรึกษา' : 'ยินยอมส่งเล่มตรวจให้อาจารย์ที่ปรึกษา')) }}
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1046,16 +1046,25 @@
                 <!-- แถบแจ้งเตือนสถานะ -->
                 <div id="subStatusAlert" class="mb-3">
                     @if($isFullySubmitted)
-                        <div class="p-3 rounded-3 bg-success-subtle border border-success-subtle text-success d-flex align-items-center gap-2">
-                            <i class="fas fa-check-circle fa-lg flex-shrink-0"></i>
-                            <div class="small fw-medium">
-                                @if(!empty($canRecall))
-                                    สมาชิกทุกคนยืนยันส่งเล่มแล้ว ({{ $approvedCount }}/{{ $totalMembers }} คน) เอกสารถูกล็อคเป็น <b>โหมดดูอย่างเดียว</b> หากต้องการแก้ไข สามารถกดยกเลิกการส่งเล่มด้านล่างได้
-                                @else
-                                    สมาชิกทุกคนยืนยันส่งเล่มแล้ว {{ $isPassed50Round ? 'รอบ 100% ' : '' }}และอาจารย์ได้ส่งต่อเอกสารให้เจ้าหน้าที่แล้ว เอกสารอยู่ในโหมดดูอย่างเดียว
-                                @endif
+                        @if(!empty($canRecall))
+                            <div class="p-3 rounded-3 bg-success-subtle border border-success-subtle text-success d-flex align-items-center gap-2">
+                                <i class="fas fa-check-circle fa-lg flex-shrink-0"></i>
+                                <div class="small fw-medium">
+                                    @if(($docInfo['status'] ?? '') === 'forwarded_to_officer')
+                                        สมาชิกทุกคนยืนยันส่งเล่มให้เจ้าหน้าที่แล้ว ({{ $approvedCount }}/{{ $totalMembers }} คน) เอกสารถูกล็อคเป็น <b>โหมดดูอย่างเดียว</b> หากต้องการแก้ไข สามารถกดยกเลิกการส่งเล่มด้านล่างได้ (เฉพาะก่อนเจ้าหน้าที่กดอนุมัติ)
+                                    @else
+                                        สมาชิกทุกคนยืนยันส่งเล่มแล้ว ({{ $approvedCount }}/{{ $totalMembers }} คน) เอกสารถูกล็อคเป็น <b>โหมดดูอย่างเดียว</b> หากต้องการแก้ไข สามารถกดยกเลิกการส่งเล่มด้านล่างได้ (เฉพาะก่อนอาจารย์กดอนุมัติ)
+                                    @endif
+                                </div>
                             </div>
-                        </div>
+                        @else
+                            <div class="p-3 rounded-3 bg-warning-subtle border border-warning-subtle text-dark d-flex align-items-start gap-2">
+                                <i class="fas fa-lock fa-lg flex-shrink-0 text-warning mt-1"></i>
+                                <div class="small fw-medium">
+                                    {{ $recallBlockedReason ?: 'สมาชิกทุกคนยืนยันส่งเล่มแล้วและไม่สามารถกดดึงเล่มกลับได้ เอกสารอยู่ในโหมดดูอย่างเดียว' }}
+                                </div>
+                            </div>
+                        @endif
                     @else
                         <div class="p-3 rounded-3 bg-white border border-primary-subtle text-secondary shadow-2xs">
                             <div class="d-flex align-items-center justify-content-between mb-1">
@@ -1065,9 +1074,24 @@
                                 </span>
                             </div>
                             <p class="text-muted small m-0" style="font-size: 12px; line-height: 1.5;">
-                                เล่มโครงงานจะถูกส่งให้อาจารย์ที่ปรึกษาตรวจ{{ $isPassed50Round ? 'รอบ 100%' : '' }} ก็ต่อเมื่อ <b>สมาชิกในกลุ่มทุกคนกดยืนยันครบแล้ว</b> เท่านั้น
+                                เล่มโครงงานจะถูกส่ง{{ !empty($isReturnedByOfficer) ? 'ให้เจ้าหน้าที่ตรวจ' : 'ให้อาจารย์ที่ปรึกษาตรวจ' . ($isPassed50Round ? 'รอบ 100%' : '') }} ก็ต่อเมื่อ <b>สมาชิกในกลุ่มทุกคนกดยืนยันครบแล้ว</b> เท่านั้น
                             </p>
                         </div>
+                        @if(!empty($isReturnedByOfficer))
+                            <div class="p-2.5 mt-2 rounded-3 bg-info-subtle border border-info-subtle text-dark small d-flex align-items-start gap-2" style="font-size: 12px;">
+                                <i class="fas fa-info-circle text-primary flex-shrink-0 mt-1"></i>
+                                <div>
+                                    <b>หมายเหตุ:</b> เมื่อส่งเอกสารกลับให้เจ้าหน้าที่แล้ว สามารถกดดึงเล่มกลับเพื่อแก้ไขได้ <b>จนกว่าเจ้าหน้าที่จะกดอนุมัติรอสอบ</b>
+                                </div>
+                            </div>
+                        @elseif(!empty($hasPriorTeacherApprovals))
+                            <div class="p-2.5 mt-2 rounded-3 bg-warning-subtle border border-warning-subtle text-dark small d-flex align-items-start gap-2" style="font-size: 12px;">
+                                <i class="fas fa-exclamation-triangle text-warning flex-shrink-0 mt-1"></i>
+                                <div>
+                                    <b>หมายเหตุสำคัญ:</b> มีอาจารย์ท่านอื่นกดอนุมัติไว้ก่อนหน้านี้แล้ว ({{ implode(', ', $priorApprovedTeacherNames ?? []) }}) เมื่อส่งเอกสารกลับไปอีกครั้ง <b>จะไม่สามารถกดดึงเล่มกลับเองได้</b>
+                                </div>
+                            </div>
+                        @endif
                     @endif
                 </div>
 
@@ -1125,11 +1149,15 @@
                 </div>
 
                 <!-- หมายเหตุด้านล่าง -->
-                <div class="text-muted small text-center" style="font-size: 11.5px;" id="subFooterNote">
+                <div class="text-muted small text-center" style="font-size: 11.5px; line-height: 1.5;" id="subFooterNote">
                     @if($isFullySubmitted)
-                        <i class="fas fa-info-circle me-1 text-primary"></i> สมาชิกทุกคนยืนยันส่งเล่มเรียบร้อยแล้ว (สามารถกดยกเลิกการส่งเพื่อดึงเล่มกลับมาแก้ไขได้)
+                        @if(!empty($canRecall))
+                            <i class="fas fa-info-circle me-1 text-primary"></i> สามารถกดยกเลิกการส่งเพื่อดึงเล่มกลับมาแก้ไขได้ <b>ตราบใดที่ยังไม่มีอาจารย์ท่านใดกดอนุมัติ</b>
+                        @else
+                            <i class="fas fa-lock me-1 text-warning"></i> {{ $recallBlockedReason ?: 'ไม่สามารถกดดึงเล่มกลับได้ในสถานะนี้' }}
+                        @endif
                     @else
-                        <i class="fas fa-info-circle me-1 text-primary"></i> สามารถยกเลิกการยืนยันได้ตลอดเวลา ตราบใดที่เพื่อนในกลุ่มยังกดยืนยันไม่ครบทุกคน
+                        <i class="fas fa-info-circle me-1 text-primary"></i> หากส่งแล้วมีอาจารย์ท่านใดกดอนุมัติ <b>จะไม่สามารถกดดึงเล่มกลับเองได้</b> (รวมถึงกรณีอาจารย์ท่านหนึ่งตีกลับมาให้แก้ แต่มีอาจารย์ท่านอื่นอนุมัติไว้ก่อนหน้าแล้ว)
                     @endif
                 </div>
             </div>
@@ -1138,9 +1166,15 @@
             <div class="modal-footer bg-white py-2.5 px-4 border-top d-flex align-items-center justify-content-end" style="border-color: #e2e8f0 !important;">
                 <div id="subActionBtnContainer">
                     @if($isFullySubmitted)
-                        <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
-                            <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
-                        </button>
+                        @if(!empty($canRecall))
+                            <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
+                                <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
+                            </button>
+                        @else
+                            <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-secondary rounded-3 px-4 shadow-sm" disabled title="{{ $recallBlockedReason ?: 'ไม่สามารถดึงเล่มกลับได้ในสถานะนี้' }}">
+                                <i class="fas fa-lock me-1"></i> ไม่สามารถดึงเล่มกลับได้
+                            </button>
+                        @endif
                     @elseif($hasCurrentApproved)
                         <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                             <i class="fas fa-undo me-1"></i> ยกเลิกการยืนยันของฉัน

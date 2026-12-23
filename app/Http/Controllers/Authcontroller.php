@@ -83,6 +83,18 @@ class Authcontroller extends Controller
                 // ค้นหาในบัญชีนักศึกษา
                 $student = Studentmodel::find($userId);
                 if ($student && ($student->status === '1' || $student->status === 1)) {
+                    // [บล็อก: ตรวจสอบสถานะ missing / cancelled ก่อนสร้าง Session Auto-Login ให้นักศึกษา]
+                    if (($student->status_student ?? '') === 'missing' || self::isStudentProjectCancelled($student)) {
+                        $isCancelled = self::isStudentProjectCancelled($student);
+                        Cookie::queue(Cookie::forget('users_remember'));
+                        Cookie::queue(Cookie::forget('user_remember_username'));
+                        Cookie::queue(Cookie::forget('user_remember_password'));
+                        return redirect('/login')
+                            ->with('result', 'loginblock')
+                            ->with('message', $isCancelled
+                                ? 'โครงงานของท่านถูกยกเลิกแล้ว ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลระบบหรือเจ้าหน้าที่สาขาวิชา'
+                                : 'บัญชีนี้อยู่ในสถานะขาดการติดต่อหรือพ้นสภาพนักศึกษา ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อเจ้าหน้าที่สาขาวิชา');
+                    }
                     $student->role = 'student';
                     $this->createAdminSession($student);
                     Log::info('Student auto-logged in via users_remember cookie: ' . ($student->student_id ?? $student->id));

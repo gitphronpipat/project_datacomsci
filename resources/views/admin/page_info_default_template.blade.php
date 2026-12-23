@@ -375,7 +375,10 @@
                             </div>
                         </div>
 
-                        {{-- กลุ่มปุ่ม Action หลัก: เข้าสู่ Collabora Editor & ดาวน์โหลด .docx --}}
+                        {{-- กลุ่มปุ่ม Action หลัก: เข้าสู่ Collabora Editor & ดาวน์โหลดไฟล์แม่แบบ --}}
+                        @php
+                            $masterExt = strtolower(pathinfo($fileName ?? 'testtemplate.odt', PATHINFO_EXTENSION) ?: 'odt');
+                        @endphp
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             {{-- ปุ่มใหญ่เข้า Collabora Editor แก้ไขแม่แบบหลัก --}}
                             <a href="{{ url('/pc-csmju/admin/document') }}" 
@@ -385,12 +388,12 @@
                                 <span>เปิดแก้ไขเอกสารแม่แบบ (Collabora Editor)</span>
                             </a>
 
-                            {{-- ปุ่มดาวน์โหลดไฟล์ .docx ลงเครื่อง --}}
+                            {{-- ปุ่มดาวน์โหลดไฟล์แม่แบบลงเครื่อง (แสดงนามสกุลจริง .odt/.docx) --}}
                             <a href="{{ url('/pc-csmju/admin/infoword/download') }}" 
                                class="btn btn-outline-secondary rounded-pill px-3 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5"
-                               style="font-size: 12px;" title="ดาวน์โหลดไฟล์ .docx เพื่อเปิดตรวจใน Microsoft Word">
+                               style="font-size: 12px;" title="ดาวน์โหลดไฟล์ .{{ $masterExt }} เพื่อเปิดตรวจเอกสาร">
                                 <i class="fas fa-download"></i>
-                                <span>ดาวน์โหลด .docx</span>
+                                <span>ดาวน์โหลด .{{ $masterExt }}</span>
                             </a>
                         </div>
                     </div>
@@ -438,6 +441,7 @@
                                         $date = !empty($vh['created_at']) ? date('d/m/Y H:i', strtotime($vh['created_at'])) . ' น.' : '-';
                                         $vBytes = $vh['file_size'] ?? 0;
                                         $vSize = ($vBytes >= 1048576) ? number_format($vBytes / 1048576, 2) . ' MB' : number_format($vBytes / 1024, 1) . ' KB';
+                                        $vExt = strtolower(pathinfo($vh['file_name'] ?? ('file.' . $masterExt), PATHINFO_EXTENSION) ?: $masterExt);
                                     @endphp
                                     <div class="revision-card-item {{ $isActive ? 'is-active-card' : '' }}">
                                         <div>
@@ -458,10 +462,10 @@
                                                         <i class="fas fa-eye"></i>
                                                     </a>
 
-                                                    {{-- ปุ่มดาวน์โหลดไฟล์สำเนา .docx --}}
+                                                    {{-- ปุ่มดาวน์โหลดไฟล์สำเนาตามนามสกุลจริง --}}
                                                     <a href="{{ url('/pc-csmju/admin/infoword/download-version/' . $vNum) }}" 
                                                        class="btn-rev-circle btn-rev-circle-download shadow-2xs" 
-                                                       title="ดาวน์โหลดไฟล์ .docx (เวอร์ชัน v{{ $vNum }})">
+                                                       title="ดาวน์โหลดไฟล์ .{{ $vExt }} (เวอร์ชัน v{{ $vNum }})">
                                                         <i class="fas fa-download"></i>
                                                     </a>
 
@@ -582,7 +586,7 @@
                                                     <a href="{{ url('/pc-csmju/admin/infoword/download-version/' . $vNum) }}" 
                                                        class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5"
                                                        style="font-size: 12.5px;">
-                                                        <i class="fas fa-download me-1"></i>ดาวน์โหลด .docx
+                                                        <i class="fas fa-download me-1"></i>ดาวน์โหลด .{{ $vExt }}
                                                     </a>
 
                                                     {{-- ปุ่มเลือกใช้งาน --}}
@@ -675,7 +679,7 @@
                                 แก้ไขข้อมูลแม่แบบ <span id="lblEditVersion" class="text-primary"></span>
                             </h5>
                             <span class="text-secondary small" style="font-size: 11.5px;">
-                                เปลี่ยนชื่อไฟล์สำรอง (.docx) และบันทึกช่วยจำ
+                                เปลี่ยนชื่อไฟล์สำรอง (.{{ $masterExt }}) และบันทึกช่วยจำ
                             </span>
                         </div>
                     </div>

@@ -405,17 +405,6 @@
                                         <i class="fas fa-file-import"></i>
                                         <span>นำเข้า .odt</span>
                                     </button>
-                                    @if($hasDocFile)
-                                        <button type="button"
-                                                id="btnDashResetTemplate"
-                                                class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
-                                                style="font-size: 11.5px; height: 30px;"
-                                                onclick="resetDocumentToTemplate()"
-                                                title="รีเซ็ตเอกสารหลักกลับเป็นแม่แบบเริ่มต้น (สำรองไฟล์เดิมไว้ในประวัติให้อัตโนมัติ)">
-                                            <i class="fas fa-undo-alt"></i>
-                                            <span>รีเซ็ตแม่แบบ</span>
-                                        </button>
-                                    @endif
                                 @endif
                                 @if($hasDocFile)
                                     <a href="{{ route('collabora.download.word', ['id' => null]) }}" 
@@ -628,8 +617,8 @@
                     <div class="dash-card-header py-2 px-3">
                         <div class="dash-card-title fs-6" style="font-size: 13.5px !important;">
                             <i class="fas fa-history text-primary"></i>
-                            <span>ประวัติการส่งตรวจเอกสาร</span>
-                            <small class="text-muted fw-normal ms-1" style="font-size: 11px;">(จุดสำรองข้อมูลสำหรับดูย้อนหลังและโคลนเอกสาร)</small>
+                            <span>ประวัติส่งตรวจและการเปลี่ยนแปลงเอกสาร</span>
+                            <small class="text-muted fw-normal ms-1" style="font-size: 11px;">(สำรองอัตโนมัติเมื่อส่งตรวจ, นำเข้าไฟล์ และรีเซ็ตแม่แบบ)</small>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             @if(!empty($returnedRevisions) && count($returnedRevisions) > 0)
@@ -638,7 +627,7 @@
                                 </span>
                             @elseif(!empty($displayVersions))
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10.5px;">
-                                    ส่งตรวจ {{ count($displayVersions) }} ครั้ง
+                                    บันทึกประวัติ {{ count($displayVersions) }} รายการ
                                 </span>
                             @endif
                             @if(count($displayVersions) > 3)
@@ -664,26 +653,38 @@
                                     $vDate = $vh['submitted_at'] ?? ($vh['created_at'] ?? (!empty($vh['revisions'][0]['at']) ? $vh['revisions'][0]['at'] : ($vh['at'] ?? '')));
                                     $vStatus = $vh['status'] ?? '';
                                     $vStatusLabel = $vh['status_label'] ?? '';
-                                    $vTargetLabel = ($vStatus === 'forwarded_to_officer' || str_contains($vStatusLabel, 'เจ้าหน้าที่'))
-                                        ? 'ส่งให้เจ้าหน้าที่'
-                                        : 'ส่งให้อาจารย์';
+                                    if ($vStatus === 'backup_before_import') {
+                                        $vTitle = "สำรองข้อมูล ครั้งที่ {$vNum}";
+                                        $vTargetLabel = $vStatusLabel ?: 'เอกสารก่อนนำเข้าไฟล์';
+                                        $vLabelClass = 'text-info-emphasis';
+                                    } elseif ($vStatus === 'backup_before_reset') {
+                                        $vTitle = "สำรองข้อมูล ครั้งที่ {$vNum}";
+                                        $vTargetLabel = $vStatusLabel ?: 'เอกสารก่อนกดรีเซ็ตแม่แบบ';
+                                        $vLabelClass = 'text-danger';
+                                    } else {
+                                        $vTitle = "ส่งตรวจเอกสาร ครั้งที่ {$vNum}";
+                                        $vTargetLabel = ($vStatus === 'forwarded_to_officer' || str_contains($vStatusLabel, 'เจ้าหน้าที่'))
+                                            ? 'ส่งให้เจ้าหน้าที่'
+                                            : 'ส่งให้อาจารย์';
+                                        $vLabelClass = 'text-primary';
+                                    }
                                 @endphp
                                 {{--
                                 |--------------------------------------------------------------------------
-                                | กล่องการ์ดประวัติการส่งตรวจเอกสาร (Submission History Card Item)
+                                | กล่องการ์ดประวัติส่งตรวจและการเปลี่ยนแปลงเอกสาร (History Card Item)
                                 |--------------------------------------------------------------------------
-                                | • ก่อนหน้า: วนลูปประวัติการส่งตรวจ $displayVersions จากเอกสาร
-                                | • การทำงาน: แสดงครั้งที่ส่งตรวจ + ผู้รับตรวจ (อาจารย์/เจ้าหน้าที่) ปุ่มดู/โหลด และปุ่มโคลนเอกสาร
+                                | • ก่อนหน้า: วนลูปประวัติ $displayVersions (รองรับทั้งส่งตรวจ, นำเข้าไฟล์, และรีเซ็ตแม่แบบ)
+                                | • การทำงาน: แสดงประเภท/ครั้งที่ + ผู้ดำเนินการ/ผู้รับตรวจ ปุ่มดู/โหลด และปุ่มโคลนเอกสาร
                                 | • ทำงานต่อ: กด "โคลนเอกสาร" เพื่อเปิด Modal ยืนยันเขียนทับฉบับปัจจุบัน
                                 --}}
                                 <div class="revision-card-item">
-                                    {{-- ส่วนหัวการ์ด: แสดงครั้งที่ส่งตรวจและผู้รับตรวจ (ซ้าย) + ปุ่มดูและโหลด (ขวา) --}}
+                                    {{-- ส่วนหัวการ์ด: แสดงหัวข้อและสถานะ (ซ้าย) + ปุ่มดูและโหลด (ขวา) --}}
                                     <div class="d-flex align-items-start justify-content-between gap-2">
                                         <div class="d-flex flex-column">
                                             <span class="fw-bold text-dark" style="font-size: 12.5px; line-height: 1.35;">
-                                                ส่งตรวจเอกสาร ครั้งที่ {{ $vNum }}
+                                                {{ $vTitle }}
                                             </span>
-                                            <span class="text-primary fw-medium" style="font-size: 11px;">
+                                            <span class="{{ $vLabelClass }} fw-medium" style="font-size: 11px;">
                                                 ({{ $vTargetLabel }})
                                             </span>
                                             @if(!empty($vDate))
@@ -1045,11 +1046,22 @@
             {{-- ฝั่งขวา: ตัวอย่างหน้าเอกสาร A4 (Collabora PDF Preview) --}}
             <div class="col-lg-6 col-xl-6 student-dashboard-right d-flex flex-column">
                 <div class="dash-card mb-0 h-100 d-flex flex-column flex-grow-1">
-                    <div class="dash-card-header py-1.5 px-3">
+                    <div class="dash-card-header py-1.5 px-3 d-flex align-items-center justify-content-between gap-2 flex-wrap">
                         <div class="dash-card-title fs-6" style="font-size: 13.5px !important;">
                             <i class="fas fa-file-alt text-primary"></i>
                             <span>ตัวอย่างหน้าเอกสารล่าสุด (A4 Preview)</span>
                         </div>
+                        @if($canImportOdt && $hasDocFile)
+                            <button type="button"
+                                    id="btnDashResetTemplate"
+                                    class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                    style="font-size: 11.5px; height: 28px;"
+                                    onclick="resetDocumentToTemplate()"
+                                    title="รีเซ็ตเอกสารหลักกลับเป็นแม่แบบเริ่มต้น (สำรองไฟล์เดิมไว้ในประวัติให้อัตโนมัติ)">
+                                <i class="fas fa-undo-alt"></i>
+                                <span>รีเซ็ตแม่แบบ</span>
+                            </button>
+                        @endif
                     </div>
 
                     <div class="dash-card-body p-2 flex-grow-1 d-flex flex-column">

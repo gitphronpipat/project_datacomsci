@@ -253,23 +253,27 @@
                         <i class="fas fa-layer-group"></i>
                     </div>
                 </div>
-                <div class="stat-footer-bar">
+                <div class="stat-badge-grid">
                     <span class="badge stat-pill-primary">
-                        <i class="fas fa-project-diagram me-1"></i>โครงงาน (498):
-                        {{ number_format($normalProjectCount ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>โครงงาน (498)</span>
+                        <span class="stat-badge-val">{{ number_format($normalProjectCount ?? 0) }}</span>
                     </span>
                     <span class="badge stat-pill-success">
-                        <i class="fas fa-building me-1"></i>สหกิจ (497): {{ number_format($coopCount ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-building me-1"></i>สหกิจ (497)</span>
+                        <span class="stat-badge-val">{{ number_format($coopCount ?? 0) }}</span>
                     </span>
                     @if (!empty($selectedTeacherId))
                         <span class="badge stat-pill-info">
-                            <i class="fas fa-crown me-1"></i>ประธาน: {{ number_format($presidentCount ?? 0) }}
+                            <span class="stat-badge-label"><i class="fas fa-crown me-1"></i>ประธาน</span>
+                            <span class="stat-badge-val">{{ number_format($presidentCount ?? 0) }}</span>
                         </span>
                         <span class="badge stat-pill-secondary">
-                            <i class="fas fa-user-check me-1"></i>กรรมการ: {{ number_format($committeeCount ?? 0) }}
+                            <span class="stat-badge-label"><i class="fas fa-user-check me-1"></i>กรรมการ</span>
+                            <span class="stat-badge-val">{{ number_format($committeeCount ?? 0) }}</span>
                         </span>
-                        <span class="badge stat-pill-secondary">
-                            <i class="fas fa-user-friends me-1"></i>พิเศษ: {{ number_format($specialCount ?? 0) }}
+                        <span class="badge stat-pill-secondary stat-badge-span-2">
+                            <span class="stat-badge-label"><i class="fas fa-user-friends me-1"></i>พิเศษ</span>
+                            <span class="stat-badge-val">{{ number_format($specialCount ?? 0) }}</span>
                         </span>
                     @endif
                 </div>
@@ -289,32 +293,34 @@
                         <i class="fas fa-tasks"></i>
                     </div>
                 </div>
-                <div class="stat-footer-bar">
+                <div class="stat-badge-grid">
                     <span class="badge stat-pill-warning">
-                        <i class="fas fa-clock me-1"></i>ดำเนินการ: {{ number_format($statusWaitCount ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>ดำเนินการ</span>
+                        <span class="stat-badge-val">{{ number_format($statusWaitCount ?? 0) }}</span>
                     </span>
                     <span class="badge stat-pill-purple">
-                        <i class="fas fa-calendar-check me-1"></i>รอสอบ 50%:
-                        {{ number_format($waitingExam50Count ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 50%</span>
+                        <span class="stat-badge-val">{{ number_format($waitingExam50Count ?? 0) }}</span>
                     </span>
                     <span class="badge stat-pill-info">
-                        <i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%:
-                        {{ number_format($statusPassed50Count ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%</span>
+                        <span class="stat-badge-val">{{ number_format($statusPassed50Count ?? 0) }}</span>
                     </span>
                     <span class="badge stat-pill-teal">
-                        <i class="fas fa-calendar-check me-1"></i>รอสอบ 100%:
-                        {{ number_format($waitingExam100Count ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 100%</span>
+                        <span class="stat-badge-val">{{ number_format($waitingExam100Count ?? 0) }}</span>
                     </span>
                     <span class="badge stat-pill-success">
-                        <i class="fas fa-check-circle me-1"></i>ผ่าน 100%:
-                        {{ number_format($statusSuccessCount ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>ผ่าน 100%</span>
+                        <span class="stat-badge-val">{{ number_format($statusSuccessCount ?? 0) }}</span>
                     </span>
                     <span class="badge stat-pill-primary">
-                        <i class="fas fa-globe me-1"></i>เผยแพร่: {{ number_format($statusPublishCount ?? 0) }}
+                        <span class="stat-badge-label"><i class="fas fa-globe me-1"></i>เผยแพร่</span>
+                        <span class="stat-badge-val">{{ number_format($statusPublishCount ?? 0) }}</span>
                     </span>
-                    <span class="badge stat-pill-danger">
-                        <i class="fas fa-times-circle me-1"></i>ยกเลิก:
-                        {{ number_format($statusCancelCount ?? 0) }}
+                    <span class="badge stat-pill-danger stat-badge-span-2">
+                        <span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ยกเลิก</span>
+                        <span class="stat-badge-val">{{ number_format($statusCancelCount ?? 0) }}</span>
                     </span>
                 </div>
             </div>
@@ -337,24 +343,24 @@
                         <i class="fas fa-file-signature"></i>
                     </div>
                 </div>
-                <div class="stat-footer-bar">
+                <div class="stat-badge-grid">
                     @if (!empty($selectedTeacherId))
                         <span class="badge stat-pill-warning">
-                            <i class="fas fa-clock me-1"></i>รออาจารย์ตรวจ:
-                            {{ number_format($waitingMyReviewCount ?? 0) }}
+                            <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>รออาจารย์ตรวจ</span>
+                            <span class="stat-badge-val">{{ number_format($waitingMyReviewCount ?? 0) }}</span>
                         </span>
                         <span class="badge stat-pill-success">
-                            <i class="fas fa-check-circle me-1"></i>ตรวจแล้ว:
-                            {{ number_format($reviewedByMeCount ?? 0) }}
+                            <span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>ตรวจแล้ว</span>
+                            <span class="stat-badge-val">{{ number_format($reviewedByMeCount ?? 0) }}</span>
                         </span>
                     @else
                         <span class="badge stat-pill-warning">
-                            <i class="fas fa-clock me-1"></i>รออาจารย์ตรวจ:
-                            {{ number_format($waitingTeacherCount ?? 0) }}
+                            <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>รออาจารย์ตรวจ</span>
+                            <span class="stat-badge-val">{{ number_format($waitingTeacherCount ?? 0) }}</span>
                         </span>
                         <span class="badge stat-pill-info">
-                            <i class="fas fa-paper-plane me-1"></i>รอเจ้าหน้าที่อนุมัติ:
-                            {{ number_format($waitingOfficerCount ?? 0) }}
+                            <span class="stat-badge-label"><i class="fas fa-paper-plane me-1"></i>รอเจ้าหน้าที่อนุมัติ</span>
+                            <span class="stat-badge-val">{{ number_format($waitingOfficerCount ?? 0) }}</span>
                         </span>
                     @endif
                 </div>
@@ -1141,7 +1147,7 @@
                                     </div>
 
                                     {{-- ส่วนล่างการ์ด: ปุ่มเปิดตรวจเล่มเอกสารสำหรับ Admin --}}
-                                    <div class="pt-2 border-top mt-auto">
+                                    <div class="pt-2 border-top mt-auto d-flex align-items-center gap-1.5">
                                         @if (empty($p->document))
                                             <span
                                                 class="btn btn-sm border text-muted w-100 rounded-pill fw-medium py-1.5"
@@ -1199,6 +1205,15 @@
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-file-word"></i>
                                                 <span>เปิดดูเอกสารร่าง</span>
+                                            </a>
+                                        @endif
+                                        @if(!empty($p->document))
+                                            <a href="{{ route('officer.document.pdf', ['id' => $p->id]) }}"
+                                                target="_blank"
+                                                class="btn btn-sm btn-outline-danger rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center shadow-2xs"
+                                                style="width: 34px; height: 34px; padding: 0; font-size: 14px;"
+                                                title="เปิดดูเอกสารเป็น PDF (แท็บใหม่)">
+                                                <i class="fas fa-file-pdf"></i>
                                             </a>
                                         @endif
                                     </div>

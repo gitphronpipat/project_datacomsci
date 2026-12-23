@@ -394,6 +394,7 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::get('/pc-csmju/admin/projects', [Info_projectcontroller::class, 'index'])->name('admin.projects.index');
     Route::get('/pc-csmju/admin/projects/document/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.document');
     Route::get('/pc-csmju/admin/projects/collabora/{id?}', [AdminCollaboracontroller::class, 'editor'])->name('admin.projects.collabora');
+    Route::get('/pc-csmju/admin/projects/pdf/{id}', [AdminCollaboracontroller::class, 'previewPdf'])->name('admin.projects.pdf');
     Route::post('/pc-csmju/admin/projects/approve-as-teacher', [AdminCollaboracontroller::class, 'approveAsTeacher'])->name('admin.projects.approve.teacher');
     Route::post('/pc-csmju/admin/projects/forward-officer', [AdminCollaboracontroller::class, 'forwardToOfficer'])->name('admin.projects.forward.officer');
     Route::post('/pc-csmju/admin/projects/approve-stage', [AdminCollaboracontroller::class, 'approveStage'])->name('admin.projects.approve.stage');
@@ -430,6 +431,7 @@ Route::middleware(TeacherAuthMiddleware::class)->group(function () {
     Route::get('/teacher', [TeacherDashboardController::class, 'index']);
     Route::get('/teacher/document', [TeacherCollaboracontroller::class, 'editor'])->name('teacher.document');
     Route::get('/teacher/collabora/{id?}', [TeacherCollaboracontroller::class, 'editor'])->name('teacher.collabora');
+    Route::get('/teacher/document/pdf/{id}', [AdminCollaboracontroller::class, 'previewPdf'])->name('teacher.document.pdf');
     Route::post('/teacher/document/forward-officer', [TeacherCollaboracontroller::class, 'forwardToOfficer'])->name('teacher.document.forward');
     Route::post('/teacher/document/toggle-approval', [TeacherCollaboracontroller::class, 'toggleApproval'])->name('teacher.document.toggle.approval');
 });
@@ -441,6 +443,7 @@ Route::middleware(OfficerAuthMiddleware::class)->group(function () {
     Route::get('/officer', [OfficerDashboardController::class, 'index'])->name('officer.index');
     Route::get('/officer/document', [OfficerCollaboracontroller::class, 'editor'])->name('officer.document');
     Route::get('/officer/collabora/{id?}', [OfficerCollaboracontroller::class, 'editor'])->name('officer.collabora');
+    Route::get('/officer/document/pdf/{id}', [AdminCollaboracontroller::class, 'previewPdf'])->name('officer.document.pdf');
     Route::post('/officer/document/approve-stage', [OfficerCollaboracontroller::class, 'approveStage'])->name('officer.document.approve.stage');
     Route::post('/officer/document/revoke-stage', [OfficerCollaboracontroller::class, 'revokeStage'])->name('officer.document.revoke.stage');
     Route::post('/officer/document/publish', [OfficerCollaboracontroller::class, 'publishProject'])->name('officer.document.publish');
@@ -487,6 +490,7 @@ Route::post('/wopi/files/{id}/contents', [Collaboracontroller::class, 'putFile']
 Route::put('/wopi/files/{id}/contents', [Collaboracontroller::class, 'putFile']);
 Route::get('/wopi/files/{id}', [Collaboracontroller::class, 'checkFileInfo']);
 Route::post('/wopi/files/{id}', [Collaboracontroller::class, 'lockFile']);
+
 Route::get('/collabora/fonts.json', [Collaboracontroller::class, 'fontsJson'])->name('collabora.fonts.json');
 Route::get('/collabora/fonts/{file}', [Collaboracontroller::class, 'serveFont'])->name('collabora.fonts.file');
 Route::get('/collabora/avatar/{id}', [Collaboracontroller::class, 'serveAvatar'])->name('collabora.avatar');

@@ -452,8 +452,17 @@ class Collaboracontroller extends Controller
 
         $approvedCount = count($approvedStudentIds);
         $hasCurrentApproved = in_array((string) $currentUserId, $approvedStudentIds);
-        $isFullySubmitted = in_array($docInfo['status'] ?? '', ['submitted', 'forwarded_to_officer', 'waiting_exam', 'approved']) || ($approvedCount >= $totalMembers && $totalMembers > 0);
-        $canRecall = false;
+        $isFullySubmitted = in_array($docInfo['status'] ?? '', ['submitted', 'forwarded_to_officer', 'waiting_exam', 'approved', 'success_approved', 'publish'])
+            || in_array($projectStatus, ['publish', 'success', 'completed'])
+            || ($approvedCount >= $totalMembers && $totalMembers > 0);
+        $docRecordForRecall = !empty($docInfo['document_id'])
+            ? DB::table('documents')->where('id', $docInfo['document_id'])->first()
+            : null;
+        $recallState = $this->buildRecallState($docRecordForRecall, $projectStatus);
+        $canRecall = $recallState['can_recall'];
+        $recallBlockedReason = $recallState['reason'];
+        $hasPriorTeacherApprovals = !empty($recallState['approved_teachers']);
+        $priorApprovedTeacherNames = $recallState['approved_teachers'];
 
         // [บล็อก 2.7: ตรวจสอบรูปภาพขนาดเกิน 5 MB เพื่อควบคุมสิทธิ์การส่งตรวจใน Blade]
         // • ก่อนหน้า: ได้รับข้อมูล $docInfo และที่อยู่ไฟล์จริง $fullPath
@@ -474,11 +483,14 @@ class Collaboracontroller extends Controller
         // • ทำงาน: ตรวจว่าเล่มนี้เคยผ่านการสั่งแก้ไขหรือไม่ (current_version > 1 หรือมี revision_requests หรือมี snapshot)
         // • ทำงานต่อ: ส่งค่า hasRevisionHistory เพื่อเปลี่ยนข้อความปุ่มเป็น "ส่งที่แก้ไข"
         $hasRevisionHistory = false;
+        $isReturnedByOfficer = false;
         if (!empty($docInfo['document_id'])) {
             $hasRevisionHistory = ((int) ($docInfo['current_version'] ?? 1) > 1) ||
                 (!empty($docInfo['revision_requests']) && $docInfo['revision_requests'] !== '[]' && $docInfo['revision_requests'] !== '{}') ||
                 (!empty($docInfo['version_history']) && $docInfo['version_history'] !== '[]') ||
                 (DB::table('document_versions')->where('document_id', $docInfo['document_id'])->exists());
+            $rawRevEditor = !empty($docInfo['revision_requests']) ? json_decode($docInfo['revision_requests'], true) : [];
+            $isReturnedByOfficer = is_array($rawRevEditor) && !empty($rawRevEditor['officer']) && empty($rawRevEditor['officer']['resolved']);
         }
 
         $data = [
@@ -504,7 +516,11 @@ class Collaboracontroller extends Controller
             'hasCurrentApproved' => $hasCurrentApproved,
             'isFullySubmitted' => $isFullySubmitted,
             'hasRevisionHistory' => $hasRevisionHistory,
+            'isReturnedByOfficer' => $isReturnedByOfficer,
             'canRecall' => $canRecall,
+            'recallBlockedReason' => $recallBlockedReason,
+            'hasPriorTeacherApprovals' => $hasPriorTeacherApprovals,
+            'priorApprovedTeacherNames' => $priorApprovedTeacherNames,
             'hasImageWarnings' => $hasImageWarnings,
             'imageWarnings' => $imageWarnings,
             'isSnapshotVersion' => !empty($docInfo['is_snapshot_version']),
@@ -1288,13 +1304,15 @@ class Collaboracontroller extends Controller
 
     /*
      * |--------------------------------------------------------------------------
-     * | ก้อนที่ 12: แปลง Justified -> thaiDistribute และล้างค่า CJK/ฟอนต์ส่วนเกินหลังแปลงจาก .odt
+     * | ก้อนที่ 12: แปลง Justified -> thaiDistribute และปรับ XML ภาษาไทยเต็มรูปแบบหลังแปลงจาก .odt
      * |--------------------------------------------------------------------------
      * | • ทำงานก่อน: ฟังก์ชัน downloadWord() แปลง .odt -> .docx ผ่าน Collabora เสร็จแล้ว
-     * | • ทำงาน: 1. แปลง w:val="both" -> w:val="thaiDistribute"
-     * |          2. ล้างกฎช่องไฟภาษาจีน (zh-CN, kinsoku, autoSpaceDE) ที่ Collabora แถมมา
+     * | • ทำงาน: 1. แปลง w:val="both|distribute" -> w:val="thaiDistribute"
+     * |          2. ล้างกฎช่องไฟภาษาจีน (zh-CN, kinsoku, autoSpaceDE, autoSpaceDN, overflowPunct) ที่ Collabora แถมมา
      * |          3. แทนที่ฟอนต์ Carlito / Noto Sans SC เป็น TH Sarabun New
-     * |          4. ปิด autoHyphenation ใน word/settings.xml
+     * |          4. ปิด autoHyphenation และเปิด enableOpenTypeFeatures ใน word/settings.xml
+     * |          5. ใช้ DOMDocument เติมแท็กภาษาไทยมาตรฐาน Word (<w:cs/>, <w:lang w:bidi="th-TH"/>,
+     * |             <w:szCs>, <w:rFonts w:cs="TH Sarabun New"/>, docDefaults และ themeFontLang)
      * | • ทำงานต่อ: ส่งไฟล์ .docx ที่สะอาดและจัดกระจายแบบไทยพร้อมเปิดใน Microsoft Word
      */
     public function convertJustifiedToThaiDistributed(string $docxPath): bool
@@ -1397,8 +1415,163 @@ class Collaboracontroller extends Controller
 
         $zip->close();
 
+        // 5. ใช้ DOMDocument ปรับโครงสร้าง XML ภาษาไทยเต็มรูปแบบ (ย้ายมาจาก TestCollaboracontroller::normalizeDocxForWordThai)
+        if (class_exists(\DOMDocument::class) && $zip->open($docxPath) === true) {
+            $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+            $domTargets = ['word/document.xml', 'word/styles.xml'];
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = $zip->getNameIndex($i);
+                if (preg_match('/^word\/(header|footer)\d+\.xml$/i', $name)) {
+                    $domTargets[] = $name;
+                }
+            }
+
+            foreach (array_unique($domTargets) as $entryName) {
+                $raw = $zip->getFromName($entryName);
+                if ($raw === false) {
+                    continue;
+                }
+
+                $dom = new \DOMDocument();
+                $dom->preserveWhiteSpace = true;
+                if (!@$dom->loadXML($raw)) {
+                    continue;
+                }
+
+                $xp = new \DOMXPath($dom);
+                $xp->registerNamespace('w', $wNs);
+                $fileChanged = false;
+
+                // 5.1 บังคับ w:jc="both" หรือ "distribute" -> "thaiDistribute"
+                foreach ($xp->query('//w:pPr/w:jc') as $jc) {
+                    /** @var \DOMElement $jc */
+                    $val = strtolower($jc->getAttributeNS($wNs, 'val') ?: $jc->getAttribute('w:val'));
+                    if ($val === 'both' || $val === 'distribute') {
+                        $jc->setAttributeNS($wNs, 'w:val', 'thaiDistribute');
+                        $fileChanged = true;
+                    }
+                }
+
+                // 5.2 ลบแท็กช่องไฟ CJK ที่ทำให้ Word ตัด/ถ่างบรรทัดไทยผิดรูป
+                foreach ($xp->query('//w:pPr/w:kinsoku | //w:pPr/w:autoSpaceDE | //w:pPr/w:autoSpaceDN | //w:pPr/w:overflowPunct') as $badTag) {
+                    $badTag->parentNode?->removeChild($badTag);
+                    $fileChanged = true;
+                }
+
+                // 5.3 ใน styles.xml: ตั้ง docDefaults/rPrDefault/rPr/lang เป็น bidi="th-TH"
+                if ($entryName === 'word/styles.xml') {
+                    $defaultRpr = $xp->query('//w:docDefaults/w:rPrDefault/w:rPr')->item(0);
+                    if ($defaultRpr instanceof \DOMElement) {
+                        $langNode = $xp->query('w:lang', $defaultRpr)->item(0);
+                        if (!$langNode instanceof \DOMElement) {
+                            $langNode = $dom->createElementNS($wNs, 'w:lang');
+                            $defaultRpr->appendChild($langNode);
+                        }
+                        $langNode->setAttributeNS($wNs, 'w:val', 'en-US');
+                        $langNode->setAttributeNS($wNs, 'w:eastAsia', 'en-US');
+                        $langNode->setAttributeNS($wNs, 'w:bidi', 'th-TH');
+                        $fileChanged = true;
+                    }
+                } else {
+                    // 5.4 ใน document/header/footer: เติม w:cs, w:lang(bidi=th-TH), w:szCs, w:rFonts(cs) ให้ทุกรันที่มีภาษาไทย
+                    foreach ($xp->query('//w:r') as $rNode) {
+                        /** @var \DOMElement $rNode */
+                        $text = '';
+                        foreach ($xp->query('w:t', $rNode) as $tNode) {
+                            $text .= $tNode->textContent;
+                        }
+                        if ($text === '' || !preg_match('/\p{Thai}/u', $text)) {
+                            continue;
+                        }
+
+                        $rPr = $xp->query('w:rPr', $rNode)->item(0);
+                        if (!$rPr instanceof \DOMElement) {
+                            $rPr = $dom->createElementNS($wNs, 'w:rPr');
+                            $rNode->insertBefore($rPr, $rNode->firstChild);
+                        }
+
+                        $rFonts = $xp->query('w:rFonts', $rPr)->item(0);
+                        if (!$rFonts instanceof \DOMElement) {
+                            $rFonts = $dom->createElementNS($wNs, 'w:rFonts');
+                            $rPr->insertBefore($rFonts, $rPr->firstChild);
+                        }
+                        $csFont = $rFonts->getAttributeNS($wNs, 'cs') ?: $rFonts->getAttribute('w:cs');
+                        if ($csFont === '' || in_array(strtolower($csFont), ['carlito', 'noto sans sc', 'noto sans sc regular'], true)) {
+                            $rFonts->setAttributeNS($wNs, 'w:cs', 'TH Sarabun New');
+                        }
+
+                        if ($xp->query('w:cs', $rPr)->length === 0) {
+                            $rPr->appendChild($dom->createElementNS($wNs, 'w:cs'));
+                        }
+
+                        $szNode = $xp->query('w:sz', $rPr)->item(0);
+                        $szCsNode = $xp->query('w:szCs', $rPr)->item(0);
+                        if ($szNode instanceof \DOMElement && !$szCsNode instanceof \DOMElement) {
+                            $szVal = $szNode->getAttributeNS($wNs, 'val') ?: $szNode->getAttribute('w:val');
+                            if ($szVal !== '') {
+                                $newSzCs = $dom->createElementNS($wNs, 'w:szCs');
+                                $newSzCs->setAttributeNS($wNs, 'w:val', $szVal);
+                                $rPr->appendChild($newSzCs);
+                            }
+                        }
+
+                        $langNode = $xp->query('w:lang', $rPr)->item(0);
+                        if (!$langNode instanceof \DOMElement) {
+                            $langNode = $dom->createElementNS($wNs, 'w:lang');
+                            $rPr->appendChild($langNode);
+                        }
+                        $langNode->setAttributeNS($wNs, 'w:val', 'en-US');
+                        $langNode->setAttributeNS($wNs, 'w:eastAsia', 'en-US');
+                        $langNode->setAttributeNS($wNs, 'w:bidi', 'th-TH');
+
+                        $fileChanged = true;
+                    }
+                }
+
+                if ($fileChanged) {
+                    $saved = $dom->saveXML();
+                    if ($saved !== false) {
+                        $zip->addFromString($entryName, $saved);
+                        $modified = true;
+                    }
+                }
+            }
+
+            // 5.5 ใน word/settings.xml: ตั้ง themeFontLang bidi="th-TH" และลบ autoHyphenation
+            $settingsRaw = $zip->getFromName('word/settings.xml');
+            if ($settingsRaw !== false) {
+                $dom = new \DOMDocument();
+                $dom->preserveWhiteSpace = true;
+                if (@$dom->loadXML($settingsRaw)) {
+                    $xp = new \DOMXPath($dom);
+                    $xp->registerNamespace('w', $wNs);
+                    $root = $dom->documentElement;
+                    if ($root instanceof \DOMElement) {
+                        foreach ($xp->query('//w:autoHyphenation | //w:hyphenationZone') as $h) {
+                            $h->parentNode?->removeChild($h);
+                        }
+                        $tfl = $xp->query('//w:themeFontLang')->item(0);
+                        if (!$tfl instanceof \DOMElement) {
+                            $tfl = $dom->createElementNS($wNs, 'w:themeFontLang');
+                            $root->appendChild($tfl);
+                        }
+                        $tfl->setAttributeNS($wNs, 'w:val', 'en-US');
+                        $tfl->setAttributeNS($wNs, 'w:eastAsia', 'en-US');
+                        $tfl->setAttributeNS($wNs, 'w:bidi', 'th-TH');
+                        $saved = $dom->saveXML();
+                        if ($saved !== false) {
+                            $zip->addFromString('word/settings.xml', $saved);
+                            $modified = true;
+                        }
+                    }
+                }
+            }
+
+            $zip->close();
+        }
+
         if ($modified) {
-            Log::info("Collabora: Reverted Justified (both) back to Thai Distributed (thaiDistribute) and cleaned ODT->DOCX CJK/font artifacts in: {$docxPath}");
+            Log::info("Collabora: Reverted Justified (both) back to Thai Distributed (thaiDistribute) and normalized Thai XML in: {$docxPath}");
         }
 
         return $modified;
@@ -1414,6 +1587,87 @@ class Collaboracontroller extends Controller
      * |          3. ถ้าสมาชิกทุกคนกดครบ -> เปลี่ยน documents.status = 'submitted' และบันทึก submitted_at
      * | • ทำงานต่อ: ส่งผลลัพธ์ JSON กลับไปอัปเดตหน้าจอแบบ Real-time พร้อมแสดงผลแจ้งเตือน
      */
+    /*
+     * |--------------------------------------------------------------------------
+     * | Helper: ตรวจสอบว่านักศึกษาสามารถกดดึงเล่มกลับ (Recall) ได้หรือไม่ พร้อมเหตุผลชัดเจน
+     * |--------------------------------------------------------------------------
+     * | • ทำงานก่อน: editor() และ toggleSubmissionApproval()
+     * | • ทำงาน: ตรวจ documents.status, projects.status_project และ teacher_approvals
+     * | • ถัดไป: คืนค่า ['can_recall' => bool, 'reason' => string, 'approved_teachers' => array]
+     */
+    private function buildRecallState($doc, string $projectStatus = 'wait'): array
+    {
+        if (!$doc) {
+            return ['can_recall' => false, 'reason' => 'ไม่พบข้อมูลเอกสารในระบบ', 'approved_teachers' => []];
+        }
+
+        $docStatus = (string) ($doc->status ?? 'draft');
+        $rawTeacherApprovals = !empty($doc->teacher_approvals) ? json_decode($doc->teacher_approvals, true) : [];
+        $approvedTeacherNames = [];
+        if (is_array($rawTeacherApprovals)) {
+            foreach ($rawTeacherApprovals as $item) {
+                if (is_array($item)) {
+                    $tName = trim((string) ($item['name'] ?? ''));
+                    if ($tName !== '') {
+                        $approvedTeacherNames[] = $tName;
+                    }
+                }
+            }
+            if (empty($approvedTeacherNames) && count($rawTeacherApprovals) > 0) {
+                $approvedTeacherNames[] = 'อาจารย์ที่ปรึกษา/กรรมการ';
+            }
+        }
+
+        if (in_array($docStatus, ['approved', 'success_approved'], true) || in_array($projectStatus, ['success', 'publish', 'completed'], true)) {
+            return [
+                'can_recall' => false,
+                'reason' => 'ไม่สามารถดึงเล่มกลับได้ เนื่องจากโครงงานได้รับการอนุมัติผ่านสมบูรณ์แล้ว',
+                'approved_teachers' => $approvedTeacherNames,
+            ];
+        }
+
+        if ($docStatus === 'waiting_exam' || in_array($projectStatus, ['waiting_exam_50', 'waiting_exam_100'], true)) {
+            return [
+                'can_recall' => false,
+                'reason' => 'ไม่สามารถดึงเล่มกลับได้ เนื่องจากเอกสารเข้าสู่สถานะรอสอบแล้ว',
+                'approved_teachers' => $approvedTeacherNames,
+            ];
+        }
+
+        if ($docStatus === 'forwarded_to_officer') {
+            $rawRevCheck = !empty($doc->revision_requests) ? json_decode($doc->revision_requests, true) : [];
+            $wasReturnedByOfficer = is_array($rawRevCheck) && !empty($rawRevCheck['officer']);
+            if ($wasReturnedByOfficer) {
+                return ['can_recall' => true, 'reason' => '', 'approved_teachers' => $approvedTeacherNames];
+            }
+            return [
+                'can_recall' => false,
+                'reason' => 'ไม่สามารถดึงเล่มกลับได้ เนื่องจากอาจารย์ได้ส่งต่อเอกสารให้เจ้าหน้าที่ตรวจรับแล้ว',
+                'approved_teachers' => $approvedTeacherNames,
+            ];
+        }
+
+        if ($docStatus === 'submitted') {
+            if (!empty($approvedTeacherNames)) {
+                $nameList = implode(', ', array_unique($approvedTeacherNames));
+                return [
+                    'can_recall' => false,
+                    'reason' => "ไม่สามารถดึงเล่มกลับได้ เนื่องจากมีอาจารย์กดอนุมัติไว้ก่อนหน้านี้แล้ว ({$nameList}) กรุณาติดต่ออาจารย์เพื่อส่งกลับแก้ไข",
+                    'approved_teachers' => array_values(array_unique($approvedTeacherNames)),
+                ];
+            }
+            return ['can_recall' => true, 'reason' => '', 'approved_teachers' => []];
+        }
+
+        return [
+            'can_recall' => false,
+            'reason' => !empty($approvedTeacherNames)
+                ? 'มีอาจารย์ท่านอื่นกดอนุมัติไว้ก่อนหน้านี้แล้ว (' . implode(', ', array_unique($approvedTeacherNames)) . ') หากส่งใหม่จะไม่สามารถกดดึงกลับเองได้'
+                : '',
+            'approved_teachers' => array_values(array_unique($approvedTeacherNames)),
+        ];
+    }
+
     public function toggleSubmissionApproval(Request $request)
     {
         try {
@@ -1474,12 +1728,18 @@ class Collaboracontroller extends Controller
                 ], 403);
             }
 
-            // ถ้าเอกสารถูกส่งต่อให้เจ้าหน้าที่แล้ว ห้ามแก้ไข
-            if ($doc->status === 'forwarded_to_officer') {
+            // ถ้าเอกสารผ่านขั้นอาจารย์ไปแล้ว ห้ามแก้ไขหรือดึงกลับ ยกเว้นกรณีเจ้าหน้าที่ตีกลับแล้วส่งกลับไปเจ้าหน้าที่โดยที่เจ้าหน้าที่ยังไม่อนุมัติรอสอบ
+            $recallState = $this->buildRecallState($doc, $projectStatus);
+            $isOfficerReturnRecallAllowed = ($doc->status === 'forwarded_to_officer' && !empty($recallState['can_recall']));
+            if (in_array($doc->status, ['waiting_exam', 'approved', 'success_approved'], true)
+                || ($doc->status === 'forwarded_to_officer' && !$isOfficerReturnRecallAllowed)
+                || in_array($projectStatus, ['waiting_exam_50', 'waiting_exam_100', 'success', 'publish', 'completed'], true)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'เอกสารถูกส่งต่อให้เจ้าหน้าที่แล้ว ไม่สามารถเปลี่ยนแปลงการยืนยันได้'
-                ], 400);
+                    'message' => $recallState['reason'] ?: 'เอกสารผ่านขั้นตอนการส่งตรวจแล้ว ไม่สามารถเปลี่ยนแปลงหรือดึงเล่มกลับได้',
+                    'can_recall' => false,
+                    'recall_blocked_reason' => $recallState['reason'],
+                ], 422);
             }
 
             // ดึงรายชื่อสมาชิกทั้งหมดในกลุ่มโครงงาน
@@ -1548,7 +1808,8 @@ class Collaboracontroller extends Controller
                     'total_members' => $totalMembers,
                     'has_current_approved' => isset($approvals[$studentId]),
                     'is_fully_submitted' => $isAlreadyFullySubmitted,
-                    'can_recall' => false,
+                    'can_recall' => $recallState['can_recall'],
+                    'recall_blocked_reason' => $recallState['reason'],
                     'has_image_warnings' => $hasImageWarnings,
                     'image_warnings' => $imageWarnings,
                     'approvals' => $approvals,
@@ -1560,11 +1821,13 @@ class Collaboracontroller extends Controller
             // • ทำงาน: ตรวจสอบว่าอาจารย์ที่ปรึกษาลงนามอนุมัติหรือยัง หากยังไม่มีอาจารย์ลงนาม สามารถดึงกลับมาเป็น draft ได้
             // • ถัดไป: ดีดสถานะเล่มกลับเป็น draft, รีเซ็ต submitted_at และถอนการยืนยัน เพื่อปลดล็อก Editor ให้นักศึกษา
             if ($request->input('action') === 'recall') {
-                $rawTeacherApprovals = !empty($doc->teacher_approvals) ? json_decode($doc->teacher_approvals, true) : [];
-                if (is_array($rawTeacherApprovals) && count($rawTeacherApprovals) > 0) {
+                $targetProjectId = (int) $doc->project_id;
+                if (!$recallState['can_recall']) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'อาจารย์ที่ปรึกษาได้เริ่มตรวจหรือลงนามอนุมัติแล้ว ไม่สามารถดึงเล่มกลับมาได้ กรุณาให้อาจารย์เป็นผู้ส่งกลับแก้ไข',
+                        'message' => $recallState['reason'] ?: 'ไม่สามารถดึงเล่มกลับได้ เนื่องจากมีอาจารย์กดอนุมัติไว้ก่อนหน้านี้แล้ว',
+                        'can_recall' => false,
+                        'recall_blocked_reason' => $recallState['reason'],
                     ], 422);
                 }
 
@@ -1618,6 +1881,8 @@ class Collaboracontroller extends Controller
 
                 $rollbackVer = ($maxRemainingVer > 0) ? $maxRemainingVer : 1;
 
+                $wasRecallingFromOfficer = ($doc->status === 'forwarded_to_officer');
+
                 $updateData = [
                     'submission_approvals' => json_encode($approvals, JSON_UNESCAPED_UNICODE),
                     'status' => 'draft',
@@ -1625,6 +1890,13 @@ class Collaboracontroller extends Controller
                     'current_version' => $rollbackVer,
                     'updated_at' => now(),
                 ];
+                if ($wasRecallingFromOfficer) {
+                    $rawRevRecall = !empty($doc->revision_requests) ? json_decode($doc->revision_requests, true) : [];
+                    if (is_array($rawRevRecall) && isset($rawRevRecall['officer'])) {
+                        $rawRevRecall['officer']['resolved'] = false;
+                        $updateData['revision_requests'] = json_encode($rawRevRecall, JSON_UNESCAPED_UNICODE);
+                    }
+                }
                 if (Schema::hasColumn('documents', 'version_history')) {
                     $updateData['version_history'] = json_encode($rawHist, JSON_UNESCAPED_UNICODE);
                 }
@@ -1642,7 +1914,7 @@ class Collaboracontroller extends Controller
                     $nowTs = now();
 
                     $groupMemberIds = DB::table('project_members')
-                        ->where('project_id', $projectId)
+                        ->where('project_id', $targetProjectId)
                         ->pluck('student_id')
                         ->toArray();
                     if (!empty($groupMemberIds)) {
@@ -1656,7 +1928,7 @@ class Collaboracontroller extends Controller
                                 'user_role' => 'student',
                                 'sender_id' => $senderDbId,
                                 'sender_role' => 'student',
-                                'project_id' => $projectId,
+                                'project_id' => $targetProjectId,
                                 'info_send' => 'recall_submission',
                                 'is_read' => false,
                                 'created_at' => $nowTs,
@@ -1664,24 +1936,45 @@ class Collaboracontroller extends Controller
                         }
                     }
 
-                    $projObj = DB::table('projects')->where('id', $projectId)->first();
+                    $projObj = DB::table('projects')->where('id', $targetProjectId)->first();
                     if ($projObj) {
-                        $advIds = array_filter([
-                            $projObj->advisor_president_id ?? null,
-                            $projObj->advisor_committee_1_id ?? null,
-                            $projObj->advisor_committee_2_id ?? null,
-                        ]);
-                        foreach (array_unique($advIds) as $advId) {
-                            $notifRows[] = [
-                                'user_id' => $advId,
-                                'user_role' => 'teacher',
-                                'sender_id' => $senderDbId,
-                                'sender_role' => 'student',
-                                'project_id' => $projectId,
-                                'info_send' => 'recall_submission',
-                                'is_read' => false,
-                                'created_at' => $nowTs,
-                            ];
+                        if ($wasRecallingFromOfficer) {
+                            $targetDuty = ($projObj->type === 'coop') ? 'coop' : 'project';
+                            $officers = DB::table('admins')
+                                ->where('role', 'officer')
+                                ->where('officer_duty', $targetDuty)
+                                ->where('status', '1')
+                                ->get();
+                            foreach ($officers as $off) {
+                                $notifRows[] = [
+                                    'user_id' => $off->id,
+                                    'user_role' => 'officer',
+                                    'sender_id' => $senderDbId,
+                                    'sender_role' => 'student',
+                                    'project_id' => $targetProjectId,
+                                    'info_send' => 'recall_submission',
+                                    'is_read' => false,
+                                    'created_at' => $nowTs,
+                                ];
+                            }
+                        } else {
+                            $advIds = array_filter([
+                                $projObj->advisor_president_id ?? null,
+                                $projObj->advisor_committee_1_id ?? null,
+                                $projObj->advisor_committee_2_id ?? null,
+                            ]);
+                            foreach (array_unique($advIds) as $advId) {
+                                $notifRows[] = [
+                                    'user_id' => $advId,
+                                    'user_role' => 'teacher',
+                                    'sender_id' => $senderDbId,
+                                    'sender_role' => 'student',
+                                    'project_id' => $targetProjectId,
+                                    'info_send' => 'recall_submission',
+                                    'is_read' => false,
+                                    'created_at' => $nowTs,
+                                ];
+                            }
                         }
                     }
 
@@ -1690,8 +1983,8 @@ class Collaboracontroller extends Controller
                     }
                 }
 
-                $studentDisplayName = $student->name ?? (session('name') ?? 'นักศึกษา');
-                $projectTitleLog = $projObj->title_th ?? ("โครงงาน ID {$projectId}");
+                $studentDisplayName = $studentObj->name ?? (session('name') ?? 'นักศึกษา');
+                $projectTitleLog = $projObj->title_th ?? ("โครงงาน ID {$targetProjectId}");
                 \App\Models\SystemLogmodel::record(
                     'document_submit',
                     "นักศึกษา ({$studentDisplayName}) ยกเลิกการส่งเล่มเพื่อดึงกลับไปแก้ไข โครงงาน ({$projectTitleLog})",
@@ -1784,6 +2077,8 @@ class Collaboracontroller extends Controller
 
                 $rollbackVer = ($maxRemainingVer > 0) ? $maxRemainingVer : 1;
 
+                $wasRecallingFromOfficer = ($doc->status === 'forwarded_to_officer');
+
                 $updateData = [
                     'submission_approvals' => json_encode($approvals, JSON_UNESCAPED_UNICODE),
                     'status' => 'draft',
@@ -1791,6 +2086,13 @@ class Collaboracontroller extends Controller
                     'current_version' => $rollbackVer,
                     'updated_at' => now(),
                 ];
+                if ($wasRecallingFromOfficer) {
+                    $rawRevRecall = !empty($doc->revision_requests) ? json_decode($doc->revision_requests, true) : [];
+                    if (is_array($rawRevRecall) && isset($rawRevRecall['officer'])) {
+                        $rawRevRecall['officer']['resolved'] = false;
+                        $updateData['revision_requests'] = json_encode($rawRevRecall, JSON_UNESCAPED_UNICODE);
+                    }
+                }
                 if (Schema::hasColumn('documents', 'version_history')) {
                     $updateData['version_history'] = json_encode($rawHist, JSON_UNESCAPED_UNICODE);
                 }
@@ -2305,15 +2607,12 @@ class Collaboracontroller extends Controller
                     ], 403);
                 }
             } elseif ($userRole === 'officer' || $userRole === 'admin') {
-                // เจ้าหน้าที่สามารถเข้าถึงเอกสารโครงงานที่ตนเองรับผิดชอบ
+                // เจ้าหน้าที่สามารถเข้าถึงเอกสารโครงงานตามสายงาน (officer_duty) ที่รับผิดชอบในฐานข้อมูล
                 $officerId = session('id');
                 $officer = DB::table('admins')->where('id', $officerId)->first();
-                $officerUsername = (string) (session('username') ?? ($officer->username ?? ''));
-                $officerName = (string) (session('name') ?? ($officer->name ?? ''));
-                $isCoopOfficer = ($officerUsername === 'patcharee' || str_contains($officerName, 'พัชรี'));
-                $allowedType = $isCoopOfficer ? 'coop' : 'project';
+                $officerDuty = (string) ($officer->officer_duty ?? 'none');
                 $proj = DB::table('projects')->where('id', $doc->project_id)->first();
-                if ($userRole !== 'admin' && $proj && $proj->type !== $allowedType) {
+                if ($userRole !== 'admin' && (!in_array($officerDuty, ['project', 'coop'], true) || ($proj && $proj->type !== $officerDuty))) {
                     return response()->json([
                         'success' => false,
                         'message' => 'คุณไม่มีสิทธิ์จัดการข้อคิดเห็นของโครงงานประเภทนี้',
@@ -3549,22 +3848,27 @@ class Collaboracontroller extends Controller
                 $relativeSnapshotPath = str_replace(public_path() . DIRECTORY_SEPARATOR, '', $snapshotTarget);
                 $relativeSnapshotPath = str_replace('\\', '/', $relativeSnapshotPath);
 
+                $studentName = session('name') ?? 'นักศึกษา';
                 $nowStr = now()->format('Y-m-d H:i:s');
                 $history[] = [
                     'version'      => $backupVer,
                     'status'       => 'backup_before_import',
-                    'status_label' => 'เวอร์ชันก่อนนำไฟล์เข้า',
+                    'status_label' => "เอกสารก่อน {$studentName} นำเข้าไฟล์",
+                    'actor_name'   => $studentName,
                     'submitted_at' => $nowStr,
                     'created_at'   => $nowStr,
                     'file_path'    => $relativeSnapshotPath,
                     'revisions'    => [],
-                    'note'         => "สำรองอัตโนมัติก่อนนำเข้าไฟล์ {$originalName}",
+                    'note'         => "สำรองอัตโนมัติก่อน {$studentName} นำเข้าไฟล์ {$originalName}",
                 ];
 
                 $docUpdate = [
                     'current_version' => $backupVer,
                     'updated_at'      => now(),
                 ];
+                if (Schema::hasColumn('documents', 'wopi_epoch')) {
+                    $docUpdate['wopi_epoch'] = (int)($doc->wopi_epoch ?? 1) + 1;
+                }
                 if (Schema::hasColumn('documents', 'version_history')) {
                     $docUpdate['version_history'] = json_encode($history, JSON_UNESCAPED_UNICODE);
                 }
@@ -3691,22 +3995,27 @@ class Collaboracontroller extends Controller
                 $relativeSnapshotPath = str_replace(public_path() . DIRECTORY_SEPARATOR, '', $snapshotTarget);
                 $relativeSnapshotPath = str_replace('\\', '/', $relativeSnapshotPath);
 
+                $studentName = session('name') ?? 'นักศึกษา';
                 $nowStr = now()->format('Y-m-d H:i:s');
                 $history[] = [
                     'version'      => $backupVer,
                     'status'       => 'backup_before_reset',
-                    'status_label' => 'เวอร์ชันก่อนรีเซ็ตแม่แบบ',
+                    'status_label' => "เอกสารก่อน {$studentName} กดรีเซ็ตแม่แบบ",
+                    'actor_name'   => $studentName,
                     'submitted_at' => $nowStr,
                     'created_at'   => $nowStr,
                     'file_path'    => $relativeSnapshotPath,
                     'revisions'    => [],
-                    'note'         => 'สำรองอัตโนมัติก่อนรีเซ็ตเอกสารกลับเป็นแม่แบบเริ่มต้น',
+                    'note'         => "สำรองอัตโนมัติก่อน {$studentName} รีเซ็ตเอกสารกลับเป็นแม่แบบเริ่มต้น",
                 ];
 
                 $docUpdate = [
                     'current_version' => $backupVer,
                     'updated_at'      => now(),
                 ];
+                if (Schema::hasColumn('documents', 'wopi_epoch')) {
+                    $docUpdate['wopi_epoch'] = (int)($doc->wopi_epoch ?? 1) + 1;
+                }
                 if (Schema::hasColumn('documents', 'version_history')) {
                     $docUpdate['version_history'] = json_encode($history, JSON_UNESCAPED_UNICODE);
                 }

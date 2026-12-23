@@ -638,6 +638,18 @@
 
 
                         {{-- ปุ่มเปิดเต็มจอ (สไตล์เดียวกับหน้าของนักศึกษา) --}}
+                        {{-- ปุ่มเปิดดูเอกสารเป็น PDF (แท็บใหม่) --}}
+                        @if(!empty($project->id))
+                            <a href="{{ route('teacher.document.pdf', ['id' => $project->id]) }}"
+                               target="_blank"
+                               class="btn btn-sm btn-outline-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5"
+                               style="height: 32px; font-size: 12.5px; background: #ffffff;"
+                               title="เปิดดูเอกสารเป็นไฟล์ PDF (แท็บใหม่)">
+                                <i class="fas fa-file-pdf text-danger"></i>
+                                <span class="d-none d-sm-inline">ดู PDF</span>
+                            </a>
+                        @endif
+
                         <button type="button" 
                                 class="btn-fullscreen" 
                                 id="btnToggleFullscreen"
@@ -1251,7 +1263,6 @@
                     });
                 }
             }
-            });
         });
     }
 </script>

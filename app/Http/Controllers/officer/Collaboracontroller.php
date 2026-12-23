@@ -531,6 +531,8 @@ class Collaboracontroller extends Controller
                 'updated_at'      => now(),
             ]);
 
+            $this->syncStudentStatusByProject((int)$projectId, 'passed');
+
             // ยิงแจ้งเตือนและส่งอีเมลให้นักศึกษาว่าผ่านโครงงานสมบูรณ์ 100% แล้ว (Notification & Mail Trigger)
             $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerName, $project->title_th);
 
@@ -630,6 +632,8 @@ class Collaboracontroller extends Controller
                 'updated_at'      => now(),
             ]);
 
+            $this->syncStudentStatusByProject((int)$projectId, 'passed');
+
             // ยิงแจ้งเตือนและส่งอีเมลให้นักศึกษาว่าผ่านโครงงานสมบูรณ์ 100% แล้ว (Notification & Mail Trigger)
             $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerName, $project->title_th);
 
@@ -704,10 +708,10 @@ class Collaboracontroller extends Controller
             ], 404);
         }
 
-        // ตรวจสอบหน้าที่รับผิดชอบของเจ้าหน้าที่
-        $officerUsername = (string)(session('username') ?? ($officer->username ?? ''));
+        // ตรวจสอบหน้าที่รับผิดชอบของเจ้าหน้าที่จากฐานข้อมูล (officer_duty)
+        $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
         $officerName = (string)(session('name') ?? ($officer->name ?? 'เจ้าหน้าที่ภาควิชา'));
-        $isCoopOfficer = ($officerUsername === 'patcharee' || str_contains($officerName, 'พัชรี'));
+        $isCoopOfficer = ($officerDuty === 'coop');
         $allowedType = $isCoopOfficer ? 'coop' : 'project';
 
         if ($project->type !== $allowedType) {
@@ -800,6 +804,8 @@ class Collaboracontroller extends Controller
                 'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
                 'updated_at'      => now(),
             ]);
+
+            $this->syncStudentStatusByProject((int)$projectId, 'doing');
 
             // ส่งแจ้งเตือนเข้ากระดิ่ง (boxnotifications) เมื่อเจ้าหน้าที่ยกเลิกการอนุมัติผ่านสมบูรณ์
             if (Schema::hasTable('boxnotifications')) {
@@ -897,6 +903,8 @@ class Collaboracontroller extends Controller
                 'updated_at'      => now(),
             ]);
 
+            $this->syncStudentStatusByProject((int)$projectId, 'doing');
+
             // ส่งแจ้งเตือนเข้ากระดิ่ง (boxnotifications) เมื่อเจ้าหน้าที่ยกเลิกการอนุมัติผ่านสมบูรณ์
             if (Schema::hasTable('boxnotifications')) {
                 \App\Http\Controllers\Boxnotificationcontroller::send(
@@ -973,6 +981,8 @@ class Collaboracontroller extends Controller
                 'updated_at'      => now(),
             ]);
 
+            $this->syncStudentStatusByProject((int)$projectId, 'doing');
+
             // ส่งแจ้งเตือนเข้ากระดิ่ง (boxnotifications) เมื่อเจ้าหน้าที่ยกเลิกการอนุมัติผ่านสมบูรณ์
             if (Schema::hasTable('boxnotifications')) {
                 \App\Http\Controllers\Boxnotificationcontroller::send(
@@ -1043,6 +1053,23 @@ class Collaboracontroller extends Controller
     | • การทำงาน: ยิง In-App Notification (กระดิ่ง) และส่ง Email แจ้งเตือนไปยังนักศึกษาทุกคนในกลุ่มโครงงาน
     | • ทำงานต่อ: จบการทำงานและส่งผลลัพธ์กลับไปยังหน้าจอ
     */
+    private function syncStudentStatusByProject(int $projectId, string $newStatus): void
+    {
+        if (!Schema::hasTable('project_members') || !Schema::hasTable('student') || !Schema::hasColumn('student', 'status_student')) {
+            return;
+        }
+        $memberStudentIds = DB::table('project_members')
+            ->where('project_id', $projectId)
+            ->pluck('student_id')
+            ->toArray();
+        if (!empty($memberStudentIds)) {
+            DB::table('student')
+                ->whereIn('student_id', $memberStudentIds)
+                ->where('status_student', '!=', 'missing')
+                ->update(['status_student' => $newStatus, 'updated_at' => now()]);
+        }
+    }
+
     private function notifyStudentsStagePassed($projectId, $stageType, $officerDisplayName, $projectTitle)
     {
         $stdMembers = DB::table('project_members')
@@ -1332,9 +1359,10 @@ class Collaboracontroller extends Controller
     public function resetOrCancelProject(Request $request)
     {
         $officerId = session('id');
-        $officerName = session('name') ?? 'เจ้าหน้าที่';
-        $officerUsername = (string)(session('username') ?? '');
-        $isCoopOfficer = ($officerUsername === 'patcharee' || str_contains($officerName, 'พัชรี'));
+        $officer = DB::table('admins')->where('id', $officerId)->first();
+        $officerName = $officer->name ?? (session('name') ?? 'เจ้าหน้าที่');
+        $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
+        $isCoopOfficer = ($officerDuty === 'coop');
         $allowedType = $isCoopOfficer ? 'coop' : 'project';
 
         $projectId = $request->input('project_id');
@@ -1466,7 +1494,7 @@ class Collaboracontroller extends Controller
                     ? DB::table('student')->whereIn('student_id', $memberStudentIds)->select('name', 'email')->get()
                     : collect();
                 $pTitle    = $project->title_th ?? 'โครงงาน';
-                $targetUrl = url('/pc-csmju/student/dashboard');
+                $targetUrl = url('/student');
                 $subject   = ($mode === 'reset')
                     ? "แจ้งเตือน: โครงงานถูกรีเซ็ตกลับเป็นแบบร่าง — {$pTitle}"
                     : "แจ้งเตือน: โครงงานถูกยกเลิกในระบบ — {$pTitle}";

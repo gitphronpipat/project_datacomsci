@@ -5,6 +5,7 @@ namespace App\Http\Controllers\admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -445,27 +446,13 @@ class Collaboracontroller extends Controller
         }
         $isAllTeachersApproved = ($totalRequiredTeachers > 0 && $teacherApprovedCount >= $totalRequiredTeachers);
 
-        // 6. ระบุเจ้าหน้าที่ผู้รับผิดชอบโครงงานนี้โดยตรงตามประเภทโครงงาน (Auto-resolved Responsible Officer)
-        // - สหกิจศึกษา (coop): น.ส.พัชรี ยางยืน (patcharee)
-        // - โครงงานทั่วไป (project): น.ส.สุภาพรรณ อนุตรกุล (supaphan)
-        $responsibleOfficer = null;
-        if (!empty($isCoop)) {
-            $responsibleOfficer = DB::table('admins')
-                ->where('role', 'officer')
-                ->where(function ($q) {
-                    $q->where('username', 'patcharee')
-                      ->orWhere('name', 'like', '%พัชรี%');
-                })
-                ->first();
-        } else {
-            $responsibleOfficer = DB::table('admins')
-                ->where('role', 'officer')
-                ->where(function ($q) {
-                    $q->where('username', 'supaphan')
-                      ->orWhere('name', 'like', '%สุภาพรรณ%');
-                })
-                ->first();
-        }
+        // 6. ระบุเจ้าหน้าที่ผู้รับผิดชอบโครงงานนี้โดยตรงตามตำแหน่งงานในฐานข้อมูล (officer_duty)
+        $targetDuty = !empty($isCoop) ? 'coop' : 'project';
+        $responsibleOfficer = DB::table('admins')
+            ->where('role', 'officer')
+            ->where('officer_duty', $targetDuty)
+            ->orderBy('id', 'asc')
+            ->first();
 
         if (!$responsibleOfficer) {
             $responsibleOfficer = DB::table('admins')->where('role', 'officer')->first();
@@ -530,6 +517,23 @@ class Collaboracontroller extends Controller
     | • ทำงาน: ปรับสถานะโครงงาน + บันทึกประวัติ version_history ว่าอนุมัติโดย Admin
     | • ทำงานต่อ: ส่งผลลัพธ์ JSON กลับไปแสดง Toast แจ้งเตือนความสำเร็จและรีเฟรชหน้าจอ
     */
+    private function syncStudentStatusByProject(int $projectId, string $newStatus): void
+    {
+        if (!Schema::hasTable('project_members') || !Schema::hasTable('student') || !Schema::hasColumn('student', 'status_student')) {
+            return;
+        }
+        $memberStudentIds = DB::table('project_members')
+            ->where('project_id', $projectId)
+            ->pluck('student_id')
+            ->toArray();
+        if (!empty($memberStudentIds)) {
+            DB::table('student')
+                ->whereIn('student_id', $memberStudentIds)
+                ->where('status_student', '!=', 'missing')
+                ->update(['status_student' => $newStatus, 'updated_at' => now()]);
+        }
+    }
+
     public function approveStage(Request $request)
     {
         $projectId = $request->input('project_id');
@@ -562,32 +566,21 @@ class Collaboracontroller extends Controller
 
         $isCoop = ($project->type === 'coop');
 
-        // [บล็อก: ระบุเจ้าหน้าที่ผู้รับผิดชอบโดยตรงตามประเภทโครงงาน สหกิจ vs ทั่วไป]
+        // [บล็อก: ระบุเจ้าหน้าที่ผู้รับผิดชอบโดยตรงตามตำแหน่งงานในฐานข้อมูล (officer_duty)]
         $officerId = $request->input('officer_id');
         $officerObj = !empty($officerId) ? DB::table('admins')->where('id', $officerId)->first() : null;
         if (!$officerObj) {
-            if ($isCoop) {
-                $officerObj = DB::table('admins')
-                    ->where('role', 'officer')
-                    ->where(function ($q) {
-                        $q->where('username', 'patcharee')
-                          ->orWhere('name', 'like', '%พัชรี%');
-                    })
-                    ->first();
-            } else {
-                $officerObj = DB::table('admins')
-                    ->where('role', 'officer')
-                    ->where(function ($q) {
-                        $q->where('username', 'supaphan')
-                          ->orWhere('name', 'like', '%สุภาพรรณ%');
-                    })
-                    ->first();
-            }
+            $targetDuty = $isCoop ? 'coop' : 'project';
+            $officerObj = DB::table('admins')
+                ->where('role', 'officer')
+                ->where('officer_duty', $targetDuty)
+                ->orderBy('id', 'asc')
+                ->first();
             if (!$officerObj) {
                 $officerObj = DB::table('admins')->where('role', 'officer')->first();
             }
         }
-        $officerDisplayName = $officerObj ? $officerObj->name : ($isCoop ? 'น.ส.พัชรี ยางยืน' : 'น.ส.สุภาพรรณ อนุตรกุล');
+        $officerDisplayName = $officerObj ? $officerObj->name : ($isCoop ? 'เจ้าหน้าที่สหกิจศึกษา' : 'เจ้าหน้าที่โครงงานทั่วไป');
         $officerApprovedText = "เจ้าหน้าที่: {$officerDisplayName} (อนุมัติในนามโดย Admin: {$adminName})";
 
         // กรณีที่ 1: แอดมินระบุชัดเจนว่าต้องการอนุมัติผ่าน 50% (เฉพาะโปรเจกต์ทั่วไป)
@@ -649,11 +642,13 @@ class Collaboracontroller extends Controller
 
             if ($doc) {
                 DB::table('documents')->where('project_id', $projectId)->update([
-                    'status'          => 'success_approved',
+                    'status'          => 'approved',
                     'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
                     'updated_at'      => now(),
                 ]);
             }
+
+            $this->syncStudentStatusByProject((int)$projectId, 'passed');
 
             // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
             $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerDisplayName, $project->title_th);
@@ -720,11 +715,13 @@ class Collaboracontroller extends Controller
 
             if ($doc) {
                 DB::table('documents')->where('project_id', $projectId)->update([
-                    'status'          => 'success_approved',
+                    'status'          => 'approved',
                     'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
                     'updated_at'      => now(),
                 ]);
             }
+
+            $this->syncStudentStatusByProject((int)$projectId, 'passed');
 
             // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
             $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerDisplayName, $project->title_th);
@@ -788,11 +785,13 @@ class Collaboracontroller extends Controller
 
                 if ($doc) {
                     DB::table('documents')->where('project_id', $projectId)->update([
-                        'status'          => 'success_approved',
+                        'status'          => 'approved',
                         'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
                         'updated_at'      => now(),
                     ]);
                 }
+
+                $this->syncStudentStatusByProject((int)$projectId, 'passed');
 
                 // ยิงแจ้งเตือนและส่งอีเมลหานักศึกษาทุกคนในกลุ่มโครงงาน
                 $this->notifyStudentsStagePassed($projectId, 'passed_100', $officerDisplayName, $project->title_th);
@@ -897,6 +896,8 @@ class Collaboracontroller extends Controller
                     'updated_at'      => now(),
                 ]);
 
+                $this->syncStudentStatusByProject((int)$projectId, 'doing');
+
                 \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) ยกเลิกการอนุมัติผ่านเล่มโครงงานสหกิจศึกษา โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
                 return response()->json([
@@ -938,6 +939,8 @@ class Collaboracontroller extends Controller
                     'version_history' => json_encode($history, JSON_UNESCAPED_UNICODE),
                     'updated_at'      => now(),
                 ]);
+
+                $this->syncStudentStatusByProject((int)$projectId, 'doing');
 
                 \App\Models\SystemLogmodel::record('system', "แอดมิน ({$adminName}) ยกเลิกการอนุมัติผ่านเล่มสมบูรณ์ 100% โครงงาน: {$project->title_th}", session('id'), 'admin', $adminName);
 
@@ -1392,11 +1395,13 @@ class Collaboracontroller extends Controller
 
         if ($doc) {
             DB::table('documents')->where('project_id', $projectId)->update([
-                'status'            => 'success_approved',
+                'status'            => 'approved',
                 'teacher_approvals' => json_encode($rawApprovals, JSON_UNESCAPED_UNICODE),
                 'version_history'   => json_encode($history, JSON_UNESCAPED_UNICODE),
                 'updated_at'        => now(),
             ]);
+
+            $this->syncStudentStatusByProject((int)$projectId, 'passed');
 
             // [บล็อกแจ้งเตือน: แจ้งนักศึกษาใน Box Notification และอีเมลเมื่อแอดมินกด Super Pass 100%]
             // ก่อนหน้า: อัปเดตสถานะโครงงานเป็น success และเอกสารเป็น success_approved แล้ว
@@ -1771,5 +1776,112 @@ class Collaboracontroller extends Controller
             'full_path'       => public_path($relativePath),
             'clean_title'     => $cleanTitle,
         ];
+    }
+
+    /**
+     * [บล็อก: แปลงและเปิดดูเล่มเอกสารโครงงานเป็น PDF (ใช้ร่วมกันทั้ง Admin, Teacher, Officer)]
+     * • ก่อนหน้า: ผู้ใช้คลิกปุ่ม PDF บนการ์ดโครงงาน หรือปุ่ม "ดู PDF" บนแถบ Header ของหน้า Collabora
+     * • ทำงาน: 1. ตรวจสอบสิทธิ์การเข้าถึงโครงงานตาม Role ใน session
+     *          2. ค้นหาไฟล์เอกสารหลัก (.odt เป็นหลัก, .docx เป็น fallback)
+     *          3. ส่งแปลงผ่าน Collabora /cool/convert-to/pdf และสตรีมกลับเป็น PDF แบบ inline
+     * • ถัดไป: เบราว์เซอร์แสดงผลหน้ากระดาษ A4 ในแท็บใหม่ทันที โดยไม่เปิดเซสชัน Collabora Editor ค้างใน RAM
+     */
+    public function previewPdf(Request $request, $id)
+    {
+        $projectId = (int)$id;
+        if ($projectId <= 0) {
+            abort(404, 'ไม่พบรหัสโครงงาน');
+        }
+
+        $project = DB::table('projects')->where('id', $projectId)->first();
+        if (!$project) {
+            abort(404, 'ไม่พบข้อมูลโครงงาน');
+        }
+
+        $role = session('role');
+        $userId = session('id');
+
+        if ($role === 'teacher') {
+            $isAssigned = in_array((int)$userId, [
+                (int)($project->advisor_president_id ?? 0),
+                (int)($project->advisor_committee_1_id ?? 0),
+                (int)($project->advisor_committee_2_id ?? 0),
+                (int)($project->advisor_special ?? 0),
+            ], true);
+
+            if (!$isAssigned && Schema::hasTable('project_special_advisors')) {
+                $isAssigned = DB::table('project_special_advisors')
+                    ->where('project_id', $projectId)
+                    ->where('admin_id', $userId)
+                    ->exists();
+            }
+
+            if (!$isAssigned) {
+                abort(403, 'คุณไม่มีสิทธิ์เข้าถึงเอกสารของโครงงานนี้');
+            }
+        } elseif ($role === 'officer') {
+            $officer = DB::table('admins')->where('id', $userId)->first();
+            $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
+            $allowedType = ($officerDuty === 'coop') ? 'coop' : 'project';
+
+            if (($project->type ?? 'project') !== $allowedType) {
+                abort(403, 'คุณไม่มีสิทธิ์เข้าถึงเอกสารของโครงงานประเภทนี้');
+            }
+        } elseif ($role !== 'admin') {
+            abort(403, 'คุณไม่มีสิทธิ์เข้าถึงเอกสารนี้');
+        }
+
+        $memberStudentIds = DB::table('project_members')
+            ->where('project_id', $projectId)
+            ->orderBy('student_id', 'asc')
+            ->pluck('student_id')
+            ->toArray();
+
+        $fileMeta = $this->resolveProjectFilePath($project, $memberStudentIds);
+        $fullFilePath = $fileMeta['full_path'];
+
+        // ค้นหาไฟล์สำรองในโฟลเดอร์กลุ่มกรณีชื่อไฟล์มีการเปลี่ยน
+        if (!file_exists($fullFilePath)) {
+            $folderPath = public_path($fileMeta['relative_folder']);
+            if (is_dir($folderPath)) {
+                $candidates = array_merge(
+                    glob($folderPath . DIRECTORY_SEPARATOR . '*.odt') ?: [],
+                    glob($folderPath . DIRECTORY_SEPARATOR . '*.docx') ?: []
+                );
+                if (!empty($candidates) && file_exists($candidates[0])) {
+                    $fullFilePath = $candidates[0];
+                }
+            }
+        }
+
+        if (!file_exists($fullFilePath)) {
+            abort(404, 'ยังไม่มีไฟล์เอกสารสำหรับแสดงตัวอย่าง PDF');
+        }
+
+        $collaboraInternalUrl = rtrim(env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980'), '/');
+
+        try {
+            $response = Http::withoutVerifying()
+                ->timeout(30)
+                ->attach('data', file_get_contents($fullFilePath), basename($fullFilePath))
+                ->post("{$collaboraInternalUrl}/cool/convert-to/pdf");
+
+            if (!$response->successful()) {
+                Log::warning("previewPdf Collabora conversion failed for project {$projectId}: HTTP " . $response->status());
+                abort(502, 'ไม่สามารถแปลงเอกสารเป็น PDF ได้ในขณะนี้');
+            }
+
+            $pdfData = $response->body();
+            $safeName = $fileMeta['clean_title'] . '.pdf';
+
+            return response($pdfData, 200, [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="' . rawurlencode($safeName) . '"; filename*=UTF-8\'\'' . rawurlencode($safeName),
+                'Cache-Control'       => 'no-store, no-cache, must-revalidate, max-age=0',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error("previewPdf error for project {$projectId}: " . $e->getMessage());
+            abort(502, 'เกิดข้อผิดพลาดในการเชื่อมต่อระบบแปลงเอกสาร PDF');
+        }
     }
 }

@@ -139,7 +139,7 @@
                                     </div>
                                     <div class="stat-metric-value" id="statTotalStudents">0 คน</div>
                                     <div class="stat-metric-subtext" id="statStudentsDetail">มีกลุ่ม 0 / ไม่มีกลุ่ม 0</div>
-                                    <div class="stat-footer-bar" id="statStudentBatches">
+                                    <div class="stat-badge-grid" id="statStudentBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้า (เช่น รหัส 66, 65) จะแสดงที่นี่ -->
                                     </div>
                                 </div>
@@ -177,7 +177,7 @@
                                     </div>
                                     <div class="stat-metric-value" id="statNoProjectStudents">0 คน</div>
                                     <div class="stat-metric-subtext">จะไม่ถูกนำเข้า (ไม่มีกลุ่มโครงงาน)</div>
-                                    <div class="stat-footer-bar" id="statNoProjectBatches">
+                                    <div class="stat-badge-grid" id="statNoProjectBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้าของคนที่ยังไม่มีโครงงานจะแสดงที่นี่ -->
                                     </div>
                                 </div>

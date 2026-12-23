@@ -793,6 +793,18 @@
                         @endif
 
                         {{-- ปุ่มสลับโหมดเต็มหน้าจอ (สไตล์เดียวกับฝั่งอาจารย์) --}}
+                        {{-- ปุ่มเปิดดูเอกสารเป็น PDF (แท็บใหม่) --}}
+                        @if(!empty($project->id))
+                            <a href="{{ route('officer.document.pdf', ['id' => $project->id]) }}"
+                               target="_blank"
+                               class="btn btn-sm btn-outline-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5"
+                               style="height: 32px; font-size: 12.5px; background: #ffffff;"
+                               title="เปิดดูเอกสารเป็นไฟล์ PDF (แท็บใหม่)">
+                                <i class="fas fa-file-pdf text-danger"></i>
+                                <span class="d-none d-sm-inline">ดู PDF</span>
+                            </a>
+                        @endif
+
                         <button type="button" 
                                 class="btn-fullscreen" 
                                 id="btnToggleFullscreen"
@@ -872,7 +884,7 @@
                             </div>
                         </div>
                         <span class="badge bg-primary rounded-pill px-2.5 py-1" style="font-size: 11.5px;">
-                            {{ !empty($isCoop) ? 'รอบสหกิจศึกษา' : ($project->status_project === 'wait' ? 'รอบ 50%' : 'รอบ 100%') }}
+                            {{ !empty($isCoop) ? 'รอบสหกิจศึกษา' : (in_array($project->status_project, ['wait', 'waiting_exam_50']) ? 'รอบ 50%' : 'รอบ 100%') }}
                         </span>
                     </div>
                 @elseif(!empty($isWaitingStudentRevision))
@@ -1002,16 +1014,20 @@
                 @endif
 
                 {{-- ข้อความคำอธิบายการอนุมัติ --}}
+                @php
+                    $rawApproveLabel = $approveBtnLabel ?? 'อนุมัติผ่านโครงงาน';
+                    $confirmApproveBtnText = str_starts_with($rawApproveLabel, 'ยืนยัน') ? $rawApproveLabel : 'ยืนยัน' . $rawApproveLabel;
+                @endphp
                 @if(!empty($canApprove))
                     <div class="alert alert-light border rounded-3 p-2.5 mb-0 d-flex align-items-start gap-2" style="font-size: 11.5px; background: #f8fafc;">
                         <i class="fas fa-info-circle text-primary mt-0.5"></i>
                         <div class="text-muted" style="line-height: 1.45;">
-                            เมื่อกดปุ่ม <strong>"ยืนยัน{{ $approveBtnLabel ?? 'อนุมัติผ่านโครงงาน' }}"</strong> ระบบจะปรับสถานะเป็น 
+                            เมื่อกดปุ่ม <strong>"{{ $confirmApproveBtnText }}"</strong> ระบบจะปรับสถานะเป็น 
                             @if(empty($isWaitingExam))
                                 <strong class="text-dark">{{ $currentStageLabel ?? 'รอสอบ' }}</strong> (รอเจ้าหน้าที่กดยืนยันผลสอบหลังสอบเสร็จอีกครั้ง)
                             @elseif(!empty($isCoop))
                                 <strong class="text-dark">ผ่านโครงงานแล้ว (success)</strong>
-                            @elseif($project->status_project === 'wait')
+                            @elseif(in_array($project->status_project, ['wait', 'waiting_exam_50']))
                                 <strong class="text-dark">ผ่านการสอบก้าวหน้า 50% (passed_50)</strong> เพื่อให้นักศึกษาจัดทำรอบ 100% ต่อไป
                             @else
                                 <strong class="text-dark">ผ่านโครงงานสมบูรณ์แล้ว (success)</strong>
@@ -1046,7 +1062,7 @@
                             onclick="executeApproveStage()"
                             title="คลิกเพื่อยืนยันอนุมัติขั้นตอน">
                         <i class="fas fa-check-circle"></i>
-                        <span>ยืนยัน{{ $approveBtnLabel ?? 'อนุมัติผ่านโครงงาน' }}</span>
+                        <span>{{ $confirmApproveBtnText }}</span>
                     </button>
                 @elseif(!empty($canRevoke))
                     <button type="button" 
@@ -1063,9 +1079,20 @@
                         <i class="fas fa-award me-1"></i> ผ่านโครงงานสมบูรณ์แล้ว
                     </span>
                 @elseif(!empty($isWaitingStudentRevision))
-                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
-                        <i class="fas fa-edit me-1"></i> รอนักศึกษาส่งเอกสารที่แก้ไข
-                    </span>
+                    <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
+                            <i class="fas fa-edit me-1"></i> รอนักศึกษาส่งเอกสารที่แก้ไข
+                        </span>
+                        <button type="button"
+                                id="btnCancelOfficerRevision"
+                                class="btn btn-sm btn-outline-warning text-dark rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                style="font-size: 12px; background: #ffffff;"
+                                onclick="confirmOfficerCancelRevision()"
+                                title="ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเอกสาร (ดึงกลับมาตรวจต่อ)">
+                            <i class="fas fa-times-circle text-warning"></i>
+                            <span>ยกเลิกส่งแก้ไขเอกสาร</span>
+                        </button>
+                    </div>
                 @else
                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning px-3 py-1.5 rounded-pill" style="font-size: 11.5px;">
                         <i class="fas fa-hourglass-start me-1"></i> รออาจารย์ส่งต่อเอกสารสอบ 100%
@@ -1497,6 +1524,80 @@
                         iziToast.error({
                             title: 'เกิดข้อผิดพลาด',
                             message: res.message || 'ไม่สามารถตีกลับเอกสารได้',
+                            position: 'topRight'
+                        });
+                    }
+                }
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false).html(origHtml);
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+                if (typeof iziToast !== 'undefined') {
+                    iziToast.error({
+                        title: 'เชื่อมต่อไม่สำเร็จ',
+                        message: msg,
+                        position: 'topRight'
+                    });
+                }
+            }
+        });
+    }
+
+    function confirmOfficerCancelRevision() {
+        const projectTitle = @json($project->title_th ?? ($project->title_en ?? 'โครงงาน'));
+        const officerModalEl = document.getElementById('modalOfficerApproval');
+        if (officerModalEl && (officerModalEl.classList.contains('show') || $(officerModalEl).is(':visible'))) {
+            const inst = bootstrap.Modal.getInstance(officerModalEl);
+            if (inst) inst.hide();
+        }
+        if (typeof window.showConfirmActionModal === 'function') {
+            window.showConfirmActionModal({
+                title: 'ยืนยันยกเลิกการส่งให้นักศึกษาแก้ไข?',
+                message: 'คุณต้องการยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขสำหรับโครงงาน <b class="text-dark" style="font-size: 14.5px;">"' + projectTitle + '"</b> และดึงเอกสารกลับมาตรวจสอบต่อใช่หรือไม่?',
+                btnText: '<i class="fas fa-times-circle me-1"></i> ยืนยันยกเลิกแก้ไข',
+                btnClass: 'btn-warning text-dark',
+                iconClass: 'fas fa-times-circle',
+                iconBoxClass: 'bg-warning-subtle text-warning',
+                onConfirm: function() {
+                    executeOfficerCancelRevision();
+                }
+            });
+        } else if (confirm('ต้องการยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขใช่หรือไม่?')) {
+            executeOfficerCancelRevision();
+        }
+    }
+
+    function executeOfficerCancelRevision() {
+        const btn = $('#btnCancelOfficerRevision');
+        const origHtml = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> กำลังยกเลิก...');
+
+        $.ajax({
+            url: '{{ url("/collabora/comments") }}',
+            type: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            data: {
+                action: 'cancel_revision',
+                project_id: {{ isset($project) ? $project->id : 'null' }}
+            },
+            success: function(res) {
+                if (res.success) {
+                    if (typeof iziToast !== 'undefined') {
+                        iziToast.success({
+                            title: 'สำเร็จ',
+                            message: res.message || 'ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเรียบร้อยแล้ว',
+                            position: 'topRight'
+                        });
+                    }
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    btn.prop('disabled', false).html(origHtml);
+                    if (typeof iziToast !== 'undefined') {
+                        iziToast.error({
+                            title: 'เกิดข้อผิดพลาด',
+                            message: res.message || 'ไม่สามารถยกเลิกคำสั่งแก้ไขได้',
                             position: 'topRight'
                         });
                     }

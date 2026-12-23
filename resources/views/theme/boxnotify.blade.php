@@ -1007,12 +1007,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="notify-icon-circle ${content.colorClass}">
                         <i class="${content.icon}"></i>
                     </div>
-                    <div class="flex-grow-1 text-truncate pe-1">
-                        <div class="d-flex align-items-center justify-content-between gap-1 mb-0.5">
-                            <span class="fw-semibold text-dark text-truncate" style="font-size: 12.5px;">${content.title}</span>
-                            <span class="badge ${content.colorClass} border" style="font-size: 9.5px; padding: 1px 6px;">${content.badgeText}</span>
+                    <div class="flex-grow-1 pe-1" style="min-width: 0;">
+                        <div class="d-flex align-items-start justify-content-between gap-2 mb-0.5">
+                            <span class="fw-semibold text-dark" style="font-size: 12.5px; white-space: normal; word-break: break-word; line-height: 1.35;">${content.title}</span>
+                            <span class="badge ${content.colorClass} border flex-shrink-0" style="font-size: 9.5px; padding: 1px 6px;">${content.badgeText}</span>
                         </div>
-                        <div class="text-secondary small text-truncate" style="font-size: 11.5px;">${content.message}</div>
+                        <div class="text-secondary small" style="font-size: 11.5px; white-space: normal; word-break: break-word; line-height: 1.4;">${content.message}</div>
                         <div class="text-muted mt-1 d-flex align-items-center gap-1" style="font-size: 10.5px;">
                             <i class="far fa-clock"></i>
                             <span>${item.time_ago || item.created_at || '-'}</span>

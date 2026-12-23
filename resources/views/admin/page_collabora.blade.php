@@ -542,6 +542,18 @@
                             </button>
                         @endif
 
+                        {{-- ปุ่มเปิดดูเอกสารเป็น PDF (แท็บใหม่) --}}
+                        @if(!empty($project->id))
+                            <a href="{{ route('admin.projects.pdf', ['id' => $project->id]) }}"
+                               target="_blank"
+                               class="btn btn-sm btn-outline-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5"
+                               style="height: 32px; font-size: 12.5px; background: #ffffff;"
+                               title="เปิดดูเอกสารเป็นไฟล์ PDF (แท็บใหม่)">
+                                <i class="fas fa-file-pdf text-danger"></i>
+                                <span class="d-none d-sm-inline">ดู PDF</span>
+                            </a>
+                        @endif
+
                         {{-- 6. ปุ่มเต็มจอ --}}
                         <button type="button" 
                                 class="btn-fullscreen" 
@@ -875,7 +887,8 @@
                         </label>
                         
                         @php
-                            $dispOfficer = $responsibleOfficer ?? ($isCoop ? $officers->firstWhere('username', 'patcharee') : $officers->firstWhere('username', 'supaphan')) ?? $officers->first();
+                            $dispDuty = !empty($isCoop) ? 'coop' : 'project';
+                            $dispOfficer = $responsibleOfficer ?? $officers->firstWhere('officer_duty', $dispDuty) ?? $officers->first();
                             $dispDutyLabel = !empty($isCoop) ? 'เจ้าหน้าที่ดูแลสหกิจศึกษา' : 'เจ้าหน้าที่ดูแลโครงงานทั่วไป';
                         @endphp
                         <div class="d-flex align-items-center justify-content-between p-2.5 px-3 bg-white rounded-3 border flex-wrap gap-2">
@@ -884,7 +897,7 @@
                                     <i class="fas fa-user-check"></i>
                                 </div>
                                 <div>
-                                    <strong class="text-dark small d-block" style="font-size: 12.5px;">{{ $dispOfficer->name ?? ($isCoop ? 'น.ส.พัชรี ยางยืน' : 'น.ส.สุภาพรรณ อนุตรกุล') }}</strong>
+                                    <strong class="text-dark small d-block" style="font-size: 12.5px;">{{ $dispOfficer->name ?? $dispDutyLabel }}</strong>
                                     <span class="text-muted" style="font-size: 11px;">
                                         {{ $dispDutyLabel }}@if(!empty($dispOfficer->email)) • {{ $dispOfficer->email }}@endif
                                     </span>
@@ -1043,7 +1056,8 @@
 
                 {{-- ข้อมูลเจ้าหน้าที่ผู้รับผิดชอบโครงงานนี้โดยตรงตามสายงาน (สหกิจ vs โครงงานทั่วไป) --}}
                 @php
-                    $dispOfficer = $responsibleOfficer ?? ($isCoop ? $officers->firstWhere('username', 'patcharee') : $officers->firstWhere('username', 'supaphan')) ?? $officers->first();
+                    $dispDuty = !empty($isCoop) ? 'coop' : 'project';
+                    $dispOfficer = $responsibleOfficer ?? $officers->firstWhere('officer_duty', $dispDuty) ?? $officers->first();
                     $dispDutyLabel = !empty($isCoop) ? 'เจ้าหน้าที่ดูแลสหกิจศึกษา' : 'เจ้าหน้าที่ดูแลโครงงานทั่วไป';
                 @endphp
                 <div class="p-2.5 px-3 rounded-3 border mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: #f8fafc; border-color: #e2e8f0 !important;">
@@ -1053,7 +1067,7 @@
                         </div>
                         <div>
                             <div class="d-flex align-items-center gap-1.5 flex-wrap">
-                                <span class="fw-bold text-dark small" style="font-size: 13px;">{{ $dispOfficer->name ?? ($isCoop ? 'น.ส.พัชรี ยางยืน' : 'น.ส.สุภาพรรณ อนุตรกุล') }}</span>
+                                <span class="fw-bold text-dark small" style="font-size: 13px;">{{ $dispOfficer->name ?? $dispDutyLabel }}</span>
                                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10.5px;">
                                     {{ $dispDutyLabel }}
                                 </span>

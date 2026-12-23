@@ -73,6 +73,7 @@
 | :--- | :--- |
 | **เพิ่มเมนูใหม่** | 1. เพิ่มรายการเมนูใน `resources/views/{role}/theme/menu.blade.php` ใช้ไอคอน + โครงสร้างคลาสเดิม<br>2. ส่งค่า `'active_menu' => '...'` จาก Controller ให้ตรงกัน<br>3. เพิ่ม Route ใน `routes/web.php` ภายใต้ Middleware ของ Role นั้น |
 | **เพิ่มหน้าเว็บใหม่** | 1. ตั้งชื่อไฟล์ `resources/views/{role}/page_<name>.blade.php`<br>2. เรียกผ่าน `return view('{role}/index', ['title' => ..., 'content' => '{role}/page_<name>', 'active_menu' => '...']);`<br>3. ใช้ `.page-card` จาก `component.blade.php` และ **ต้องตรวจสอบ Responsive ทั้ง Desktop, iPad และ Mobile** |
+| **เพิ่มการ์ดสรุปสถิติ (Stat Cards)** | ใช้ `.stat-badge-grid` + `.stat-badge-label` + `.stat-badge-val` (และ `.stat-badge-span-2` สำหรับป้ายสุดท้ายที่จำนวนเป็นเลขคี่หรือข้อความยาว) จาก `resources/views/theme/component.blade.php` — ชิดบน 2 คอลัมน์เท่ากัน ชื่อซ้าย-เลขขวา (ใช้ `.stat-badge-grid-compact` เมื่อไม่มีเส้นคั่นบน) **ห้าม** ใช้ `.stat-footer-bar` แบบ flex-wrap เปล่าๆ กับการ์ดป้ายสถานะใหม่ |
 | **เพิ่มตารางข้อมูล** | 1. ใช้คลาส `.dataTable` ร่วมกับ `public/js/table.js`<br>2. กรณีเลือกแถวเพื่อลบ/จัดการ ใช้ `window.setupSingleRowToolbar` และ `public/js/deleteinfotable.js` (ปุ่มลบ/จัดการให้ตรงทรงมาตรฐานระบบ) |
 | **เพิ่มแท็บ / Step** | ใช้ `.step-tabs` + `.step-btn` + `.step-pane` ที่มี `data-step="1"`, `data-step="2"` ร่วมกับ `public/js/steppage.js` (ห้ามเขียนโค้ดสลับแท็บเองใหม่) |
 | **เพิ่ม Dropdown** | ใช้คลาส `.custom-select-smooth` ร่วมกับ `public/js/custom_select.js` (แทน `<select>` ดิบๆ ในฟอร์มมาตรฐาน) |

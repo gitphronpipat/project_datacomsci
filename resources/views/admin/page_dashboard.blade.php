@@ -96,6 +96,39 @@
     .ov-year-compact {
         flex-shrink: 0;
     }
+
+    /* เส้นแบ่งตรงกลางสำหรับการ์ดโครงงานทั้งหมด 2 ฝั่ง (498 | 497) */
+    .ov-split-divider {
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 0.65rem;
+    }
+
+    @media (min-width: 576px) {
+        .ov-split-divider {
+            border-bottom: 0;
+            padding-bottom: 0;
+            border-right: 1px solid #e2e8f0;
+        }
+    }
+
+    /* กริดการ์ดสรุป 4 ใบให้อยู่แถวเดียวกันบน Desktop โดยให้การ์ดโครงงาน (ใบที่ 3) กว้างขึ้นเพื่อแบ่ง 2 ฝั่งได้ */
+    .ov-top-cards-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    @media (min-width: 768px) and (max-width: 1199.98px) {
+        .ov-top-cards-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 1200px) {
+        .ov-top-cards-grid {
+            grid-template-columns: 1fr 1fr 1.85fr 1fr;
+        }
+    }
 </style>
 
 <div class="container-fluid">
@@ -113,148 +146,211 @@
         </div>
     </div>
 
-    {{-- แถวที่ 1: การ์ดสรุป 4 หมวดหลัก (บุคลากร, นักศึกษา, โครงงาน, คิวเอกสาร) --}}
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mb-4">
+    {{-- แถวที่ 1: การ์ดสรุป 4 หมวดหลักอยู่ในแถวเดียวกัน (บุคลากร, นักศึกษา, โครงงาน 2 ฝั่ง, คิวเอกสาร) --}}
+    <div class="ov-top-cards-grid mb-4">
         {{-- การ์ด 1: บุคลากรในระบบ --}}
-        <div class="col">
-            <div class="admin-ov-card p-3 h-100 d-flex flex-column">
-                <div class="d-flex align-items-start justify-content-between mb-2">
-                    <div>
-                        <span class="text-muted small d-block">บุคลากรในระบบ</span>
-                        <h3 class="fw-bold text-dark mb-0">
-                            {{ number_format($teacherCount + $officerCount + $adminCount) }} <span
-                                class="fs-6 fw-normal text-muted">คน</span></h3>
-                    </div>
-                    <div class="admin-ov-icon" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
-                        <i class="fas fa-users-cog"></i>
-                    </div>
+        <div class="admin-ov-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div>
+                    <span class="text-muted small d-block">บุคลากรในระบบ</span>
+                    <h3 class="fw-bold text-dark mb-0">
+                        {{ number_format($teacherCount + $officerCount + $adminCount) }} <span
+                            class="fs-6 fw-normal text-muted">คน</span></h3>
                 </div>
-                <div class="stat-footer-bar">
-                    <span class="badge stat-pill-primary">
-                        <i class="fas fa-chalkboard-teacher me-1"></i>อาจารย์: {{ number_format($teacherCount) }}
-                    </span>
-                    <span class="badge stat-pill-info">
-                        <i class="fas fa-user-shield me-1"></i>เจ้าหน้าที่: {{ number_format($officerCount) }}
-                    </span>
+                <div class="admin-ov-icon" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
+                    <i class="fas fa-users-cog"></i>
+                </div>
+            </div>
+            <div class="stat-badge-grid">
+                <span class="badge stat-pill-primary">
+                    <span class="stat-badge-label"><i class="fas fa-chalkboard-teacher me-1"></i>อาจารย์</span>
+                    <span class="stat-badge-val">{{ number_format($teacherCount) }}</span>
+                </span>
+                <span class="badge stat-pill-info">
+                    <span class="stat-badge-label"><i class="fas fa-user-shield me-1"></i>เจ้าหน้าที่</span>
+                    <span class="stat-badge-val">{{ number_format($officerCount) }}</span>
+                </span>
+                <span class="badge stat-pill-secondary{{ $officerCount > 0 ? '' : ' stat-badge-span-2' }}">
+                    <span class="stat-badge-label"><i class="fas fa-user-cog me-1"></i>แอดมิน</span>
+                    <span class="stat-badge-val">{{ number_format($adminCount) }}</span>
+                </span>
+                @if ($officerCount > 0)
                     <span class="badge stat-pill-secondary">
-                        <i class="fas fa-user-cog me-1"></i>แอดมิน: {{ number_format($adminCount) }}
+                        <span class="stat-badge-label"><i class="fas fa-user me-1"></i>เจ้าหน้าที่ทั่วไป</span>
+                        <span class="stat-badge-val">{{ number_format($officerNoneCount) }}</span>
                     </span>
-                    @if ($officerCount > 0)
-                        <span class="w-100 text-muted mt-1" style="font-size: 11px;">
-                            สิทธิ์เจ้าหน้าที่: โครงงาน {{ $officerProjectCount }} • สหกิจ {{ $officerCoopCount }} •
-                            เจ้าหน้าที่ทั่วไป {{ $officerNoneCount }}
-                        </span>
-                    @endif
-                </div>
+                    <span class="badge stat-pill-primary">
+                        <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>เจ้าหน้าที่โครงงาน</span>
+                        <span class="stat-badge-val">{{ number_format($officerProjectCount) }}</span>
+                    </span>
+                    <span class="badge stat-pill-success">
+                        <span class="stat-badge-label"><i class="fas fa-building me-1"></i>เจ้าหน้าที่สหกิจ</span>
+                        <span class="stat-badge-val">{{ number_format($officerCoopCount) }}</span>
+                    </span>
+                @endif
             </div>
         </div>
 
         {{-- การ์ด 2: นักศึกษาทั้งหมดสะสม --}}
-        <div class="col">
-            <div class="admin-ov-card p-3 h-100 d-flex flex-column">
-                <div class="d-flex align-items-start justify-content-between mb-2">
-                    <div>
-                        <span class="text-muted small d-block">นักศึกษาทั้งหมด (ทุกปี)</span>
-                        <h3 class="fw-bold text-dark mb-0">{{ number_format($studentTotal) }} <span
-                                class="fs-6 fw-normal text-muted">คน</span></h3>
-                    </div>
-                    <div class="admin-ov-icon" style="background: rgba(14, 165, 233, 0.12); color: #0284c7;">
-                        <i class="fas fa-user-graduate"></i>
-                    </div>
+        <div class="admin-ov-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div>
+                    <span class="text-muted small d-block">นักศึกษาทั้งหมด (ทุกปี)</span>
+                    <h3 class="fw-bold text-dark mb-0">{{ number_format($studentTotal) }} <span
+                            class="fs-6 fw-normal text-muted">คน</span></h3>
                 </div>
-                <div class="stat-footer-bar">
-                    <span class="badge stat-pill-warning">
-                        <i class="fas fa-clock me-1"></i>กำลังทำ: {{ number_format($studentDoing) }}
-                    </span>
-                    <span class="badge stat-pill-success">
-                        <i class="fas fa-check-circle me-1"></i>ผ่านแล้ว: {{ number_format($studentPassed) }}
-                    </span>
-                    <span class="badge stat-pill-danger">
-                        <i class="fas fa-times-circle me-1"></i>ขาดการติดต่อ/พ้นสภาพ: {{ number_format($studentMissing) }}
-                    </span>
-                    <span class="badge stat-pill-secondary">
-                        <i class="fas fa-ban me-1"></i>ยกเลิก: {{ number_format($studentCancelled) }}
-                    </span>
-                    <span class="badge stat-pill-info">
-                        <i class="fas fa-user-clock me-1"></i>ยังไม่มีโครงงาน: {{ number_format($studentNoProject) }}
-                    </span>
+                <div class="admin-ov-icon" style="background: rgba(14, 165, 233, 0.12); color: #0284c7;">
+                    <i class="fas fa-user-graduate"></i>
                 </div>
+            </div>
+            <div class="stat-badge-grid">
+                <span class="badge stat-pill-warning">
+                    <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>กำลังทำ</span>
+                    <span class="stat-badge-val">{{ number_format($studentDoing) }}</span>
+                </span>
+                <span class="badge stat-pill-success">
+                    <span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>ผ่านแล้ว</span>
+                    <span class="stat-badge-val">{{ number_format($studentPassed) }}</span>
+                </span>
+                <span class="badge stat-pill-secondary">
+                    <span class="stat-badge-label"><i class="fas fa-ban me-1"></i>ยกเลิก</span>
+                    <span class="stat-badge-val">{{ number_format($studentCancelled) }}</span>
+                </span>
+                <span class="badge stat-pill-info">
+                    <span class="stat-badge-label"><i class="fas fa-user-clock me-1"></i>ยังไม่มีโครงงาน</span>
+                    <span class="stat-badge-val">{{ number_format($studentNoProject) }}</span>
+                </span>
+                <span class="badge stat-pill-danger stat-badge-span-2">
+                    <span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ขาดการติดต่อ/พ้นสภาพ</span>
+                    <span class="stat-badge-val">{{ number_format($studentMissing) }}</span>
+                </span>
             </div>
         </div>
 
-        {{-- การ์ด 3: โครงงานทั้งหมดสะสม --}}
-        <div class="col">
-            <div class="admin-ov-card p-3 h-100 d-flex flex-column">
-                <div class="d-flex align-items-start justify-content-between mb-2">
-                    <div>
-                        <span class="text-muted small d-block">โครงงานทั้งหมด (ทุกปี)</span>
-                        <h3 class="fw-bold text-dark mb-0">{{ number_format($projectTotal) }} <span
-                                class="fs-6 fw-normal text-muted">กลุ่ม</span></h3>
+        {{-- การ์ด 3: โครงงานทั้งหมดสะสม (การ์ดเดียว แบ่ง 2 ฝั่งด้วยเส้นกลาง: โครงงาน 498 | สหกิจ 497) --}}
+        <div class="admin-ov-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div>
+                    <span class="text-muted small d-block">โครงงานทั้งหมด (ทุกปี)</span>
+                    <h3 class="fw-bold text-dark mb-0">{{ number_format($projectTotal) }} <span
+                            class="fs-6 fw-normal text-muted">กลุ่ม</span></h3>
+                </div>
+                <div class="admin-ov-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+                    <i class="fas fa-project-diagram"></i>
+                </div>
+            </div>
+
+            <div class="row g-2 flex-grow-1 align-items-stretch pt-2 border-top" style="border-color: #f1f5f9 !important;">
+                {{-- ฝั่งซ้าย: โครงงานทั่วไป (498) --}}
+                <div class="col-12 col-sm-6 pe-sm-2 ov-split-divider d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="fw-bold text-primary" style="font-size: 12px;">
+                            <i class="fas fa-project-diagram me-1"></i>โครงงาน (498)
+                        </span>
+                        <span class="fw-bold text-dark" style="font-size: 12.5px;">
+                            {{ number_format($projectOnlyStats['total'] ?? $projectCourseCount) }}
+                        </span>
                     </div>
-                    <div class="admin-ov-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
-                        <i class="fas fa-project-diagram"></i>
+                    <div class="stat-badge-grid stat-badge-grid-compact">
+                        <span class="badge stat-pill-warning">
+                            <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>ดำเนินการ</span>
+                            <span class="stat-badge-val">{{ number_format($projectOnlyStats['wait'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-purple">
+                            <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 50%</span>
+                            <span class="stat-badge-val">{{ number_format($projectOnlyStats['waiting_exam_50'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-info">
+                            <span class="stat-badge-label"><i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%</span>
+                            <span class="stat-badge-val">{{ number_format($projectOnlyStats['passed_50'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-teal">
+                            <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 100%</span>
+                            <span class="stat-badge-val">{{ number_format($projectOnlyStats['waiting_exam_100'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-success">
+                            <span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>ผ่าน 100%</span>
+                            <span class="stat-badge-val">{{ number_format($projectOnlyStats['success'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-primary">
+                            <span class="stat-badge-label"><i class="fas fa-globe me-1"></i>เผยแพร่</span>
+                            <span class="stat-badge-val">{{ number_format($projectOnlyStats['publish'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-danger stat-badge-span-2">
+                            <span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ยกเลิก</span>
+                            <span class="stat-badge-val">{{ number_format($projectOnlyStats['cancel'] ?? 0) }}</span>
+                        </span>
                     </div>
                 </div>
-                <div class="stat-footer-bar">
-                    <span class="badge stat-pill-warning">
-                        <i class="fas fa-clock me-1"></i>ดำเนินการ: {{ number_format($projectWait) }}
-                    </span>
-                    <span class="badge stat-pill-purple">
-                        <i class="fas fa-calendar-check me-1"></i>รอสอบ 50%: {{ number_format($projectWaitingExam50 ?? 0) }}
-                    </span>
-                    <span class="badge stat-pill-info">
-                        <i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%: {{ number_format($projectPassed50) }}
-                    </span>
-                    <span class="badge stat-pill-teal">
-                        <i class="fas fa-calendar-check me-1"></i>รอสอบ 100%: {{ number_format($projectWaitingExam100 ?? 0) }}
-                    </span>
-                    <span class="badge stat-pill-success">
-                        <i class="fas fa-check-circle me-1"></i>ผ่าน 100%: {{ number_format($projectSuccess) }}
-                    </span>
-                    <span class="badge stat-pill-primary">
-                        <i class="fas fa-globe me-1"></i>เผยแพร่: {{ number_format($projectPublish) }}
-                    </span>
-                    <span class="badge stat-pill-danger">
-                        <i class="fas fa-times-circle me-1"></i>ยกเลิก: {{ number_format($projectCancel) }}
-                    </span>
-                    <span class="w-100 text-muted mt-1" style="font-size: 11px;">
-                        ประเภท: โครงงาน (498) {{ number_format($projectCourseCount) }} • สหกิจ (497)
-                        {{ number_format($coopCourseCount) }}
-                    </span>
+
+                {{-- ฝั่งขวา: สหกิจศึกษา (497) --}}
+                <div class="col-12 col-sm-6 ps-sm-2 d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="fw-bold text-success" style="font-size: 12px;">
+                            <i class="fas fa-building me-1"></i>สหกิจ (497)
+                        </span>
+                        <span class="fw-bold text-dark" style="font-size: 12.5px;">
+                            {{ number_format($coopOnlyStats['total'] ?? $coopCourseCount) }}
+                        </span>
+                    </div>
+                    <div class="stat-badge-grid stat-badge-grid-compact">
+                        <span class="badge stat-pill-warning">
+                            <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>ดำเนินการ</span>
+                            <span class="stat-badge-val">{{ number_format($coopOnlyStats['wait'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-teal">
+                            <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบสหกิจ</span>
+                            <span class="stat-badge-val">{{ number_format($coopOnlyStats['waiting_exam_coop'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-success">
+                            <span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>ผ่าน 100%</span>
+                            <span class="stat-badge-val">{{ number_format($coopOnlyStats['success'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-primary">
+                            <span class="stat-badge-label"><i class="fas fa-globe me-1"></i>เผยแพร่</span>
+                            <span class="stat-badge-val">{{ number_format($coopOnlyStats['publish'] ?? 0) }}</span>
+                        </span>
+                        <span class="badge stat-pill-danger stat-badge-span-2">
+                            <span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ยกเลิก</span>
+                            <span class="stat-badge-val">{{ number_format($coopOnlyStats['cancel'] ?? 0) }}</span>
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
 
         {{-- การ์ด 4: คิวงานเอกสารปัจจุบัน --}}
-        <div class="col">
-            <div class="admin-ov-card p-3 h-100 d-flex flex-column">
-                <div class="d-flex align-items-start justify-content-between mb-2">
-                    <div>
-                        <span class="text-muted small d-block">คิวเอกสารรอตรวจตอนนี้</span>
-                        <h3
-                            class="fw-bold {{ $docSubmitted + $docForwarded > 0 ? 'text-warning' : 'text-dark' }} mb-0">
-                            {{ number_format($docSubmitted + $docForwarded) }} <span
-                                class="fs-6 fw-normal text-muted">เล่ม</span>
-                        </h3>
-                    </div>
-                    <div class="admin-ov-icon" style="background: rgba(245, 158, 11, 0.14); color: #d97706;">
-                        <i class="fas fa-file-signature"></i>
-                    </div>
+        <div class="admin-ov-card p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-start justify-content-between mb-2">
+                <div>
+                    <span class="text-muted small d-block">คิวเอกสารรอตรวจตอนนี้</span>
+                    <h3
+                        class="fw-bold {{ $docSubmitted + $docForwarded > 0 ? 'text-warning' : 'text-dark' }} mb-0">
+                        {{ number_format($docSubmitted + $docForwarded) }} <span
+                            class="fs-6 fw-normal text-muted">เล่ม</span>
+                    </h3>
                 </div>
-                <div class="stat-footer-bar">
-                    <span class="badge stat-pill-warning">
-                        <i class="fas fa-clock me-1"></i>รออาจารย์ตรวจ: {{ number_format($docSubmitted) }}
-                    </span>
-                    <span class="badge stat-pill-info">
-                        <i class="fas fa-paper-plane me-1"></i>รอเจ้าหน้าที่อนุมัติ: {{ number_format($docForwarded) }}
-                    </span>
-                    <span class="badge stat-pill-secondary">
-                        <i class="fas fa-pencil-alt me-1"></i>กำลังยกร่าง: {{ number_format($docDraft) }}
-                    </span>
-                    <span class="badge stat-pill-secondary">
-                        <i class="fas fa-file-excel me-1"></i>ยังไม่สร้างเล่ม: {{ number_format($docNotCreated) }}
-                    </span>
+                <div class="admin-ov-icon" style="background: rgba(245, 158, 11, 0.14); color: #d97706;">
+                    <i class="fas fa-file-signature"></i>
                 </div>
+            </div>
+            <div class="stat-badge-grid">
+                <span class="badge stat-pill-warning">
+                    <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>รออาจารย์ตรวจ</span>
+                    <span class="stat-badge-val">{{ number_format($docSubmitted) }}</span>
+                </span>
+                <span class="badge stat-pill-info">
+                    <span class="stat-badge-label"><i class="fas fa-paper-plane me-1"></i>รอเจ้าหน้าที่อนุมัติ</span>
+                    <span class="stat-badge-val">{{ number_format($docForwarded) }}</span>
+                </span>
+                <span class="badge stat-pill-secondary">
+                    <span class="stat-badge-label"><i class="fas fa-pencil-alt me-1"></i>กำลังยกร่าง</span>
+                    <span class="stat-badge-val">{{ number_format($docDraft) }}</span>
+                </span>
+                <span class="badge stat-pill-secondary">
+                    <span class="stat-badge-label"><i class="fas fa-file-excel me-1"></i>ยังไม่สร้างเล่ม</span>
+                    <span class="stat-badge-val">{{ number_format($docNotCreated) }}</span>
+                </span>
             </div>
         </div>
     </div>
@@ -397,6 +493,9 @@
                                         <a href="{{ route('admin.projects.index', array_filter(['teacher_id' => $tw->id, 'year' => $selectedStaffYear !== 'all' ? $selectedStaffYear : null])) }}"
                                             class="text-decoration-none text-dark fw-medium">
                                             {{ $tw->name }}
+                                            @if (!empty($tw->is_admin))
+                                                <span class="text-muted small fw-normal">(แอดมิน)</span>
+                                            @endif
                                         </a>
                                     </td>
                                     <td class="text-center">{{ $tw->president }}</td>

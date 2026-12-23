@@ -968,7 +968,7 @@ class Studentandprojectcontroller extends Controller
                 'account_updated',
                 'สถานะบัญชีนักศึกษาของคุณถูกเปลี่ยนแปลง',
                 'ผู้ดูแลระบบ (' . $actorName . ') ได้เปลี่ยนสถานะบัญชีของคุณเป็น "' . $statusText . '"',
-                url('/pc-csmju/student/dashboard'),
+                url('/student'),
                 $actorName,
                 session('id'),
                 'admin'
@@ -1460,7 +1460,7 @@ class Studentandprojectcontroller extends Controller
                             $notifyKey,
                             $notifyTitle,
                             $notifyMsg,
-                            url('/pc-csmju/student/dashboard'),
+                            url('/student'),
                             $actorName,
                             session('id'),
                             'admin'
@@ -1474,7 +1474,7 @@ class Studentandprojectcontroller extends Controller
                                     'senderName'   => $actorName,
                                     'projectTitle' => $displayTitle,
                                     'reason'       => $remark ?: 'ผู้ดูแลระบบปรับสถานะโครงงานเป็นยกเลิก',
-                                    'targetUrl'    => url('/pc-csmju/student/dashboard'),
+                                    'targetUrl'    => url('/student'),
                                 ], function ($message) use ($stu, $displayTitle) {
                                     $message->to($stu->email, $stu->name)
                                             ->subject('แจ้งเตือน: โครงงานถูกยกเลิก - ' . $displayTitle);
@@ -1651,7 +1651,7 @@ class Studentandprojectcontroller extends Controller
                     'account_updated',
                     'ข้อมูลบัญชีนักศึกษาของคุณถูกอัปเดต',
                     'ผู้ดูแลระบบ (' . $actorName . ') ได้แก้ไขข้อมูลส่วนตัวหรือสถานะบัญชีของคุณ กรุณาตรวจสอบความถูกต้อง',
-                    url('/pc-csmju/student/dashboard'),
+                    url('/student'),
                     $actorName,
                     session('id'),
                     'admin'

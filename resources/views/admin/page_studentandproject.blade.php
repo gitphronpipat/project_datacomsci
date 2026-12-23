@@ -296,15 +296,14 @@
                             </div>
                             <div class="stat-metric-value" id="cardTotalStudents">
                                 {{ number_format($currentStat['total_students']) }} คน</div>
-                            <div class="stat-metric-subtext" id="cardStudentSubtext">นักศึกษาที่ลงทะเบียนโครงงานในปีนี้
-                            </div>
-                            <div class="stat-footer-bar" id="cardStudentBatches">
+                            <div class="stat-badge-grid" id="cardStudentBatches">
                                 @forelse ($currentStat['student_batches'] as $batch => $count)
-                                    <span class="badge stat-pill-primary">
-                                        รหัส {{ $batch }}: {{ $count }} คน
+                                    <span class="badge stat-pill-primary{{ count($currentStat['student_batches']) === 1 ? ' stat-badge-span-2' : '' }}">
+                                        <span class="stat-badge-label">รหัส {{ $batch }}</span>
+                                        <span class="stat-badge-val">{{ $count }} คน</span>
                                     </span>
                                 @empty
-                                    <span class="text-muted small">-</span>
+                                    <span class="text-muted small stat-badge-span-2">-</span>
                                 @endforelse
                             </div>
                         </div>
@@ -323,30 +322,26 @@
                             </div>
                             <div class="stat-metric-value" id="cardStudentDoingCount">
                                 {{ number_format($currentStat['student_doing'] ?? 0) }} คนกำลังทำ</div>
-                            <div class="stat-metric-subtext" id="cardStudentStatusSubtext">ผ่านแล้ว
-                                {{ $currentStat['student_passed'] ?? 0 }} / ขาดติดต่อ
-                                {{ $currentStat['student_missing'] ?? 0 }} / ยกเลิก
-                                {{ $currentStat['student_cancelled'] ?? 0 }} / รอจัดกลุ่ม
-                                {{ $currentStat['student_no_project'] ?? 0 }}</div>
-                            <div class="stat-footer-bar">
+                            <div class="stat-badge-grid">
                                 <span class="badge stat-pill-warning" id="badgeStudentDoingStatus">
-                                    <i class="fas fa-clock me-1"></i>กำลังทำ: {{ $currentStat['student_doing'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>กำลังทำ</span>
+                                    <span class="stat-badge-val">{{ $currentStat['student_doing'] ?? 0 }}</span>
                                 </span>
                                 <span class="badge stat-pill-success" id="badgeStudentPassedStatus">
-                                    <i class="fas fa-check-circle me-1"></i>ผ่านแล้ว:
-                                    {{ $currentStat['student_passed'] ?? 0 }}
-                                </span>
-                                <span class="badge stat-pill-danger" id="badgeStudentMissingStatus">
-                                    <i class="fas fa-times-circle me-1"></i>ขาดการติดต่อ:
-                                    {{ $currentStat['student_missing'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>ผ่านแล้ว</span>
+                                    <span class="stat-badge-val">{{ $currentStat['student_passed'] ?? 0 }}</span>
                                 </span>
                                 <span class="badge stat-pill-secondary" id="badgeStudentCancelledStatus">
-                                    <i class="fas fa-ban me-1"></i>ยกเลิกโครงงาน:
-                                    {{ $currentStat['student_cancelled'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-ban me-1"></i>ยกเลิกโครงงาน</span>
+                                    <span class="stat-badge-val">{{ $currentStat['student_cancelled'] ?? 0 }}</span>
                                 </span>
                                 <span class="badge stat-pill-info" id="badgeStudentNoProjectStatus">
-                                    <i class="fas fa-user-clock me-1"></i>ยังไม่มีโครงงาน:
-                                    {{ $currentStat['student_no_project'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-user-clock me-1"></i>ยังไม่มีโครงงาน</span>
+                                    <span class="stat-badge-val">{{ $currentStat['student_no_project'] ?? 0 }}</span>
+                                </span>
+                                <span class="badge stat-pill-danger stat-badge-span-2" id="badgeStudentMissingStatus">
+                                    <span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ขาดการติดต่อ</span>
+                                    <span class="stat-badge-val">{{ $currentStat['student_missing'] ?? 0 }}</span>
                                 </span>
                             </div>
                         </div>
@@ -365,15 +360,14 @@
                             </div>
                             <div class="stat-metric-value" id="cardTotalProjects">
                                 {{ number_format($currentStat['total_projects']) }} กลุ่ม</div>
-                            <div class="stat-metric-subtext" id="cardProjectSubtext">โครงงาน
-                                {{ $currentStat['project_course'] }} / สหกิจ {{ $currentStat['coop_course'] }}</div>
-                            <div class="stat-footer-bar">
+                            <div class="stat-badge-grid">
                                 <span class="badge stat-pill-primary" id="badgeProjCourse">
-                                    <i class="fas fa-project-diagram me-1"></i>โครงงาน 498:
-                                    {{ $currentStat['project_course'] }}
+                                    <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>โครงงาน 498</span>
+                                    <span class="stat-badge-val">{{ $currentStat['project_course'] }}</span>
                                 </span>
                                 <span class="badge stat-pill-success" id="badgeCoopCourse">
-                                    <i class="fas fa-building me-1"></i>สหกิจ 497: {{ $currentStat['coop_course'] }}
+                                    <span class="stat-badge-label"><i class="fas fa-building me-1"></i>สหกิจ 497</span>
+                                    <span class="stat-badge-val">{{ $currentStat['coop_course'] }}</span>
                                 </span>
                             </div>
                         </div>
@@ -392,40 +386,34 @@
                             </div>
                             <div class="stat-metric-value" id="cardWaitProjects">
                                 {{ number_format($currentStat['status_wait']) }} กลุ่มดำเนินการ</div>
-                            <div class="stat-metric-subtext" id="cardStatusSubtext">รอสอบ 50%:
-                                {{ $currentStat['status_waiting_exam_50'] ?? 0 }} / ผ่าน 50%:
-                                {{ $currentStat['status_passed_50'] ?? 0 }} / รอสอบ 100%:
-                                {{ $currentStat['status_waiting_exam_100'] ?? 0 }} / สำเร็จ
-                                {{ $currentStat['status_success'] }} / เผยแพร่
-                                {{ $currentStat['status_publish'] ?? 0 }} / ยกเลิก {{ $currentStat['status_cancel'] }}
-                            </div>
-                            <div class="stat-footer-bar">
+                            <div class="stat-badge-grid">
                                 <span class="badge stat-pill-warning" id="badgeWaitStatus">
-                                    <i class="fas fa-clock me-1"></i>ดำเนินการ: {{ $currentStat['status_wait'] }}
+                                    <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>ดำเนินการ</span>
+                                    <span class="stat-badge-val">{{ $currentStat['status_wait'] }}</span>
                                 </span>
                                 <span class="badge stat-pill-purple" id="badgeWaitingExam50Status">
-                                    <i class="fas fa-calendar-check me-1"></i>รอสอบ 50%:
-                                    {{ $currentStat['status_waiting_exam_50'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 50%</span>
+                                    <span class="stat-badge-val">{{ $currentStat['status_waiting_exam_50'] ?? 0 }}</span>
                                 </span>
                                 <span class="badge stat-pill-info" id="badgePassed50Status">
-                                    <i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%:
-                                    {{ $currentStat['status_passed_50'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%</span>
+                                    <span class="stat-badge-val">{{ $currentStat['status_passed_50'] ?? 0 }}</span>
                                 </span>
                                 <span class="badge stat-pill-teal" id="badgeWaitingExam100Status">
-                                    <i class="fas fa-calendar-check me-1"></i>รอสอบ 100%:
-                                    {{ $currentStat['status_waiting_exam_100'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 100%</span>
+                                    <span class="stat-badge-val">{{ $currentStat['status_waiting_exam_100'] ?? 0 }}</span>
                                 </span>
                                 <span class="badge stat-pill-success" id="badgeSuccessStatus">
-                                    <i class="fas fa-check-circle me-1"></i>สำเร็จ:
-                                    {{ $currentStat['status_success'] }}
+                                    <span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>สำเร็จ</span>
+                                    <span class="stat-badge-val">{{ $currentStat['status_success'] }}</span>
                                 </span>
                                 <span class="badge stat-pill-primary" id="badgePublishStatus">
-                                    <i class="fas fa-globe me-1"></i>เผยแพร่:
-                                    {{ $currentStat['status_publish'] ?? 0 }}
+                                    <span class="stat-badge-label"><i class="fas fa-globe me-1"></i>เผยแพร่</span>
+                                    <span class="stat-badge-val">{{ $currentStat['status_publish'] ?? 0 }}</span>
                                 </span>
-                                <span class="badge stat-pill-danger" id="badgeCancelStatus">
-                                    <i class="fas fa-times-circle me-1"></i>ยกเลิก:
-                                    {{ $currentStat['status_cancel'] }}
+                                <span class="badge stat-pill-danger stat-badge-span-2" id="badgeCancelStatus">
+                                    <span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ยกเลิก</span>
+                                    <span class="stat-badge-val">{{ $currentStat['status_cancel'] }}</span>
                                 </span>
                             </div>
                         </div>
@@ -445,10 +433,9 @@
                             <div class="stat-metric-value" id="cardCurrentYearDisplay">ปี พ.ศ.
                                 {{ $selectedYear ?? '-' }}
                             </div>
-                            <div class="stat-metric-subtext" id="cardYearSubtext">{{ ($selectedYear && $selectedYear == $latestYear) ? 'ปีล่าสุดที่มีข้อมูลในระบบ' : 'ปีการศึกษาที่กำลังแสดงผล' }}</div>
-                            <div class="stat-footer-bar">
-                                <span class="badge stat-pill-info" id="cardYearBadge">
-                                    <i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี {{ $selectedYear ?? '-' }}{{ ($selectedYear && $selectedYear == $latestYear) ? ' (ล่าสุด)' : '' }}
+                            <div class="stat-badge-grid">
+                                <span class="badge stat-pill-info stat-badge-span-2" id="cardYearBadge">
+                                    <span class="stat-badge-label"><i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี {{ $selectedYear ?? '-' }}{{ ($selectedYear && $selectedYear == $latestYear) ? ' (ล่าสุด)' : '' }}</span>
                                 </span>
                             </div>
                         </div>

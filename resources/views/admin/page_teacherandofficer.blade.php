@@ -137,7 +137,7 @@
                                                     @elseif ($role === 'teacher')
                                                         {{ $isTeacherAdmin ? 'อาจารย์ (แอดมิน)' : 'อาจารย์' }}
                                                     @elseif ($role === 'officer')
-                                                        <div>เจ้าหน้าที่</div>
+                                                        <div>{{ $isTeacherAdmin ? 'เจ้าหน้าที่ (แอดมิน)' : 'เจ้าหน้าที่' }}</div>
                                                         @if ($duty === 'project')
                                                             <span class="badge-duty-proj">
                                                                 <i class="fas fa-project-diagram"></i>โครงงานทั่วไป

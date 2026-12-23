@@ -66,7 +66,20 @@ class Dashboardcontroller extends Controller
              */
             $versionHistory = [];
             if ($docRecord) {
-                // 1. ตรวจสอบข้อมูลจากตาราง document_versions ก่อนเป็นอันดับแรก
+                // 1. ถอดรหัส JSON version_history เพื่อใช้ผสานข้อมูลประเภทประวัติ (เช่น ส่งตรวจ, ก่อนนำเข้า, ก่อนรีเซ็ต)
+                $rawHistory = !empty($docRecord->version_history) ? json_decode($docRecord->version_history, true) : [];
+                $rawRevRequests = !empty($docRecord->revision_requests) ? json_decode($docRecord->revision_requests, true) : [];
+                $jsonHistoryByVer = [];
+                if (is_array($rawHistory)) {
+                    foreach ($rawHistory as $rh) {
+                        $rv = (int)($rh['version'] ?? 0);
+                        if ($rv > 0) {
+                            $jsonHistoryByVer[$rv] = $rh;
+                        }
+                    }
+                }
+
+                // 2. ตรวจสอบข้อมูลจากตาราง document_versions ก่อนเป็นอันดับแรก
                 $dbVersions = [];
                 try {
                     if (Schema::hasTable('document_versions')) {
@@ -81,24 +94,33 @@ class Dashboardcontroller extends Controller
 
                 if (!empty($dbVersions) && count($dbVersions) > 0) {
                     foreach ($dbVersions as $dv) {
+                        $vNum = (int) $dv->version_number;
+                        $meta = $jsonHistoryByVer[$vNum] ?? [];
                         $reviews = !empty($dv->teacher_reviews) ? json_decode($dv->teacher_reviews, true) : [];
                         $isReturned = !empty($reviews) || (($dv->status ?? '') === 'returned_for_revision');
+
+                        $resolvedStatus = $isReturned
+                            ? 'returned_for_revision'
+                            : ($meta['status'] ?? ($dv->status ?? 'submitted'));
+                        $resolvedLabel = $isReturned
+                            ? 'ส่งคืนให้แก้ไข'
+                            : ($meta['status_label'] ?? 'ส่งตรวจแล้ว');
+
                         $versionHistory[] = [
-                            'version' => (int) $dv->version_number,
-                            'status' => $isReturned ? 'returned_for_revision' : ($dv->status ?? 'submitted'),
-                            'status_label' => $isReturned ? 'ส่งคืนให้แก้ไข' : 'ส่งตรวจแล้ว',
-                            'file_path' => $dv->file_path,
-                            'file_size' => $dv->file_size ?? null,
-                            'submitted_at' => $dv->submitted_at,
-                            'created_at' => !empty($dv->created_at) ? date('d/m/Y H:i', strtotime($dv->created_at)) : null,
-                            'revisions' => is_array($reviews) ? $reviews : [],
+                            'version'      => $vNum,
+                            'status'       => $resolvedStatus,
+                            'status_label' => $resolvedLabel,
+                            'actor_name'   => $meta['actor_name'] ?? null,
+                            'note'         => $meta['note'] ?? null,
+                            'file_path'    => $dv->file_path,
+                            'file_size'    => $dv->file_size ?? null,
+                            'submitted_at' => $meta['submitted_at'] ?? $dv->submitted_at,
+                            'created_at'   => !empty($dv->created_at) ? date('d/m/Y H:i', strtotime($dv->created_at)) : null,
+                            'revisions'    => is_array($reviews) ? $reviews : [],
                         ];
                     }
                 } else {
                     // Fallback ไปใช้ JSON version_history เดิมหากยังไม่มีข้อมูลใน document_versions
-                    $rawHistory = !empty($docRecord->version_history) ? json_decode($docRecord->version_history, true) : [];
-                    $rawRevRequests = !empty($docRecord->revision_requests) ? json_decode($docRecord->revision_requests, true) : [];
-
                     if (is_array($rawHistory) && count($rawHistory) > 0) {
                         $versionHistory = $rawHistory;
 

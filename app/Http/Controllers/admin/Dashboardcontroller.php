@@ -99,6 +99,58 @@ class Dashboardcontroller extends Controller
         $coopCourseCount = (int) ($projectTypeCounts['coop'] ?? 0);
         $projectCourseCount = max(0, $projectTotal - $coopCourseCount);
 
+        // 3.1 สรุปยอดโครงงานแยกประเภท (โครงงานทั่วไป 498 vs สหกิจศึกษา 497) สำหรับการ์ดขยาย 2 ฝั่ง
+        $projectOnlyStats = [
+            'total' => 0,
+            'wait' => 0,
+            'waiting_exam_50' => 0,
+            'passed_50' => 0,
+            'waiting_exam_100' => 0,
+            'success' => 0,
+            'publish' => 0,
+            'cancel' => 0,
+        ];
+        $coopOnlyStats = [
+            'total' => 0,
+            'wait' => 0,
+            'waiting_exam_coop' => 0,
+            'success' => 0,
+            'publish' => 0,
+            'cancel' => 0,
+        ];
+        if (Schema::hasTable('projects')) {
+            $typeStatusRows = DB::table('projects')
+                ->select(
+                    DB::raw("COALESCE(type, 'project') as ptype"),
+                    DB::raw("COALESCE(status_project, 'wait') as st"),
+                    DB::raw('COUNT(*) as total')
+                )
+                ->groupBy(DB::raw("COALESCE(type, 'project')"), DB::raw("COALESCE(status_project, 'wait')"))
+                ->get();
+
+            foreach ($typeStatusRows as $tsr) {
+                $cnt = (int) $tsr->total;
+                $stKey = (string) $tsr->st;
+                if ($tsr->ptype === 'coop') {
+                    $coopOnlyStats['total'] += $cnt;
+                    if (in_array($stKey, ['waiting_exam_100', 'waiting_exam_coop'], true)) {
+                        $coopOnlyStats['waiting_exam_coop'] += $cnt;
+                    } elseif (array_key_exists($stKey, $coopOnlyStats)) {
+                        $coopOnlyStats[$stKey] += $cnt;
+                    } else {
+                        $coopOnlyStats['wait'] += $cnt;
+                    }
+                } else {
+                    $projectOnlyStats['total'] += $cnt;
+                    if (array_key_exists($stKey, $projectOnlyStats)) {
+                        $projectOnlyStats[$stKey] += $cnt;
+                    } else {
+                        $projectOnlyStats['wait'] += $cnt;
+                    }
+                }
+            }
+        }
+
         // 4. สรุปสถานะคิวเอกสารปัจจุบัน (ตาราง documents)
         $docStatusCounts = Schema::hasTable('documents')
             ? DB::table('documents')
@@ -158,7 +210,7 @@ class Dashboardcontroller extends Controller
         $teachers = Schema::hasTable('admins')
             ? DB::table('admins')
                 ->where('role', 'teacher')
-                ->select('id', 'name', 'profile_picture')
+                ->select('id', 'name', 'profile_picture', 'is_admin')
                 ->orderBy('name', 'asc')
                 ->get()
             : collect();
@@ -230,6 +282,7 @@ class Dashboardcontroller extends Controller
                 'id' => $t->id,
                 'name' => $t->name,
                 'profile_picture' => $t->profile_picture,
+                'is_admin' => !empty($t->is_admin),
                 'president' => $pres,
                 'committee' => $comm,
                 'special' => $spec,
@@ -333,6 +386,8 @@ class Dashboardcontroller extends Controller
             'projectTotal' => $projectTotal,
             'projectCourseCount' => $projectCourseCount,
             'coopCourseCount' => $coopCourseCount,
+            'projectOnlyStats' => $projectOnlyStats,
+            'coopOnlyStats' => $coopOnlyStats,
             'projectWait' => $projectWait,
             'projectWaitingExam50' => $projectWaitingExam50,
             'projectPassed50' => $projectPassed50,

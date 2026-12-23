@@ -23,43 +23,43 @@ $(document).ready(function () {
         // 1. การ์ดนักศึกษา
         $('#cardTotalStudents').text((stat.total_students || 0) + ' คน');
         let batchHtml = '';
-        if (stat.student_batches && Object.keys(stat.student_batches).length > 0) {
-            for (const [batch, count] of Object.entries(stat.student_batches)) {
-                batchHtml += '<span class="badge bg-primary-subtle text-primary border border-primary-subtle">รหัส ' + batch + ': ' + count + ' คน</span> ';
+        const batchEntries = stat.student_batches ? Object.entries(stat.student_batches) : [];
+        if (batchEntries.length > 0) {
+            const spanClass = batchEntries.length === 1 ? ' stat-badge-span-2' : '';
+            for (const [batch, count] of batchEntries) {
+                batchHtml += '<span class="badge stat-pill-primary' + spanClass + '"><span class="stat-badge-label">รหัส ' + batch + '</span><span class="stat-badge-val">' + count + ' คน</span></span>';
             }
         } else {
-            batchHtml = '<span class="text-muted small">-</span>';
+            batchHtml = '<span class="text-muted small stat-badge-span-2">-</span>';
         }
         $('#cardStudentBatches').html(batchHtml);
 
         // 2. การ์ดกลุ่มโครงงาน
         $('#cardTotalProjects').text((stat.total_projects || 0) + ' กลุ่ม');
-        $('#cardProjectSubtext').text('โครงงาน ' + (stat.project_course || 0) + ' / สหกิจ ' + (stat.coop_course || 0));
-        $('#badgeProjCourse').html('<i class="fas fa-project-diagram me-1"></i>โครงงาน 498: ' + (stat.project_course || 0));
-        $('#badgeCoopCourse').html('<i class="fas fa-building me-1"></i>สหกิจ 497: ' + (stat.coop_course || 0));
+        $('#badgeProjCourse').html('<span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>โครงงาน 498</span><span class="stat-badge-val">' + (stat.project_course || 0) + '</span>');
+        $('#badgeCoopCourse').html('<span class="stat-badge-label"><i class="fas fa-building me-1"></i>สหกิจ 497</span><span class="stat-badge-val">' + (stat.coop_course || 0) + '</span>');
 
         // 3. การ์ดสถานะนักศึกษา (ครบ 5 สถานะ: doing, passed, missing, cancelled, no_project)
         $('#cardStudentDoingCount').text((stat.student_doing || 0) + ' คนกำลังทำ');
-        $('#cardStudentStatusSubtext').text('ผ่านแล้ว ' + (stat.student_passed || 0) + ' / ขาดติดต่อ ' + (stat.student_missing || 0) + ' / ยกเลิก ' + (stat.student_cancelled || 0) + ' / รอจัดกลุ่ม ' + (stat.student_no_project || 0));
-        $('#badgeStudentDoingStatus').html('<i class="fas fa-clock me-1"></i>กำลังทำ: ' + (stat.student_doing || 0));
-        $('#badgeStudentPassedStatus').html('<i class="fas fa-check-circle me-1"></i>ผ่านแล้ว: ' + (stat.student_passed || 0));
-        $('#badgeStudentMissingStatus').html('<i class="fas fa-times-circle me-1"></i>ขาดการติดต่อ: ' + (stat.student_missing || 0));
-        $('#badgeStudentCancelledStatus').html('<i class="fas fa-ban me-1"></i>ยกเลิกโครงงาน: ' + (stat.student_cancelled || 0));
-        $('#badgeStudentNoProjectStatus').html('<i class="fas fa-user-clock me-1"></i>ยังไม่มีโครงงาน: ' + (stat.student_no_project || 0));
+        $('#badgeStudentDoingStatus').html('<span class="stat-badge-label"><i class="fas fa-clock me-1"></i>กำลังทำ</span><span class="stat-badge-val">' + (stat.student_doing || 0) + '</span>');
+        $('#badgeStudentPassedStatus').html('<span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>ผ่านแล้ว</span><span class="stat-badge-val">' + (stat.student_passed || 0) + '</span>');
+        $('#badgeStudentMissingStatus').html('<span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ขาดการติดต่อ</span><span class="stat-badge-val">' + (stat.student_missing || 0) + '</span>');
+        $('#badgeStudentCancelledStatus').html('<span class="stat-badge-label"><i class="fas fa-ban me-1"></i>ยกเลิกโครงงาน</span><span class="stat-badge-val">' + (stat.student_cancelled || 0) + '</span>');
+        $('#badgeStudentNoProjectStatus').html('<span class="stat-badge-label"><i class="fas fa-user-clock me-1"></i>ยังไม่มีโครงงาน</span><span class="stat-badge-val">' + (stat.student_no_project || 0) + '</span>');
 
-        // 4. การ์ดสถานะโครงงาน (ครบ 5 สถานะ: wait, passed_50, success, publish, cancel)
+        // 4. การ์ดสถานะโครงงาน (ครบ 7 สถานะ: wait, waiting_exam_50, passed_50, waiting_exam_100, success, publish, cancel)
         $('#cardWaitProjects').text((stat.status_wait || 0) + ' กลุ่มดำเนินการ');
-        $('#cardStatusSubtext').text('ผ่าน 50%: ' + (stat.status_passed_50 || 0) + ' / สำเร็จ ' + (stat.status_success || 0) + ' / เผยแพร่ ' + (stat.status_publish || 0) + ' / ยกเลิก ' + (stat.status_cancel || 0));
-        $('#badgeWaitStatus').html('<i class="fas fa-clock me-1"></i>ดำเนินการ: ' + (stat.status_wait || 0));
-        $('#badgePassed50Status').html('<i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%: ' + (stat.status_passed_50 || 0));
-        $('#badgeSuccessStatus').html('<i class="fas fa-check-circle me-1"></i>สำเร็จ: ' + (stat.status_success || 0));
-        $('#badgePublishStatus').html('<i class="fas fa-globe me-1"></i>เผยแพร่: ' + (stat.status_publish || 0));
-        $('#badgeCancelStatus').html('<i class="fas fa-times-circle me-1"></i>ยกเลิก: ' + (stat.status_cancel || 0));
+        $('#badgeWaitStatus').html('<span class="stat-badge-label"><i class="fas fa-clock me-1"></i>ดำเนินการ</span><span class="stat-badge-val">' + (stat.status_wait || 0) + '</span>');
+        $('#badgeWaitingExam50Status').html('<span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 50%</span><span class="stat-badge-val">' + (stat.status_waiting_exam_50 || 0) + '</span>');
+        $('#badgePassed50Status').html('<span class="stat-badge-label"><i class="fas fa-hourglass-half me-1"></i>ผ่าน 50%</span><span class="stat-badge-val">' + (stat.status_passed_50 || 0) + '</span>');
+        $('#badgeWaitingExam100Status').html('<span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบ 100%</span><span class="stat-badge-val">' + (stat.status_waiting_exam_100 || 0) + '</span>');
+        $('#badgeSuccessStatus').html('<span class="stat-badge-label"><i class="fas fa-check-circle me-1"></i>สำเร็จ</span><span class="stat-badge-val">' + (stat.status_success || 0) + '</span>');
+        $('#badgePublishStatus').html('<span class="stat-badge-label"><i class="fas fa-globe me-1"></i>เผยแพร่</span><span class="stat-badge-val">' + (stat.status_publish || 0) + '</span>');
+        $('#badgeCancelStatus').html('<span class="stat-badge-label"><i class="fas fa-times-circle me-1"></i>ยกเลิก</span><span class="stat-badge-val">' + (stat.status_cancel || 0) + '</span>');
 
         // 5. การ์ดปีที่ทำโครงงาน
         $('#cardCurrentYearDisplay').text('ปี พ.ศ. ' + year);
-        $('#cardYearSubtext').text(year === window.LATEST_YEAR ? 'ปีล่าสุดที่มีข้อมูลในระบบ' : 'ข้อมูลย้อนหลังปีการศึกษา ' + year);
-        $('#cardYearBadge').html('<i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี ' + year + (year === window.LATEST_YEAR ? ' (ล่าสุด)' : ''));
+        $('#cardYearBadge').html('<span class="stat-badge-label"><i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี ' + year + (year === window.LATEST_YEAR ? ' (ล่าสุด)' : '') + '</span>');
     }
 
     // 2. ฟังก์ชันอ่านว่าปัจจุบันเปิดอยู่ที่ Step ไหน (1 หรือ 2)
@@ -107,7 +107,8 @@ $(document).ready(function () {
             const filterType = $('#selectFilterProjectGroupType').val();
             const filterStatus = $('#selectFilterProjectGroupStatus').val();
 
-            if (filterYear && rowYear !== filterYear) return false;
+            // แสดงนักศึกษาที่ยังไม่มีกลุ่ม (no_project หรือ data-year ว่าง) ไว้เสมอไม่ว่าจะเลือกปีใด
+            if (filterYear && rowYear !== '' && rowStatus !== 'no_project' && rowYear !== filterYear) return false;
             if (filterType && rowType !== filterType) return false;
             if (filterStatus && rowStatus !== filterStatus) return false;
 
@@ -123,7 +124,8 @@ $(document).ready(function () {
             const filterYear = $('#selectFilterStudentYear').val();
             const filterStatus = $('#selectFilterStudentStatus').val();
 
-            if (filterYear && rowYear !== filterYear) return false;
+            // แสดงนักศึกษาที่ยังไม่มีกลุ่ม (no_project หรือ data-year ว่าง) ไว้เสมอไม่ว่าจะเลือกปีใด
+            if (filterYear && rowYear !== '' && rowStatus !== 'no_project' && rowYear !== filterYear) return false;
             if (filterStatus && rowStatus !== filterStatus) return false;
 
             return true;

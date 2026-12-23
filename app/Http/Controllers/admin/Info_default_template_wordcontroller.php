@@ -374,9 +374,11 @@ class Info_default_template_wordcontroller extends Controller
         |             ให้ลบข้อมูลค้างใน DB ออก (ส่วนเวอร์ชันที่ใช้งานอยู่ให้กู้คืนไฟล์สำรองจากแม่แบบหลัก)
         | • ทำงานต่อ: ส่งรายการเวอร์ชันที่มีไฟล์จริงกลับไปแสดงเป็นการ์ดในหน้า View
         */
+        $masterExt = strtolower(pathinfo($this->masterTemplatePath, PATHINFO_EXTENSION) ?: 'odt');
         $records = TemplateVersionModel::orderByRaw('CAST(version AS INTEGER) DESC')->get();
+        $hasAnyActiveRecord = $records->contains('is_active', true);
 
-        $records = $records->filter(function ($item) {
+        $records = $records->filter(function ($item) use ($masterExt, $hasAnyActiveRecord) {
             $hasFile = !empty($item->file_name) && file_exists($this->versionsDir . DIRECTORY_SEPARATOR . $item->file_name);
 
             if ($hasFile) {
@@ -384,11 +386,13 @@ class Info_default_template_wordcontroller extends Controller
             }
 
             $isInitial = ((string)$item->version === '1')
-                || ($item->file_name === 'template_v1_initial.docx')
+                || in_array($item->file_name, ['template_v1_initial.docx', 'template_v1_initial.odt'], true)
                 || ($item->note === 'แม่แบบเอกสารโครงงานตั้งต้นของระบบ');
 
-            if (($item->is_active || $isInitial) && file_exists($this->masterTemplatePath)) {
-                $backupName = !empty($item->file_name) ? $item->file_name : ('template_v' . $item->version . '.docx');
+            // สำรองไฟล์จากแม่แบบหลักเฉพาะเวอร์ชันที่ active อยู่จริง หรือ v1 กรณีไม่มีเวอร์ชันอื่น active เพื่อกันการเขียนทับเวอร์ชันเก่า
+            $canCopyFromMaster = ($item->is_active || ($isInitial && !$hasAnyActiveRecord));
+            if ($canCopyFromMaster && file_exists($this->masterTemplatePath)) {
+                $backupName = !empty($item->file_name) ? $item->file_name : ('template_v' . $item->version . '.' . $masterExt);
                 $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupName;
                 if (copy($this->masterTemplatePath, $backupPath)) {
                     $item->update([
@@ -409,7 +413,7 @@ class Info_default_template_wordcontroller extends Controller
 
         // หากเวอร์ชันตั้งต้น v1 หายไปจาก DB ให้สร้างกลับคืนจากไฟล์หลัก (ป้องกัน v1 สูญหาย)
         if (!TemplateVersionModel::where('version', '1')->exists() && file_exists($this->masterTemplatePath)) {
-            $backupName = 'template_v1_initial.docx';
+            $backupName = 'template_v1_initial.' . $masterExt;
             $backupPath = $this->versionsDir . DIRECTORY_SEPARATOR . $backupName;
             if (!file_exists($backupPath)) {
                 copy($this->masterTemplatePath, $backupPath);
