@@ -978,14 +978,6 @@
                                                     {{-- 4. ชื่อ-นามสกุล --}}
                                                     <td>
                                                         <span class="fw-semibold text-dark">{{ $name }}</span>
-                                                        @if (empty($s->project_id))
-                                                            <span
-                                                                class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill ms-1"
-                                                                style="font-size: 11px;">
-                                                                <i
-                                                                    class="fas fa-exclamation-circle me-1"></i>ยังไม่มีโครงงาน
-                                                            </span>
-                                                        @endif
                                                     </td>
 
                                                     {{-- 5. ชื่อผู้ใช้ --}}
@@ -1144,6 +1136,7 @@
                 ];
             })->values(),
     ) !!};
+    window.AVAILABLE_PROJECT_STUDENTS = {!! json_encode(($availableProjectStudents ?? collect([]))->values()) !!};
 </script>
 <script src="{{ asset('js/admin/page_student_table_and_card.js') }}?v={{ time() }}"></script>
 <script src="{{ asset('js/admin/modal_edit_studentandproject.js') }}?v={{ time() }}"></script>

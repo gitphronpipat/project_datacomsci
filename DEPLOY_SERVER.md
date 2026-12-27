@@ -41,6 +41,7 @@ ssh <USER>@<SERVER_IP>
 ```bash
 git clone -b main https://github.com/gitphronpipat/project_datacomsci.git
 cd project_datacomsci
+git config core.fileMode false
 cp .env.production.example .env
 nano .env
 ```
@@ -97,19 +98,24 @@ docker compose exec web php artisan view:cache
 *(ไฟล์ `.env` และฐานข้อมูลจะอยู่ครบเหมือนเดิม ไม่ต้องตั้งใหม่)*
 
 ```bash
-cd ~/project_datacomsci
-git checkout -- docker-compose.yml storage/
-git pull origin main
-sed -i 's/- "9980:9980"/- "4011:9980"/' docker-compose.yml
-sed -i 's/ssl.termination=false/ssl.termination=true/' docker-compose.yml
-sed -i 's/- "5432:5432"/- "5435:5432"/' docker-compose.yml
-docker compose up -d --build
-docker compose exec web chown -R 0:33 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image
-docker compose exec web chmod -R 775 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image
-docker compose exec web php artisan optimize:clear
-docker compose exec web php artisan config:cache
+cd ~/project_datacomsci && \
+git config core.fileMode false && \
+git checkout -- docker-compose.yml storage/ && \
+git checkout main && \
+git pull origin main && \
+git log -1 --oneline && \
+sed -i 's/- "9980:9980"/- "4011:9980"/' docker-compose.yml && \
+sed -i 's/ssl.termination=false/ssl.termination=true/' docker-compose.yml && \
+sed -i 's/- "5432:5432"/- "5435:5432"/' docker-compose.yml && \
+docker compose up -d --build && \
+docker compose exec web chown -R 0:33 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image && \
+docker compose exec web chmod -R 775 /var/www/html/storage/app /var/www/html/storage/logs /var/www/html/public/document /var/www/html/public/profile_image && \
+docker compose exec web php artisan optimize:clear && \
+docker compose exec web php artisan config:cache && \
 docker compose exec web php artisan view:cache
 ```
+
+> **หมายเหตุ:** การเชื่อมคำสั่งด้วย `&&` ช่วยให้หยุดทันทีหาก `git pull` ล้มเหลว (ป้องกัน Docker ไป Build โค้ดเก่าซ้ำ) และ `git config core.fileMode false` ป้องกัน `chmod -R 775` ทำให้ Git มองว่าไฟล์เปลี่ยนจน `git pull` ชนในรอบถัดไป
 
 ---
 

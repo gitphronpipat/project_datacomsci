@@ -13,7 +13,8 @@ description: Shared UI standards for CS-DocProject (Laravel Blade SSR, Bootstrap
 
 ## Stat Card Badge Grid Standard
 Always render status/count badges inside summary stat cards using the global 2-column grid defined in `resources/views/theme/component.blade.php`:
-- Container: `.stat-badge-grid` (2 equal columns, `gap: 6px`, top-aligned right below header).
+- Container: `.stat-badge-grid` (2 equal columns, `gap: 6px`, top-aligned right below header). Add `.stat-badge-grid-1col` for narrow cards that stack vertically in 1 column.
+- Labels wrap cleanly (`white-space: normal; word-break: break-word`) — never clip with `text-overflow: ellipsis` or collide with `.stat-badge-val`.
 - Omit top border/spacing when already separated by a sub-header: add `.stat-badge-grid-compact`.
 - Each badge uses `.badge.stat-pill-*` with left label and right bold value:
   ```html

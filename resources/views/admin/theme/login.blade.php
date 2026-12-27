@@ -8,11 +8,6 @@
     <!-- เรียกใช้ Asset และไลบรารีกลางของระบบ (Font Awesome, Bootstrap 5, ฟอนต์ Sarabun, eyepass.js) -->
     @include('theme.component')
 
-    <!-- ฟอนต์เสริม Prompt สำหรับหัวข้อ LOGIN สไตล์โมเดิร์น -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
     <style>
         /* =========================================================
            1. โครงสร้างพื้นฐานของหน้า Login (Override สีและ Layout จาก component)
@@ -24,7 +19,7 @@
         }
 
         body {
-            font-family: 'Prompt', 'Sarabun', sans-serif !important;
+            font-family: 'Sarabun', sans-serif !important;
             min-height: 100vh !important;
             display: flex !important;
             align-items: center !important;

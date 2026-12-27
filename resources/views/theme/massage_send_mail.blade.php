@@ -27,7 +27,7 @@
          [บล็อกส่วนหัวส่วนกลาง: Header Logo & System Name]
          ========================================================================= --}}
     <div style="text-align: center; margin-bottom: 20px;">
-        <h2 style="color: #0A2540; margin: 0; font-size: 22px;">CS-DocProject</h2>
+        <h2 style="color: #0A2540; margin: 0; font-size: 22px;">PC-CSMJU</h2>
         <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">ระบบฐานข้อมูลโครงงาน สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้</p>
     </div>
 
@@ -64,15 +64,20 @@
         </div>
 
     {{-- =========================================================================
-         [บล็อกที่ 2: อาจารย์ส่งกลับไปแก้ไข (ส่งหานักศึกษา) - ธีมสีแดง]
+         [บล็อกที่ 2: อาจารย์/เจ้าหน้าที่ส่งกลับไปแก้ไข (ส่งหานักศึกษา) - ธีมสีแดง]
          ========================================================================= --}}
     @elseif($currentType === 'revision')
+        @php
+            $isOfficerRev = !empty($isOfficerRevision)
+                || (isset($roleLabel) && $roleLabel === 'เจ้าหน้าที่')
+                || (isset($teacherName) && str_contains((string) $teacherName, 'เจ้าหน้าที่'));
+        @endphp
         <div style="padding: 20px; background: #fff5f5; border-radius: 8px; border: 1px solid #fed7d7;">
             <h3 style="color: #9b2c2c; margin: 0 0 12px 0; font-size: 15px;">
                 เรียนคุณ {{ $studentName ?? ($receiverName ?? 'นักศึกษาผู้จัดทำโครงงาน') }}
             </h3>
             <p style="color: #4a5568; font-size: 13.5px; line-height: 1.6; margin: 0 0 12px 0;">
-                อาจารย์ที่ปรึกษาได้ตรวจพิจารณาเล่มโครงงานแล้ว และมีคำสั่ง<strong>ส่งกลับมาให้ดำเนินการแก้ไข</strong> กรุณาเปิดระบบเพื่อตรวจสอบและแก้ไขเนื้อหา:
+                {{ $isOfficerRev ? 'เจ้าหน้าที่' : 'อาจารย์ที่ปรึกษา' }}ได้ตรวจพิจารณาเล่มโครงงานแล้ว และมีคำสั่ง<strong>ส่งกลับมาให้ดำเนินการแก้ไข</strong> กรุณาเปิดระบบเพื่อตรวจสอบและแก้ไขเนื้อหา:
             </p>
 
             <div style="background: #ffffff; padding: 14px; border-radius: 6px; border-left: 4px solid #DC2626; margin: 14px 0; border-top: 1px solid #fed7d7; border-right: 1px solid #fed7d7; border-bottom: 1px solid #fed7d7;">
@@ -80,7 +85,7 @@
                     โครงงาน: {{ $pTitle }}
                 </div>
                 <div style="font-size: 12.5px; color: #dc2626; margin-top: 4px; font-weight: 600;">
-                    อาจารย์ผู้สั่งแก้: {{ $teacherName ?? ($senderName ?? 'อาจารย์ที่ปรึกษา') }}
+                    {{ $isOfficerRev ? 'เจ้าหน้าที่ผู้สั่งแก้' : 'อาจารย์ผู้สั่งแก้' }}: {{ $teacherName ?? ($senderName ?? ($isOfficerRev ? 'เจ้าหน้าที่' : 'อาจารย์ที่ปรึกษา')) }}
                 </div>
                 @if(!empty($reason) || !empty($revisionNote))
                     <div style="font-size: 12.5px; color: #4a5568; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #fed7d7;">
@@ -195,6 +200,10 @@
                     ดูรายละเอียดโครงงาน
                 </a>
             </div>
+
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #2563eb;">{{ $targetUrl }}</a>
+            </p>
         </div>
 
     {{-- =========================================================================
@@ -314,6 +323,10 @@
                     เปิดดูเอกสารโครงงาน
                 </a>
             </div>
+
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #16a34a;">{{ $targetUrl }}</a>
+            </p>
         </div>
 
     {{-- =========================================================================
@@ -337,6 +350,10 @@
                     เข้าสู่ระบบเพื่อตรวจสอบ
                 </a>
             </div>
+
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #D97706;">{{ $targetUrl }}</a>
+            </p>
         </div>
 
     {{-- =========================================================================
@@ -365,6 +382,10 @@
                     เข้าสู่หน้าโครงงานของฉัน
                 </a>
             </div>
+
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #16a34a;">{{ $targetUrl }}</a>
+            </p>
 
             {{-- กล่องข้อความแจ้งเตือนสถานะการใช้งาน (ใช้ข้อความมาตรฐาน ป้องกันการถูกตรวจจับเป็นฟิชชิ่งโดยเมลองค์กร) --}}
             <div style="background: #f8fafc; padding: 10px 14px; border-radius: 6px; border: 1px dashed #cbd5e1; margin-top: 16px; font-size: 11.5px; color: #64748b; line-height: 1.5; text-align: center;">
@@ -411,9 +432,15 @@
                 <a href="{{ $targetUrl }}" target="_blank" style="color: #2563EB;">{{ $targetUrl }}</a>
             </p>
 
+            @php
+                $rawLoginUrl = $loginUrl ?? url('/login');
+                $safeLoginUrl = (str_contains($rawLoginUrl, 'localhost') || str_contains($rawLoginUrl, '127.0.0.1'))
+                    ? 'https://projects.csmju.com/login'
+                    : $rawLoginUrl;
+            @endphp
             <div style="background: #f1f5f9; padding: 10px 14px; border-radius: 6px; border: 1px dashed #cbd5e1; margin-top: 18px; font-size: 11.5px; color: #64748b; line-height: 1.6; text-align: center;">
                 * ลิงก์สำหรับกำหนดรหัสผ่านนี้มีอายุการใช้งาน <strong>30 วัน (1 เดือน)</strong> และใช้งานได้เพียงครั้งเดียว<br>
-                หากลิงก์หมดอายุ สามารถเข้าสู่หน้าเว็บ <a href="{{ url('/login') }}" target="_blank" style="color: #2563EB;">{{ url('/login') }}</a> แล้วกด <strong>"ลืมรหัสผ่าน"</strong> เพื่อตั้งรหัสผ่านใหม่ได้ด้วยตนเอง
+                หากลิงก์หมดอายุ สามารถเข้าสู่หน้าเว็บ <a href="{{ $safeLoginUrl }}" target="_blank" style="color: #2563EB;">{{ $safeLoginUrl }}</a> แล้วกด <strong>"ลืมรหัสผ่าน"</strong> เพื่อตั้งรหัสผ่านใหม่ได้ด้วยตนเอง
             </div>
         </div>
 
@@ -467,6 +494,9 @@
                     เข้าสู่ระบบเพื่อตรวจสอบ
                 </a>
             </div>
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #D97706;">{{ $targetUrl }}</a>
+            </p>
             <div style="background: #f8fafc; padding: 10px 14px; border-radius: 6px; border: 1px dashed #cbd5e1; margin-top: 16px; font-size: 11.5px; color: #64748b; line-height: 1.5; text-align: center;">
                 หากท่านไม่ได้เป็นผู้ร้องขอการเปลี่ยนแปลงนี้ กรุณาติดต่อผู้ดูแลระบบทันที
             </div>
@@ -498,6 +528,9 @@
                     เปิดดูโครงงานของฉัน
                 </a>
             </div>
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #D97706;">{{ $targetUrl }}</a>
+            </p>
         </div>
 
     {{-- =========================================================================
@@ -526,6 +559,9 @@
                     เข้าสู่ระบบเพื่อตรวจสอบ
                 </a>
             </div>
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #DC2626;">{{ $targetUrl }}</a>
+            </p>
         </div>
 
     {{-- =========================================================================
@@ -553,6 +589,9 @@
                     {{ $actionText ?? 'เปิดดูรายละเอียด' }}
                 </a>
             </div>
+            <p style="color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 0 0; text-align: center;">
+                หรือเข้าผ่านลิงก์: <a href="{{ $targetUrl }}" target="_blank" style="color: #2563EB;">{{ $targetUrl }}</a>
+            </p>
         </div>
     @endif
 
@@ -560,6 +599,6 @@
          [บล็อกส่วนท้ายส่วนกลาง: Footer Note]
          ========================================================================= --}}
     <div style="text-align: center; color: #94a3b8; font-size: 11px; margin-top: 20px; line-height: 1.4;">
-        อีเมลนี้ส่งจากระบบอัตโนมัติ (mail.csmju.com) กรุณาอย่าตอบกลับ
+        อีเมลนี้ส่งจากระบบอัตโนมัติ กรุณาอย่าตอบกลับ
     </div>
 </div>

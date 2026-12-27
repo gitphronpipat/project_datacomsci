@@ -12,36 +12,52 @@ use Illuminate\Support\Facades\Schema;
 class Dashboardcontroller extends Controller
 {
     /**
+     * ค้นหาโครงงานที่ใช้งานอยู่ล่าสุดของนักศึกษา (ไม่รวมโครงงาน cancel และคืน null หากสถานะนักศึกษาเป็น missing/cancelled/no_project)
+     */
+    private function findActiveStudentProject(?string $studentId): ?object
+    {
+        if (empty($studentId)) {
+            return null;
+        }
+
+        $studentRow = Schema::hasTable('student')
+            ? DB::table('student')->where('student_id', $studentId)->first()
+            : null;
+
+        if ($studentRow && in_array($studentRow->status_student ?? '', ['missing', 'cancelled', 'no_project'], true)) {
+            return null;
+        }
+
+        return DB::table('project_members')
+            ->join('projects', 'project_members.project_id', '=', 'projects.id')
+            ->leftJoin('admins as adv_pres', 'projects.advisor_president_id', '=', 'adv_pres.id')
+            ->leftJoin('admins as adv_com1', 'projects.advisor_committee_1_id', '=', 'adv_com1.id')
+            ->leftJoin('admins as adv_com2', 'projects.advisor_committee_2_id', '=', 'adv_com2.id')
+            ->select(
+                'projects.*',
+                'adv_pres.name as advisor_president_name',
+                'adv_com1.name as advisor_committee_1_name',
+                'adv_com2.name as advisor_committee_2_name'
+            )
+            ->where('project_members.student_id', $studentId)
+            ->where('projects.status_project', '!=', 'cancel')
+            ->orderByDesc('projects.project_year')
+            ->orderByDesc('projects.id')
+            ->first();
+    }
+
+    /**
      * แสดงหน้าหลัก Dashboard สำหรับนักศึกษา (Student)
      * ดึงข้อมูลโครงงาน สมาชิก อาจารย์ที่ปรึกษา และที่อยู่ไฟล์เอกสารสำหรับพรีวิว
      */
     public function index(Request $request)
     {
         $studentId = session('student_id');
-        $project = null;
+        $project = $this->findActiveStudentProject($studentId);
         $members = [];
         $docRecord = null;
         $docFileUrl = null;
         $hasDocFile = false;
-
-        // 1. ค้นหาข้อมูลโครงงานที่นักศึกษาคนนี้สังกัด
-        if ($studentId) {
-            $member = DB::table('project_members')->where('student_id', $studentId)->first();
-            if ($member) {
-                $project = DB::table('projects')
-                    ->leftJoin('admins as adv_pres', 'projects.advisor_president_id', '=', 'adv_pres.id')
-                    ->leftJoin('admins as adv_com1', 'projects.advisor_committee_1_id', '=', 'adv_com1.id')
-                    ->leftJoin('admins as adv_com2', 'projects.advisor_committee_2_id', '=', 'adv_com2.id')
-                    ->select(
-                        'projects.*',
-                        'adv_pres.name as advisor_president_name',
-                        'adv_com1.name as advisor_committee_1_name',
-                        'adv_com2.name as advisor_committee_2_name'
-                    )
-                    ->where('projects.id', $member->project_id)
-                    ->first();
-            }
-        }
 
         // 2. ถ้าพบโครงงาน ให้ดึงรายชื่อเพื่อนร่วมกลุ่ม และตรวจสอบไฟล์เอกสาร DOCX
         if ($project) {
@@ -228,13 +244,8 @@ class Dashboardcontroller extends Controller
             abort(403, 'กรุณาเข้าสู่ระบบก่อนดูเอกสาร');
         }
 
-        // ค้นหาโครงงานของนักศึกษา
-        $member = DB::table('project_members')->where('student_id', $studentId)->first();
-        if (!$member) {
-            abort(404, 'ไม่พบข้อมูลโครงงาน');
-        }
-
-        $project = DB::table('projects')->where('id', $member->project_id)->first();
+        // ค้นหาโครงงานที่ใช้งานอยู่ล่าสุดของนักศึกษา
+        $project = $this->findActiveStudentProject($studentId);
         if (!$project) {
             abort(404, 'ไม่พบข้อมูลโครงงาน');
         }

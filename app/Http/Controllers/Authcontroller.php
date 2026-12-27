@@ -83,18 +83,7 @@ class Authcontroller extends Controller
                 // ค้นหาในบัญชีนักศึกษา
                 $student = Studentmodel::find($userId);
                 if ($student && ($student->status === '1' || $student->status === 1)) {
-                    // [บล็อก: ตรวจสอบสถานะ missing / cancelled ก่อนสร้าง Session Auto-Login ให้นักศึกษา]
-                    if (($student->status_student ?? '') === 'missing' || self::isStudentProjectCancelled($student)) {
-                        $isCancelled = self::isStudentProjectCancelled($student);
-                        Cookie::queue(Cookie::forget('users_remember'));
-                        Cookie::queue(Cookie::forget('user_remember_username'));
-                        Cookie::queue(Cookie::forget('user_remember_password'));
-                        return redirect('/login')
-                            ->with('result', 'loginblock')
-                            ->with('message', $isCancelled
-                                ? 'โครงงานของท่านถูกยกเลิกแล้ว ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลระบบหรือเจ้าหน้าที่สาขาวิชา'
-                                : 'บัญชีนี้อยู่ในสถานะขาดการติดต่อหรือพ้นสภาพนักศึกษา ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อเจ้าหน้าที่สาขาวิชา');
-                    }
+                    // อนุญาตให้นักศึกษาทุกสถานะที่บัญชียังเปิดใช้งาน (status=1) รวมถึง missing/cancelled เข้าสู่ระบบได้ (หน้าหลักจะแสดงว่ายังไม่มีโครงงานที่ใช้งานอยู่)
                     $student->role = 'student';
                     $this->createAdminSession($student);
                     Log::info('Student auto-logged in via users_remember cookie: ' . ($student->student_id ?? $student->id));
@@ -228,29 +217,7 @@ class Authcontroller extends Controller
                 ->with('message', 'บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ');
         }
 
-        // [บล็อก: ตรวจสอบสถานะนักศึกษาที่ขาดการติดต่อ/พ้นสภาพ (missing) ห้ามเข้าสู่ระบบ]
-        // • ทำงานก่อน: ตรวจสอบสถานะเปิดใช้งานบัญชี (status)
-        // • การทำงาน: บล็อกนักศึกษาที่มีสถานะ status_student เป็น 'missing' ไม่ให้เข้าสู่ระบบ
-        // • ทำงานต่อ: ตรวจสอบสถานะโครงงานถูกยกเลิก (cancelled) และตรวจสอบรหัสผ่าน (Password)
-        if ($user->role === 'student' && ($user->status_student ?? '') === 'missing') {
-            SystemLogmodel::record('login_failed', "นักศึกษาพ้นสภาพ/ขาดการติดต่อ พยายามเข้าสู่ระบบ: {$username}", $user->id, 'student', $user->name ?? $user->student_id, 'failed');
-            return redirect()->back()
-                ->withInput($request->only('username'))
-                ->with('result', 'loginblock')
-                ->with('message', 'บัญชีนี้อยู่ในสถานะขาดการติดต่อหรือพ้นสภาพนักศึกษา ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อเจ้าหน้าที่สาขาวิชา');
-        }
-
-        // [บล็อก: ตรวจสอบนักศึกษาที่สถานะโครงงานถูกยกเลิก (cancelled / cancel) ห้ามเข้าสู่ระบบ]
-        // • ทำงานก่อน: ผ่านการตรวจสถานะ missing แล้ว
-        // • การทำงาน: เรียกเมธอดกลาง isStudentProjectCancelled() เพื่อเช็กทั้งสถานะนักศึกษาและโครงงานที่สังกัด
-        // • ทำงานต่อ: หากถูกยกเลิก ให้ดีดกลับหน้า Login พร้อมล้าง Auto-Login และแจ้งเตือน
-        if ($user->role === 'student' && self::isStudentProjectCancelled($user)) {
-            SystemLogmodel::record('login_failed', "นักศึกษาที่โครงงานถูกยกเลิกพยายามเข้าสู่ระบบ: {$username}", $user->id, 'student', $user->name ?? $user->student_id, 'failed');
-            return redirect()->back()
-                ->withInput($request->only('username'))
-                ->with('result', 'loginblock')
-                ->with('message', 'โครงงานของท่านถูกยกเลิกแล้ว ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลระบบหรือเจ้าหน้าที่สาขาวิชา');
-        }
+        // อนุญาตให้นักศึกษาสถานะ missing และ cancelled เข้าสู่ระบบได้ (หน้า Dashboard นักศึกษาจะแสดงว่าไม่มีโครงงานและห้ามเปิด Collabora; บล็อกเฉพาะบัญชี status=0 ด้านบน)
 
         if (!$this->verifyPassword($user, $password)) {
             SystemLogmodel::record('login_failed', "กรอกรหัสผ่านไม่ถูกต้อง: {$username}", $user->id, $user->role, $user->name ?? $user->username, 'failed');
@@ -951,13 +918,14 @@ class Authcontroller extends Controller
                 $studentName    = $student->name;
                 $studentId      = $student->student_id;
                 $resetUrl       = url('/reset-password/' . $token . '?email=' . urlencode($recipientEmail));
-                $loginUrl       = url('/login');
+                $rawLoginUrl    = url('/login');
+                $loginUrl       = (str_contains($rawLoginUrl, 'localhost') || str_contains($rawLoginUrl, '127.0.0.1')) ? 'https://projects.csmju.com/login' : $rawLoginUrl;
 
                 Mail::send([], [], function ($message) use ($recipientEmail, $studentName, $studentId, $resetUrl, $loginUrl) {
                     $html = "
                     <div style='font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;'>
                         <div style='text-align: center; margin-bottom: 20px;'>
-                            <h2 style='color: #0A2540; margin: 0;'>CS-DocProject</h2>
+                            <h2 style='color: #0A2540; margin: 0;'>PC-CSMJU</h2>
                             <p style='color: #64748b; font-size: 13px; margin: 4px 0 0 0;'>ระบบฐานข้อมูลโครงงาน สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้</p>
                         </div>
                         <div style='padding: 20px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;'>
@@ -1043,13 +1011,14 @@ class Authcontroller extends Controller
                 $recipientEmail = $admin->email;
                 $adminName      = $admin->name;
                 $resetUrl       = url('/reset-password/' . $token . '?email=' . urlencode($recipientEmail));
-                $loginUrl       = url('/login');
+                $rawLoginUrl    = url('/login');
+                $loginUrl       = (str_contains($rawLoginUrl, 'localhost') || str_contains($rawLoginUrl, '127.0.0.1')) ? 'https://projects.csmju.com/login' : $rawLoginUrl;
 
                 Mail::send([], [], function ($message) use ($recipientEmail, $adminName, $resetUrl, $loginUrl) {
                     $html = "
                     <div style='font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;'>
                         <div style='text-align: center; margin-bottom: 20px;'>
-                            <h2 style='color: #0A2540; margin: 0;'>CS-DocProject</h2>
+                            <h2 style='color: #0A2540; margin: 0;'>PC-CSMJU</h2>
                             <p style='color: #64748b; font-size: 13px; margin: 4px 0 0 0;'>ระบบฐานข้อมูลโครงงาน สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้</p>
                         </div>
                         <div style='padding: 20px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;'>
@@ -1062,6 +1031,10 @@ class Authcontroller extends Controller
                                     ตั้งรหัสผ่านใหม่
                                 </a>
                             </div>
+                            <p style='color: #64748b; font-size: 11.5px; word-break: break-all; margin: 12px 0 16px 0; text-align: center;'>
+                                หากปุ่มไม่ทำงาน สามารถคัดลอกลิงก์นี้ไปเปิดในเบราว์เซอร์:<br>
+                                <a href='{$resetUrl}' style='color: #2563EB;'>{$resetUrl}</a>
+                            </p>
                             <p style='color: #dc2626; font-size: 11.5px; margin: 0; text-align: center; line-height: 1.5;'>
                                 *ลิงก์สำหรับตั้งรหัสผ่านใหม่นี้มีอายุการใช้งาน 3 วัน และใช้งานได้เพียงครั้งเดียวเท่านั้น<br>
                                 (หากลิงก์หมดอายุ สามารถเข้าเว็บ <a href='{$loginUrl}' style='color: #2563EB;'>{$loginUrl}</a> แล้วกด \"ลืมรหัสผ่าน\" เพื่อรับลิงก์ใหม่ได้)

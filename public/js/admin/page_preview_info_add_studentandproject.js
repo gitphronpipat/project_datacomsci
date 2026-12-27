@@ -1783,7 +1783,7 @@ $(document).on('click', '#btnConfirmSave', function () {
 
     let historyNoticeHtml = '';
     if (existingHistory.length > 0) {
-        let historyListHtml = '<ul class="mb-0 ps-3 mt-1.5 text-dark" style="max-height: 120px; overflow-y: auto;">';
+        let historyListHtml = '<ul class="mb-0 ps-3 mt-1.5 text-dark" style="max-height: 130px; overflow-y: auto;">';
         existingHistory.forEach(function (h) {
             const sid = h.student_id;
             const sName = h.name ? h.name : '';
@@ -1792,9 +1792,18 @@ $(document).on('click', '#btnConfirmSave', function () {
             const projTitle = (h.projects && h.projects.length > 0) 
                 ? (h.projects[0].title_th || h.projects[0].title_en || 'โครงงานเดิม')
                 : 'โครงงานเดิม';
+
+            let actionText = 'ย้ายจากโครงงานเดิมมาเข้าโครงงานใหม่นี้ (บันทึกปลดออกในโครงงานเดิม)';
+            if (h.action_category === 'active_will_cancel') {
+                actionText = 'โครงงานเดิมที่ค้างอยู่จะถูกปรับเป็นยกเลิก และย้ายนักศึกษาไปโครงงานใหม่';
+            } else if (h.action_category === 'completed_keep') {
+                actionText = 'เคยผ่านโครงงานเดิมแล้ว — เพิ่มเข้าโครงงานใหม่โดยไม่กระทบโครงงานเดิม';
+            }
+
             historyListHtml += `<li class="mb-1">
                 <strong>${sid}</strong> ${sName}${sNick} 
-                <span class="text-muted small">(เคยทำปี ${pastYears}: <em>"${projTitle}"</em>)</span>
+                <span class="text-muted small">(ปี ${pastYears}: <em>"${projTitle}"</em>)</span>
+                <div class="text-secondary small" style="font-size: 0.75rem;">• ${actionText}</div>
             </li>`;
         });
         historyListHtml += '</ul>';
@@ -1802,12 +1811,11 @@ $(document).on('click', '#btnConfirmSave', function () {
         historyNoticeHtml = `
             <div class="alert border-0 py-2.5 px-3 rounded-3 text-start small mb-2.5 shadow-sm" style="border-left: 4px solid #0284c7 !important; background: #f0f9ff; color: #0c4a6e;">
                 <div class="d-flex align-items-center justify-content-between mb-1">
-                    <span class="fw-bold text-dark"><i class="fas fa-history text-info me-1.5"></i>  ตรวจพบนักศึกษาที่มีโครงงานเดิมในระบบ (${existingHistory.length} คน)</span>
-                    <span class="badge bg-info text-white rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">ยกเลิกของเดิมอัตโนมัติ</span>
+                    <span class="fw-bold text-dark"><i class="fas fa-history text-info me-1.5"></i> ตรวจพบนักศึกษาที่มีโครงงานเดิมในระบบ (${existingHistory.length} คน)</span>
                 </div>
                 ${historyListHtml}
                 <div class="small text-muted border-top border-info-subtle pt-1 mt-1.5" style="font-size: 0.76rem;">
-                    <i class="fas fa-info-circle text-info me-1"></i>สถานะโครงงานเดิมที่ค้างอยู่จะถูกปรับเป็น <b>"ยกเลิก (cancel)"</b> ให้อัตโนมัติ เพื่อเปิดทางให้โครงงานใหม่ของปีนี้
+                    <i class="fas fa-info-circle text-info me-1"></i>หมายเหตุ: เฉพาะโครงงานที่ค้างอยู่เท่านั้นที่จะถูกปรับเป็นยกเลิก (โครงงานที่ยกเลิกแล้วจะบันทึกปลดออก และโครงงานที่ผ่านสมบูรณ์แล้วจะไม่ถูกเปลี่ยนแปลง)
                 </div>
             </div>
         `;

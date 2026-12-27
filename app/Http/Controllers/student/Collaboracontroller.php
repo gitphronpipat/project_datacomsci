@@ -95,9 +95,16 @@ class Collaboracontroller extends Controller
         }
 
         // • ถ้าทราบรหัสนักศึกษา ($studentId) แต่ยังไม่ทราบรหัสโครงงาน ($projectId):
-        //   ให้เข้าไปค้นหาในตาราง project_members เพื่อดูว่านักศึกษาคนนี้สังกัดโครงงาน ID ไหน
+        //   ให้เลือกโครงงานล่าสุดที่ยังไม่ถูกยกเลิก (status_project != 'cancel')
         if ($studentId && !$projectId) {
-            $member = DB::table('project_members')->where('student_id', $studentId)->first();
+            $member = DB::table('project_members')
+                ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                ->where('project_members.student_id', $studentId)
+                ->where('projects.status_project', '!=', 'cancel')
+                ->orderByDesc('projects.project_year')
+                ->orderByDesc('projects.id')
+                ->select('project_members.project_id')
+                ->first();
             // • ถ้าพบข้อมูลการเป็นสมาชิกกลุ่ม: กำหนด $projectId ให้เป็น ID โครงงานของกลุ่มนั้น
             if ($member) {
                 $projectId = $member->project_id;
@@ -110,8 +117,8 @@ class Collaboracontroller extends Controller
             $project = DB::table('projects')->where('id', $projectId)->first();
         }
 
-        // • กรณีไม่มี project_id และ student_id ไม่ได้ผูกกลุ่ม: ดึงโครงงานล่าสุดในระบบมาเป็นตัวสำรอง (Fallback) ให้ทำงานได้
-        if (!$project) {
+        // • กรณีไม่ใช่บทบาทนักศึกษาและยังไม่มี projectId: ดึงโครงงานล่าสุดในระบบมาเป็นตัวสำรองให้ทดสอบได้ (ห้าม Fallback ให้นักศึกษาเห็นกลุ่มอื่นเด็ดขาด)
+        if (!$project && session('role') !== 'student') {
             $project = DB::table('projects')->orderBy('id', 'desc')->first();
         }
 
@@ -284,6 +291,34 @@ class Collaboracontroller extends Controller
      */
     public function editor(Request $request, $id = null)
     {
+        // [บล็อก: ตรวจสอบสิทธิ์นักศึกษาก่อนสร้างไฟล์เอกสาร (missing / cancelled / no_project หรือไม่มีกลุ่ม active)]
+        if (session('role') === 'student') {
+            $sidCheck = session('student_id');
+            if (!$sidCheck && session('id')) {
+                $sidCheck = DB::table('student')->where('id', session('id'))->value('student_id');
+            }
+            $stRow = $sidCheck ? DB::table('student')->where('student_id', $sidCheck)->first() : null;
+            if ($stRow && in_array($stRow->status_student ?? '', ['missing', 'cancelled', 'no_project'], true)) {
+                return redirect('/student')
+                    ->with('result', 'false')
+                    ->with('message', 'ยังไม่พบข้อมูลโครงงานที่ใช้งานอยู่ในระบบ กรุณาติดต่ออาจารย์ที่ปรึกษาหรือเจ้าหน้าที่');
+            }
+
+            $activeProjectId = $id ?: ($request->query('project_id') ?: null);
+            $hasActiveGroup = $sidCheck ? DB::table('project_members')
+                ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                ->where('project_members.student_id', $sidCheck)
+                ->where('projects.status_project', '!=', 'cancel')
+                ->when($activeProjectId, fn($q) => $q->where('projects.id', $activeProjectId))
+                ->exists() : false;
+
+            if (!$hasActiveGroup) {
+                return redirect('/student')
+                    ->with('result', 'false')
+                    ->with('message', 'ยังไม่พบข้อมูลโครงงานที่ใช้งานอยู่ในระบบ ไม่สามารถเปิดใช้งานเอกสาร Collabora ได้');
+            }
+        }
+
         $docInfo = $this->resolveDocumentInfo($request, $id);
 
         // [บล็อก: ตรวจสอบสถานะโครงงาน หากถูกยกเลิก (cancel) ห้ามเข้าใช้งานระบบพิมพ์เอกสาร]
@@ -329,12 +364,13 @@ class Collaboracontroller extends Controller
         // ทำงาน: คิวรีรายชื่อและรูปภาพของเพื่อนทุกคนในกลุ่มจากตาราง project_members และ student มาทำเป็น Map
         // ถัดไป: ส่งข้อมูล projectMembers ไปยังหน้า Blade สำหรับ Avatar Real-time
         $projectMembers = [];
-        // • ถ้ามี project_id: ให้ไปดึงรายชื่อเพื่อนร่วมกลุ่มโครงงานนี้ พร้อมชื่อจริงและรูปโปรไฟล์
+        $activeSubmissionMemberIds = [];
+        // • ถ้ามี project_id: ให้ไปดึงรายชื่อเพื่อนร่วมกลุ่มโครงงานนี้ พร้อมชื่อจริง รูปโปรไฟล์ และสถานะสมาชิกสำหรับนับสิทธิ์ส่งตรวจ
         if (!empty($docInfo['project_id'])) {
             $rawMembers = DB::table('project_members')
                 ->where('project_members.project_id', $docInfo['project_id'])
                 ->leftJoin('student', 'project_members.student_id', '=', 'student.student_id')
-                ->select('project_members.student_id', 'student.name', 'student.profile_picture')
+                ->select('project_members.student_id', 'student.name', 'student.profile_picture', 'student.status_student', 'student.status as account_status')
                 ->get();
 
             foreach ($rawMembers as $m) {
@@ -345,10 +381,17 @@ class Collaboracontroller extends Controller
                         $pic = str_replace('profile_image/', 'profile_image/student/', $pic);
                     }
                 }
+                $isInactiveMember = (($m->account_status !== null && (string) $m->account_status !== '1')
+                    || (($m->status_student ?? 'doing') === 'missing'));
+                if (!$isInactiveMember) {
+                    $activeSubmissionMemberIds[] = (string) $m->student_id;
+                }
                 $projectMembers[(string) $m->student_id] = [
                     'student_id' => (string) $m->student_id,
                     'name' => $m->name ?? $m->student_id,
                     'avatar' => $pic ? asset($pic) : '',
+                    'status_student' => $m->status_student ?? 'doing',
+                    'is_inactive_for_submission' => $isInactiveMember,
                 ];
             }
         }
@@ -424,17 +467,18 @@ class Collaboracontroller extends Controller
             $rawApprovals = [];
         }
 
-        $totalMembers = count($projectMembers);
+        $eligibleSubmissionMemberIds = count($activeSubmissionMemberIds) > 0 ? $activeSubmissionMemberIds : array_keys($projectMembers);
+        $totalMembers = count($eligibleSubmissionMemberIds);
         $approvedStudentIds = [];
         $approvalsMap = [];
         // [บล็อก 2.6: แยกแยะข้อมูลการยินยอมระหว่างรูปแบบ List เก่า กับ Key-Value ใหม่]
         // • ก่อนหน้า: มี $rawApprovals จาก json_decode('submission_approvals')
-        // • ทำงาน: แยกแยะรหัสนักศึกษา (Student ID) และเวลาที่กดยืนยัน (Timestamp) โดยไม่สับสนกับ key ตัวเลขอารบิก
+        // • ทำงาน: แยกแยะรหัสนักศึกษา (Student ID) และเวลาที่กดยืนยัน (Timestamp) โดยตัดสมาชิกที่พ้นสภาพ/ถูกระงับสิทธิ์ออกจากการนับโควตา
         // • ถัดไป: ส่ง $approvedStudentIds และ $approvalsMap ไปให้ Blade แสดง badge สีเขียว/เหลือง
         if (array_is_list($rawApprovals)) {
             foreach ($rawApprovals as $v) {
                 $sid = (string) $v;
-                if (!str_contains($sid, ':')) {
+                if (!str_contains($sid, ':') && in_array($sid, $eligibleSubmissionMemberIds, true)) {
                     $approvedStudentIds[] = $sid;
                     $approvalsMap[$sid] = null;
                 }
@@ -442,7 +486,7 @@ class Collaboracontroller extends Controller
         } else {
             foreach ($rawApprovals as $k => $v) {
                 $sid = (string) $k;
-                if (str_contains($sid, ':')) {
+                if (str_contains($sid, ':') || !in_array($sid, $eligibleSubmissionMemberIds, true)) {
                     continue;
                 }
                 $approvedStudentIds[] = $sid;
@@ -1696,7 +1740,14 @@ class Collaboracontroller extends Controller
             } elseif ($projectId) {
                 $query->where('project_id', $projectId);
             } else {
-                $member = DB::table('project_members')->where('student_id', $studentId)->first();
+                $member = DB::table('project_members')
+                    ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                    ->where('project_members.student_id', $studentId)
+                    ->where('projects.status_project', '!=', 'cancel')
+                    ->orderByDesc('projects.project_year')
+                    ->orderByDesc('projects.id')
+                    ->select('project_members.project_id')
+                    ->first();
                 if ($member) {
                     $query->where('project_id', $member->project_id);
                 }
@@ -1742,14 +1793,23 @@ class Collaboracontroller extends Controller
                 ], 422);
             }
 
-            // ดึงรายชื่อสมาชิกทั้งหมดในกลุ่มโครงงาน
+            // ดึงรายชื่อสมาชิกทั้งหมดในกลุ่มโครงงาน (ตัดสมาชิกที่ขาดการติดต่อ/พ้นสภาพ หรือบัญชีถูกระงับ ออกจากการนับจำนวนผู้มีสิทธิ์ส่งเล่ม)
             $memberRecords = DB::table('project_members')
                 ->where('project_members.project_id', $doc->project_id)
                 ->leftJoin('student', 'project_members.student_id', '=', 'student.student_id')
-                ->select('project_members.student_id', 'student.name', 'student.profile_picture')
+                ->select('project_members.student_id', 'student.name', 'student.profile_picture', 'student.status_student', 'student.status as account_status')
                 ->get();
 
-            $totalMembers = $memberRecords->count();
+            $activeMemberIds = $memberRecords->filter(function ($m) {
+                $accOk = ($m->account_status === null || (string) $m->account_status === '1');
+                $stuOk = (($m->status_student ?? 'doing') !== 'missing');
+                return $accOk && $stuOk;
+            })->pluck('student_id')->map(fn($id) => (string) $id)->values()->all();
+
+            $eligibleMemberIds = count($activeMemberIds) > 0
+                ? $activeMemberIds
+                : $memberRecords->pluck('student_id')->map(fn($id) => (string) $id)->values()->all();
+            $totalMembers = count($eligibleMemberIds);
 
             // ดึงข้อมูลการอนุมัติปัจจุบัน
             $rawApprovals = json_decode($doc->submission_approvals ?? '[]', true);
@@ -1759,20 +1819,20 @@ class Collaboracontroller extends Controller
 
             // [บล็อก 4.2: เตรียมข้อมูลการยินยอมให้อยู่ในรูป key-value: student_id => timestamp]
             // • ก่อนหน้า: ดึง JSON submission_approvals จากฐานข้อมูล
-            // • ทำงาน: กรองจับคู่รหัสนักศึกษากับวันเวลา โดยตัด key วันเวลาที่ผิดปกติทิ้ง และรองรับทั้งแบบ list เดิมกับ map ใหม่
+            // • ทำงาน: กรองจับคู่รหัสนักศึกษาที่ยังมีสิทธิ์ส่งตรวจกับวันเวลา โดยตัด key ผิดปกติและสมาชิกที่พ้นสภาพทิ้ง
             // • ถัดไป: เพิ่มหรือลบ (Toggle) การยินยอมของนักศึกษาคนปัจจุบัน
             $approvals = [];
             if (array_is_list($rawApprovals)) {
                 foreach ($rawApprovals as $v) {
                     $sid = (string) $v;
-                    if (!str_contains($sid, ':')) {
+                    if (!str_contains($sid, ':') && in_array($sid, $eligibleMemberIds, true)) {
                         $approvals[$sid] = now()->format('Y-m-d H:i:s');
                     }
                 }
             } else {
                 foreach ($rawApprovals as $k => $v) {
                     $sid = (string) $k;
-                    if (str_contains($sid, ':')) {
+                    if (str_contains($sid, ':') || !in_array($sid, $eligibleMemberIds, true)) {
                         continue;
                     }
                     $approvals[$sid] = is_string($v) ? $v : now()->format('Y-m-d H:i:s');
@@ -2257,9 +2317,6 @@ class Collaboracontroller extends Controller
 
                     $updateData['status'] = $finalStatus;
                     $updateData['submitted_at'] = now();
-                    if ($isPassed50) {
-                        $updateData['teacher_approvals'] = '[]';
-                    }
                     if (Schema::hasColumn('documents', 'version_history')) {
                         $updateData['version_history'] = json_encode($history, JSON_UNESCAPED_UNICODE);
                     }
@@ -2656,6 +2713,14 @@ class Collaboracontroller extends Controller
                     }
                 } elseif ($userRole === 'officer' || $userRole === 'admin') {
                     $proj = DB::table('projects')->where('id', $doc->project_id)->first();
+                    $isWaitingExam = ($doc->status === 'waiting_exam') ||
+                        ($proj && in_array($proj->status_project, ['waiting_exam_50', 'waiting_exam_100'], true));
+                    if ($isWaitingExam) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'โครงงานนี้อยู่ในขั้นรอผลสอบ (อนุญาตสอบแล้ว) จึงไม่สามารถส่งกลับไปให้นักศึกษาแก้ไขเอกสารได้ กรุณากดยกเลิกการอนุมัติก่อนหากต้องการย้อนขั้นตอน'
+                        ], 422);
+                    }
                     $isOfficerApproved = ($doc->status === 'approved' ||
                         ($proj && $proj->status_project === 'success') ||
                         ($proj && $proj->status_project === 'passed_50' && $doc->status !== 'forwarded_to_officer'));
@@ -3615,14 +3680,21 @@ class Collaboracontroller extends Controller
                 session('role') ?? 'teacher'
             );
 
+            $isOfficerRevision = ($roleLabel === 'เจ้าหน้าที่');
+            $notifType = $isOfficerRevision ? 'officer_revision' : 'revision';
+            $notifTitle = $isOfficerRevision ? 'เจ้าหน้าที่ส่งเล่มกลับมาให้คุณแก้ไข' : 'อาจารย์ส่งเล่มกลับมาให้แก้ไข';
+            $mailSubject = $isOfficerRevision
+                ? "แจ้งเตือนเจ้าหน้าที่ส่งเล่มโครงงานกลับมาให้แก้ไข — {$projectTitle}"
+                : "แจ้งเตือนอาจารย์ส่งเล่มโครงงานกลับมาให้แก้ไข — {$projectTitle}";
+
             foreach ($students as $std) {
                 // 1. ส่งการแจ้งเตือนลงกระดิ่ง In-App Notification
                 \App\Http\Controllers\Boxnotificationcontroller::send(
                     $std->id,
                     'student',
                     $projectId,
-                    'revision',
-                    'อาจารย์ส่งเล่มกลับมาให้แก้ไข',
+                    $notifType,
+                    $notifTitle,
                     $projectTitle,
                     $reviewUrl,
                     $userName
@@ -3634,9 +3706,11 @@ class Collaboracontroller extends Controller
                         $studentEmail = $std->email;
                         $studentName = $std->name;
 
-                        Mail::send([], [], function ($message) use ($studentEmail, $studentName, $userName, $roleLabel, $projectTitle, $reason, $reviewUrl) {
+                        Mail::send([], [], function ($message) use ($studentEmail, $studentName, $userName, $roleLabel, $isOfficerRevision, $mailSubject, $projectTitle, $reason, $reviewUrl) {
                             $html = view('theme.massage_send_mail', [
                                 'mailType' => 'revision',
+                                'isOfficerRevision' => $isOfficerRevision,
+                                'roleLabel' => $roleLabel,
                                 'studentName' => $studentName,
                                 'teacherName' => "{$userName} ({$roleLabel})",
                                 'projectTitle' => $projectTitle,
@@ -3646,7 +3720,7 @@ class Collaboracontroller extends Controller
 
                             $message
                                 ->to($studentEmail)
-                                ->subject("แจ้งเตือนอาจารย์ส่งเล่มโครงงานกลับมาให้แก้ไข — {$projectTitle}")
+                                ->subject($mailSubject)
                                 ->html($html);
                         });
 

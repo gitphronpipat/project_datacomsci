@@ -359,8 +359,9 @@ class Dashboardcontroller extends Controller
             }
 
             $externalAdvisors = $extQuery
-                ->select('project_special_advisors.name', DB::raw('COUNT(DISTINCT project_special_advisors.project_id) as total'))
-                ->groupBy('project_special_advisors.name')
+                ->select('project_special_advisors.name', 'projects.project_year', DB::raw('COUNT(DISTINCT project_special_advisors.project_id) as total'))
+                ->groupBy('project_special_advisors.name', 'projects.project_year')
+                ->orderByDesc('projects.project_year')
                 ->orderByDesc('total')
                 ->orderBy('project_special_advisors.name', 'asc')
                 ->get();

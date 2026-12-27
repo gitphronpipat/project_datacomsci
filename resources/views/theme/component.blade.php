@@ -24,6 +24,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 
+    {{-- iziToast สำหรับแจ้งเตือนมุมจอ (notify.blade.php) --}}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/izitoast/dist/css/iziToast.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/izitoast/dist/js/iziToast.min.js"></script>
+
     {{-- Script ของระบบ (แยกตามโมดูลอย่างเป็นระเบียบ) --}}
     <script src="{{ asset('js/table.js') }}"></script>
     <script src="{{ asset('js/deleteinfotable.js') }}"></script>
@@ -955,7 +959,7 @@
         .stat-card-title {
             font-size: 0.8125rem;
             font-weight: 600;
-            color: #64748b;
+            color: #64748b !important;
             letter-spacing: 0.01em;
         }
         /* กล่องไอคอนมนสีพาสเทลอ่อน */
@@ -1007,7 +1011,7 @@
             color: #334155 !important;
         }
 
-        /* กริดป้ายสถานะมาตรฐานในการ์ดสถิติทุกหน้า (2 คอลัมน์เท่ากัน ชิดบน ชื่อซ้าย-เลขขวา) */
+        /* กริดป้ายสถานะมาตรฐานในการ์ดสถิติทุกหน้า (2 คอลัมน์เท่ากัน ชิดบน ชื่อซ้าย-เลขขวา ไม่ตัดคำชนตัวเลข) */
         .stat-badge-grid,
         .ov-badge-grid {
             display: grid;
@@ -1017,6 +1021,9 @@
             padding-top: 0.65rem;
             margin-top: 0.5rem;
             border-top: 1px solid #f1f5f9;
+        }
+        .stat-badge-grid-1col {
+            grid-template-columns: 1fr;
         }
         .stat-badge-grid-compact {
             padding-top: 0;
@@ -1028,30 +1035,37 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 4px;
+            gap: 6px;
             width: 100%;
-            padding: 5px 6px;
+            padding: 5px 7px;
             font-size: 11px;
             font-weight: 500;
-            line-height: 1.25;
+            line-height: 1.3;
             border-radius: 8px;
             text-align: left;
-            white-space: nowrap;
-            overflow: hidden;
+            white-space: normal;
+            overflow: visible;
             color: #334155 !important;
         }
         .stat-badge-label,
         .ov-badge-label {
             display: inline-flex;
             align-items: center;
+            gap: 4px;
             min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            white-space: normal;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+        .stat-badge-label i,
+        .ov-badge-label i {
+            flex-shrink: 0;
         }
         .stat-badge-val,
         .ov-badge-val {
             font-weight: 700;
             flex-shrink: 0;
+            margin-left: auto;
         }
         .stat-badge-span-2,
         .ov-badge-span-2 {
@@ -1149,6 +1163,13 @@
             flex-wrap: wrap;
             gap: 8px;
         }
+
+        /* คลาสระยะห่างเสริมให้รองรับทศนิยม (.5) ที่ใช้ใน Bootstrap 5.3 เพื่อไม่ให้ไอคอน/ป้าย/ข้อความชิดติดกัน */
+        .gap-1\.5 { gap: 0.375rem !important; }
+        .gap-2\.5 { gap: 0.625rem !important; }
+        .me-0\.5 { margin-right: 0.25rem !important; }
+        .px-2\.5 { padding-left: 0.625rem !important; padding-right: 0.625rem !important; }
+        .py-1\.5 { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
     </style>
 
 

@@ -120,6 +120,25 @@
             ],
         ],
 
+        // 2.4.1 เจ้าหน้าที่ส่งเล่มกลับไปแก้ไข (แจ้งเตือนนักศึกษาแยกคำกับอาจารย์)
+        'officer_revision' => [
+            'icon'        => 'fas fa-undo-alt',
+            'color_class' => 'bg-danger-subtle text-danger',
+            'badge_text'  => 'เจ้าหน้าที่ส่งแก้ไข',
+            'titles' => [
+                'student' => 'เจ้าหน้าที่ส่งเล่มกลับมาให้คุณแก้ไข',
+                'teacher' => 'เจ้าหน้าที่ส่งเล่มกลับไปให้นักศึกษาแก้ไข',
+                'officer' => 'ส่งเล่มกลับไปให้นักศึกษาแก้ไขแล้ว',
+                'admin'   => 'เจ้าหน้าที่ส่งเล่มกลับไปให้นักศึกษาแก้ไข',
+            ],
+            'messages' => [
+                'student' => 'เจ้าหน้าที่ได้ส่งเล่มโครงงานกลับมา กรุณาเปิด Collabora เพื่อตรวจสอบและแก้ไข',
+                'teacher' => 'เจ้าหน้าที่ส่งเล่มโครงงานกลับเป็นแบบร่าง เพื่อให้นักศึกษาดำเนินการแก้ไข',
+                'officer' => 'ระบบได้ส่งเล่มโครงงานกลับให้นักศึกษาแก้ไขแล้ว',
+                'admin'   => 'เจ้าหน้าที่ส่งเล่มโครงงานกลับเป็นแบบร่าง (Draft)',
+            ],
+        ],
+
         // 2.5 นักศึกษากดยกเลิกการส่งเล่มเพื่อกลับไปแก้ไข
         'recall_submission' => [
             'icon'        => 'fas fa-undo',
@@ -142,7 +161,7 @@
         // 2.6 ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเอกสาร
         'cancel_revision' => [
             'icon'        => 'fas fa-times-circle',
-            'color_class' => 'bg-info-subtle text-info',
+            'color_class' => 'bg-info-subtle text-info-emphasis',
             'badge_text'  => 'ยกเลิกส่งแก้ไข',
             'titles' => [
                 'student' => 'อาจารย์/เจ้าหน้าที่ยกเลิกคำสั่งแก้ไขเอกสาร',
@@ -347,7 +366,7 @@
         // 5. เจ้าหน้าที่อนุมัติผ่านการสอบก้าวหน้า 50%
         'passed_50' => [
             'icon'        => 'fas fa-chart-line',
-            'color_class' => 'bg-info-subtle text-info',
+            'color_class' => 'bg-info-subtle text-info-emphasis',
             'badge_text'  => 'ผ่าน 50%',
             'titles' => [
                 'student' => 'ยินดีด้วย! โครงงานผ่านการสอบก้าวหน้า 50% แล้ว',
@@ -442,7 +461,7 @@
         // 9. แอดมินแก้ไขข้อมูลหรือเปลี่ยนสถานะโครงงาน
         'project_updated' => [
             'icon'        => 'fas fa-edit',
-            'color_class' => 'bg-info-subtle text-info',
+            'color_class' => 'bg-info-subtle text-info-emphasis',
             'badge_text'  => 'อัปเดตโครงงาน',
             'titles' => [
                 'student' => 'ข้อมูลหรือสถานะโครงงานของคุณถูกอัปเดต',
@@ -945,7 +964,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let title   = item.title;
         let message = item.message;
         let icon    = 'fas fa-bell';
-        let color   = 'bg-info-subtle text-info';
+        let color   = 'bg-info-subtle text-info-emphasis';
         let badge   = 'แจ้งเตือน';
 
         if (template) {

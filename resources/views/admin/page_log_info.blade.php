@@ -136,7 +136,7 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="log-stat-card">
                 <div>
-                    <div class="text-muted small fw-medium mb-1">กิจกรรมทั้งหมด</div>
+                    <div class="stat-card-title mb-1">กิจกรรมทั้งหมด</div>
                     <h3 class="fw-bold mb-0 text-dark">{{ number_format($totalLogs) }}</h3>
                     <div class="text-muted" style="font-size: 11px; margin-top: 2px;">บันทึกสะสมทั้งหมดในระบบ</div>
                 </div>
@@ -150,7 +150,7 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="log-stat-card">
                 <div>
-                    <div class="text-muted small fw-medium mb-1">เข้าสู่ระบบวันนี้</div>
+                    <div class="stat-card-title mb-1">เข้าสู่ระบบวันนี้</div>
                     <h3 class="fw-bold mb-0 text-success">{{ number_format($todayLogins) }}</h3>
                     <div class="text-success" style="font-size: 11px; margin-top: 2px;">
                         <i class="fas fa-arrow-up me-1"></i>ผู้ใช้งานประจำวัน
@@ -166,7 +166,7 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="log-stat-card">
                 <div>
-                    <div class="text-muted small fw-medium mb-1">ส่งอีเมลวันนี้</div>
+                    <div class="stat-card-title mb-1">ส่งอีเมลวันนี้</div>
                     <h3 class="fw-bold mb-0 text-primary">{{ number_format($todayMails) }}</h3>
                     <div class="text-muted" style="font-size: 11px; margin-top: 2px;">รีเซ็ตรหัส & แจ้งตรวจเล่ม</div>
                 </div>
@@ -180,7 +180,7 @@
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="log-stat-card">
                 <div>
-                    <div class="text-muted small fw-medium mb-1">ความปลอดภัย/แจ้งเตือน</div>
+                    <div class="stat-card-title mb-1">ความปลอดภัย/แจ้งเตือน</div>
                     <h3 class="fw-bold mb-0 {{ $totalFailed > 0 ? 'text-danger' : 'text-secondary' }}">{{ number_format($totalFailed) }}</h3>
                     <div class="{{ $totalFailed > 0 ? 'text-danger' : 'text-muted' }}" style="font-size: 11px; margin-top: 2px;">
                         <i class="fas fa-shield-alt me-1"></i>เข้าสู่ระบบไม่ผ่าน/ผิดปกติ

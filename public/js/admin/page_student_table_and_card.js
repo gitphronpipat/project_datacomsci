@@ -156,20 +156,20 @@ $(document).ready(function () {
         const $statusSelect = $('#selectFilterProjectGroupStatus');
         if ($statusSelect.length === 0) return;
 
-        const $opt50 = $statusSelect.find('option[value="passed_50"]');
+        const $opt50 = $statusSelect.find('option[value="waiting_exam_50"], option[value="passed_50"]');
         if (isCoop) {
-            // รีเซ็ตค่ากลับเป็นทุกสถานะก่อนสั่ง disabled
-            if ($statusSelect.val() === 'passed_50' || $opt50.is(':selected')) {
+            // รีเซ็ตค่ากลับเป็นทุกสถานะก่อนสั่งซ่อน
+            if (['waiting_exam_50', 'passed_50'].includes($statusSelect.val()) || $opt50.is(':selected')) {
                 $statusSelect.val('');
             }
-            $opt50.prop('disabled', true).hide();
+            $opt50.prop('disabled', true).addClass('d-none').hide();
         } else {
-            $opt50.prop('disabled', false).show();
+            $opt50.prop('disabled', false).removeClass('d-none').show();
         }
 
         const $wrapper = $statusSelect.next('.custom-select-wrapper');
         if ($wrapper.length > 0) {
-            const $customOpt50 = $wrapper.find('.custom-select-option[data-val="passed_50"]');
+            const $customOpt50 = $wrapper.find('.custom-select-option[data-val="waiting_exam_50"], .custom-select-option[data-val="passed_50"]');
             // ต้องสลับคลาส d-none/d-flex เพราะ d-flex ใช้ !important ทำให้ .hide() เดิมไม่ทำงาน
             $customOpt50.toggleClass('d-none', isCoop).toggleClass('d-flex', !isCoop);
         }

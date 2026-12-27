@@ -262,14 +262,14 @@
         background: #dcfce7;
     }
 
-    /* ปุ่มขยายเต็มจอ */
+    /* ปุ่มขยายเต็มจอ (Solid Darken Hover) */
     .btn-fullscreen {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #f8fafc;
-        color: #475569;
-        border: 1px solid #cbd5e1;
+        background: #475569;
+        color: #ffffff;
+        border: 1px solid #475569;
         padding: 7px 14px;
         border-radius: 8px;
         font-size: 13.5px;
@@ -279,8 +279,9 @@
     }
 
     .btn-fullscreen:hover {
-        background: #e2e8f0;
-        color: #0f172a;
+        background: #334155;
+        border-color: #334155;
+        color: #ffffff;
     }
 
     /* ปุ่มวงกลมคู่มือการใช้งาน Collabora */
@@ -869,7 +870,7 @@
                 $isDocApproved = in_array($curProjStatus, ['success', 'completed', 'publish']) || (in_array($docStatusVal, ['approved', 'success_approved', 'publish']) && $curProjStatus !== 'passed_50');
             @endphp
             @if($curProjStatus === 'passed_50')
-                <span class="badge bg-info-subtle text-info border border-info d-inline-flex align-items-center gap-1 shadow-2xs rounded-pill" style="font-size: 11.5px; padding: 4px 10px;" title="ผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว กำลังจัดทำรอบ 100%">
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle d-inline-flex align-items-center gap-1 shadow-2xs rounded-pill" style="font-size: 11.5px; padding: 4px 10px;" title="ผ่านการสอบก้าวหน้า 50% เรียบร้อยแล้ว กำลังจัดทำรอบ 100%">
                     <i class="fas fa-check-circle"></i> ผ่าน 50 แล้ว
                 </span>
             @elseif($curProjStatus === 'publish' || $docStatusVal === 'publish')
@@ -885,7 +886,7 @@
                 <span class="badge bg-warning text-dark border border-warning d-inline-flex align-items-center gap-1 shadow-2xs" style="font-size: 11px; padding: 4px 9px;">
                     <i class="fas fa-history text-danger"></i> ประวัติเวอร์ชัน {{ $viewVersion }} (โหมดอ่านอย่างเดียว)
                 </span>
-                <a href="{{ route('collabora.index') }}" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5 py-1 text-decoration-none shadow-2xs" style="font-size: 11px;">
+                <a href="{{ route('collabora.index') }}" class="btn btn-xs btn-secondary rounded-pill px-2.5 py-1 text-decoration-none shadow-sm" style="font-size: 11px;">
                     <i class="fas fa-arrow-left me-1"></i> กลับสู่ปัจจุบัน (v{{ $currentVersion ?? 1 }})
                 </a>
                 @php
@@ -962,11 +963,11 @@
 
             <!-- ปุ่มดาวน์โหลดเอกสาร Word (.docx กระจายแบบไทย) -->
             <a href="{{ route('collabora.download.word', ['id' => null, 'version' => !empty($isSnapshotVersion) ? $viewVersion : ($docInfo['current_version'] ?? 1)]) }}" 
-               class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1 shadow-2xs text-decoration-none" 
+               class="btn btn-sm btn-secondary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-sm text-decoration-none" 
                style="font-size: 11.5px; height: 32px;"
                title="ดาวน์โหลดไฟล์ .docx (จัดกระจายแบบไทยแท้)">
-                <i class="fas fa-download text-primary"></i>
-                <span class="d-none d-md-inline fw-medium text-dark">ดาวน์โหลด .docx</span>
+                <i class="fas fa-download"></i>
+                <span class="d-none d-md-inline fw-medium">ดาวน์โหลด .docx</span>
             </a>
 
             <!-- ปุ่มขยายเต็มจอ -->
@@ -1129,8 +1130,12 @@
                                     </div>
                                 </div>
 
-                                <div class="member-status-box ms-2 flex-shrink-0" id="statusBox-{{ $mIdStr }}">
-                                    @if($isApproved)
+                                <div class="member-status-box ms-2 flex-shrink-0" id="statusBox-{{ $mIdStr }}" @if(!empty($m['is_inactive_for_submission'])) data-inactive="1" @endif>
+                                    @if(!empty($m['is_inactive_for_submission']))
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2.5 py-1.5 rounded-pill d-inline-flex align-items-center gap-1" style="font-size: 11px;">
+                                            <i class="fas fa-user-slash"></i> พ้นสภาพ/ระงับสิทธิ์ (ไม่นับรวม)
+                                        </span>
+                                    @elseif($isApproved)
                                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 rounded-pill d-inline-flex align-items-center gap-1" style="font-size: 11px;">
                                             <i class="fas fa-check-circle"></i> ยืนยันแล้ว
                                             @if($approvedTime)
@@ -1152,12 +1157,20 @@
                 <div class="text-muted small text-center" style="font-size: 11.5px; line-height: 1.5;" id="subFooterNote">
                     @if($isFullySubmitted)
                         @if(!empty($canRecall))
-                            <i class="fas fa-info-circle me-1 text-primary"></i> สามารถกดยกเลิกการส่งเพื่อดึงเล่มกลับมาแก้ไขได้ <b>ตราบใดที่ยังไม่มีอาจารย์ท่านใดกดอนุมัติ</b>
+                            @if(!empty($isReturnedByOfficer))
+                                <i class="fas fa-info-circle me-1 text-primary"></i> สามารถกดยกเลิกการส่งเพื่อดึงเล่มกลับมาแก้ไขได้ <b>ตราบใดที่เจ้าหน้าที่ยังไม่ได้อนุมัติขั้นตอนนี้</b>
+                            @else
+                                <i class="fas fa-info-circle me-1 text-primary"></i> สามารถกดยกเลิกการส่งเพื่อดึงเล่มกลับมาแก้ไขได้ <b>ตราบใดที่ยังไม่มีอาจารย์ท่านใดกดอนุมัติ</b>
+                            @endif
                         @else
                             <i class="fas fa-lock me-1 text-warning"></i> {{ $recallBlockedReason ?: 'ไม่สามารถกดดึงเล่มกลับได้ในสถานะนี้' }}
                         @endif
                     @else
-                        <i class="fas fa-info-circle me-1 text-primary"></i> หากส่งแล้วมีอาจารย์ท่านใดกดอนุมัติ <b>จะไม่สามารถกดดึงเล่มกลับเองได้</b> (รวมถึงกรณีอาจารย์ท่านหนึ่งตีกลับมาให้แก้ แต่มีอาจารย์ท่านอื่นอนุมัติไว้ก่อนหน้าแล้ว)
+                        @if(!empty($isReturnedByOfficer))
+                            <i class="fas fa-info-circle me-1 text-primary"></i> เมื่อสมาชิกทุกคนกดยืนยันครบ ระบบจะ<b>ส่งเล่มที่แก้ไขกลับไปยังเจ้าหน้าที่โดยตรง</b> (ไม่ต้องรออาจารย์อนุมัติใหม่)
+                        @else
+                            <i class="fas fa-info-circle me-1 text-primary"></i> หากส่งแล้วมีอาจารย์ท่านใดกดอนุมัติ <b>จะไม่สามารถกดดึงเล่มกลับเองได้</b> (รวมถึงกรณีอาจารย์ท่านหนึ่งตีกลับมาให้แก้ แต่มีอาจารย์ท่านอื่นอนุมัติไว้ก่อนหน้าแล้ว)
+                        @endif
                     @endif
                 </div>
             </div>
@@ -1167,7 +1180,7 @@
                 <div id="subActionBtnContainer">
                     @if($isFullySubmitted)
                         @if(!empty($canRecall))
-                            <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
+                            <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
                                 <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
                             </button>
                         @else
@@ -1176,7 +1189,7 @@
                             </button>
                         @endif
                     @elseif($hasCurrentApproved)
-                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
+                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                             <i class="fas fa-undo me-1"></i> ยกเลิกการยืนยันของฉัน
                         </button>
                     @else
@@ -1237,7 +1250,7 @@
                     [
                         'title' => 'ขั้นตอนการทำงานระบบ — สหกิจศึกษา (Co-op : 4 ขั้นตอน)',
                         'icon' => 'fas fa-briefcase',
-                        'badge_class' => 'bg-info-subtle text-info',
+                        'badge_class' => 'bg-info-subtle text-info-emphasis',
                         'border_class' => 'border-info-subtle',
                         'type' => 'list',
                         'description' => 'สหกิจศึกษาไม่มีรอบสอบ 50% จะดำเนินการสอบ 100% รอบเดียวตามลำดับดังนี้:',
@@ -1279,7 +1292,7 @@
                     [
                         'title' => 'การยืนยันส่งเล่มตรวจร่วมกัน (Group Co-Approval)',
                         'icon' => 'fas fa-file-signature',
-                        'badge_class' => 'bg-info-subtle text-info',
+                        'badge_class' => 'bg-info-subtle text-info-emphasis',
                         'type' => 'text',
                         'description' => 'เมื่อเล่มพร้อมส่งตรวจ สมาชิกในกลุ่มทุกคนต้องคลิกปุ่ม "ส่งตรวจ" เพื่อยืนยัน เมื่อครบ 100% ระบบจะสร้างเวอร์ชันสำรองและล็อกเป็นโหมดอ่านอย่างเดียวเพื่อส่งให้อาจารย์ที่ปรึกษา',
                     ],
@@ -2099,6 +2112,7 @@
         // 3. อัปเดตกล่องสถานะของสมาชิกทุกคนใน Modal
         const approvals = data.approvals || {};
         document.querySelectorAll('[id^="statusBox-"]').forEach(box => {
+            if (box.dataset.inactive === '1') return;
             const studentId = box.id.replace('statusBox-', '');
             if (approvals[studentId]) {
                 const timeStr = approvals[studentId];
@@ -2127,25 +2141,30 @@
         const btnContainer = document.getElementById('subActionBtnContainer');
         const footerNote = document.getElementById('subFooterNote');
         const isCompleted = (data.is_fully_submitted || (typeof data.approved_count !== 'undefined' && data.total_members > 0 && data.approved_count >= data.total_members));
+        const isReturnedByOfficer = {{ !empty($isReturnedByOfficer) ? 'true' : 'false' }};
 
         if (footerNote) {
             if (isCompleted) {
-                footerNote.innerHTML = '<i class="fas fa-info-circle me-1 text-primary"></i> สมาชิกทุกคนยืนยันส่งเล่มเรียบร้อยแล้ว (สามารถกดยกเลิกการส่งเพื่อดึงเล่มกลับมาแก้ไขได้)';
+                footerNote.innerHTML = isReturnedByOfficer
+                    ? '<i class="fas fa-info-circle me-1 text-primary"></i> สมาชิกทุกคนยืนยันส่งเล่มกลับไปยังเจ้าหน้าที่เรียบร้อยแล้ว (สามารถกดยกเลิกการส่งได้ตราบใดที่เจ้าหน้าที่ยังไม่อนุมัติ)'
+                    : '<i class="fas fa-info-circle me-1 text-primary"></i> สมาชิกทุกคนยืนยันส่งเล่มเรียบร้อยแล้ว (สามารถกดยกเลิกการส่งเพื่อดึงเล่มกลับมาแก้ไขได้)';
             } else {
-                footerNote.innerHTML = '<i class="fas fa-info-circle me-1 text-primary"></i> สามารถยกเลิกการยืนยันได้ตลอดเวลา ตราบใดที่เพื่อนในกลุ่มยังกดยืนยันไม่ครบทุกคน';
+                footerNote.innerHTML = isReturnedByOfficer
+                    ? '<i class="fas fa-info-circle me-1 text-primary"></i> เมื่อสมาชิกทุกคนกดยืนยันครบ ระบบจะ<b>ส่งเล่มที่แก้ไขกลับไปยังเจ้าหน้าที่โดยตรง</b> (สามารถยกเลิกการยืนยันได้ตลอดเวลาตราบใดที่ยังกดไม่ครบทุกคน)'
+                    : '<i class="fas fa-info-circle me-1 text-primary"></i> สามารถยกเลิกการยืนยันได้ตลอดเวลา ตราบใดที่เพื่อนในกลุ่มยังกดยืนยันไม่ครบทุกคน';
             }
         }
 
         if (btnContainer) {
             if (isCompleted) {
                 btnContainer.innerHTML = `
-                    <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
+                    <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
                         <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
                     </button>
                 `;
             } else if (data.has_current_approved) {
                 btnContainer.innerHTML = `
-                    <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
+                    <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                         <i class="fas fa-undo me-1"></i> ยกเลิกการยืนยันของฉัน
                     </button>
                 `;

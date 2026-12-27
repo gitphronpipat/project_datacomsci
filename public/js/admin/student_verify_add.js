@@ -347,6 +347,15 @@
             // ------------------------------------------------------------------
             // 5.2 สแกนความผิดปกติระดับ "นักศึกษา" (Student-level)
             // ------------------------------------------------------------------
+            const existingHistoryMap = {};
+            if (Array.isArray(data.existing_history)) {
+                data.existing_history.forEach(function (h) {
+                    if (h && h.student_id) {
+                        existingHistoryMap[String(h.student_id).trim()] = h;
+                    }
+                });
+            }
+
             const studentsList = Array.isArray(data.students)
                 ? data.students
                 : Object.values(data.students || {});
@@ -354,6 +363,29 @@
             studentsList.forEach(function (s, sIdx) {
                 const sid = String(s.student_id || '').trim();
                 const studentIssues = self.verifyStudent(s);
+
+                // แจ้งเตือนนักศึกษาที่ถูกนำเข้ากลุ่มใหม่และมีประวัติโครงงานเดิมในระบบ (ระดับ warning — ยังนำเข้าได้)
+                const hasProjectInCsv = (s.status_student !== 'no_project' && !!s.project_no);
+                const hist = sid ? existingHistoryMap[sid] : null;
+                if (hasProjectInCsv && hist) {
+                    const oldTitles = Array.isArray(hist.projects) && hist.projects.length > 0
+                        ? hist.projects.map(function (pr) { return pr.title_th || pr.title_en || 'โครงงานเดิม'; }).join(', ')
+                        : 'โครงงานเดิมในระบบ';
+                    let histDesc = '';
+                    if (hist.action_category === 'active_will_cancel') {
+                        histDesc = 'มีโครงงานเดิมค้างอยู่ (' + oldTitles + ') — หากนำเข้า โครงงานเดิมจะถูกปรับเป็นยกเลิก และย้ายนักศึกษาไปโครงงานใหม่ (ปลดชื่อออกจากโครงงานเดิม)';
+                    } else if (hist.action_category === 'completed_keep') {
+                        histDesc = 'เคยผ่านโครงงาน/สหกิจเดิมแล้ว (' + oldTitles + ') — เพิ่มเข้าโครงงานใหม่โดยไม่กระทบโครงงานเดิม';
+                    } else {
+                        histDesc = 'ย้ายจากโครงงานเดิม (' + oldTitles + ') มาเข้าโครงงานใหม่นี้ (โครงงานเดิมจะบันทึกว่าถูกปลดออก)';
+                    }
+                    studentIssues.push({
+                        code: 'existing_project_history',
+                        severity: 'warning',
+                        badge: '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5"><i class="fas fa-history me-1"></i>เคยมีโครงงานในระบบ</span>',
+                        desc: histDesc
+                    });
+                }
 
                 // ตรวจสอบรหัสนักศึกษาซ้ำในไฟล์ (Critical — ห้ามนำเข้าซ้ำ/ทับกัน)
                 if (sid) {

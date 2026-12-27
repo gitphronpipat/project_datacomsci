@@ -62,10 +62,6 @@ $activeTitle = $result && isset($titles[$result]) ? $titles[$result] : 'แจ�
 $activeIcon = $result && isset($customIcons[$result]) ? $customIcons[$result] : '';
 ?>
 
-<!-- iziToast CSS & JS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/izitoast/dist/css/iziToast.min.css">
-<script src="https://cdn.jsdelivr.net/npm/izitoast/dist/js/iziToast.min.js"></script>
-
 <style>
     /* ปรับแต่งขนาดกล่องแจ้งเตือน iziToast ให้กะทัดรัด พอดีตา สไตล์ Modern Compact */
     .iziToast { 

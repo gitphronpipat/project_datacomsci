@@ -93,11 +93,6 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
             // ถ้าไม่พบ ให้ค้นหาในตารางนักศึกษา
             $student = Studentmodel::find($userId);
             if ($student && ($student->status === '1' || $student->status === 1)) {
-                // ป้องกันนักศึกษาที่ขาดการติดต่อ (missing) หรือโครงงานถูกยกเลิก (cancelled/cancel) ไม่ให้เข้าสู่ระบบอัตโนมัติจาก Cookie
-                if (($student->status_student ?? '') === 'missing' || \App\Http\Controllers\Authcontroller::isStudentProjectCancelled($student)) {
-                    Cookie::queue(Cookie::forget('users_remember'));
-                    return false;
-                }
                 session([
                     'logged_in' => true,
                     'id' => $student->id,
@@ -122,6 +117,7 @@ if (!function_exists('authenticateUserFromSessionOrCookie')) {
  * Middleware ตรวจสอบสิทธิ์เฉพาะผู้ดูแลระบบ (Admin Only)
  * ป้องกันไม่ให้ Teacher, Officer หรือ Student ทะลุเข้าสู่ระบบแอดมิน 100%
  */
+if (!class_exists('AdminAuthMiddleware')) {
 class AdminAuthMiddleware
 {
     public function handle(Request $request, Closure $next)
@@ -159,10 +155,12 @@ class AdminAuthMiddleware
         return $next($request);
     }
 }
+}
 
 /**
  * Middleware ตรวจสอบสิทธิ์เฉพาะอาจารย์ (Teacher)
  */
+if (!class_exists('TeacherAuthMiddleware')) {
 class TeacherAuthMiddleware
 {
     public function handle(Request $request, Closure $next)
@@ -192,10 +190,12 @@ class TeacherAuthMiddleware
         return $next($request);
     }
 }
+}
 
 /**
  * Middleware ตรวจสอบสิทธิ์เฉพาะเจ้าหน้าที่ (Officer)
  */
+if (!class_exists('OfficerAuthMiddleware')) {
 class OfficerAuthMiddleware
 {
     public function handle(Request $request, Closure $next)
@@ -245,10 +245,12 @@ class OfficerAuthMiddleware
         return $next($request);
     }
 }
+}
 
 /**
  * Middleware ตรวจสอบสิทธิ์เฉพาะนักศึกษา (Student)
  */
+if (!class_exists('StudentAuthMiddleware')) {
 class StudentAuthMiddleware
 {
     public function handle(Request $request, Closure $next)
@@ -275,25 +277,21 @@ class StudentAuthMiddleware
             return redirect('/login');
         }
 
-        // [บล็อก: ตรวจสอบสถานะล่าสุดของนักศึกษาหากถูกยกเลิกโครงงานหรือขาดการติดต่อขณะมี Session ค้างอยู่]
+        // [บล็อก: ตรวจสอบสถานะการเปิดใช้งานบัญชีนักศึกษา (status = 1) ขณะมี Session ค้างอยู่]
         if (!session()->has('impersonator_admin') && session('id')) {
             $currentStudent = Studentmodel::find(session('id'));
-            if (!$currentStudent || ($currentStudent->status !== '1' && $currentStudent->status !== 1)
-                || ($currentStudent->status_student ?? '') === 'missing'
-                || \App\Http\Controllers\Authcontroller::isStudentProjectCancelled($currentStudent)) {
-                $isCancelled = $currentStudent && \App\Http\Controllers\Authcontroller::isStudentProjectCancelled($currentStudent);
+            if (!$currentStudent || ($currentStudent->status !== '1' && $currentStudent->status !== 1)) {
                 $request->session()->flush();
                 Cookie::queue(Cookie::forget('users_remember'));
                 return redirect('/login')
                     ->with('result', 'loginblock')
-                    ->with('message', $isCancelled
-                        ? 'โครงงานของท่านถูกยกเลิกแล้ว ไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลระบบหรือเจ้าหน้าที่สาขาวิชา'
-                        : 'บัญชีนี้ไม่สามารถเข้าใช้งานระบบได้ในขณะนี้ กรุณาติดต่อเจ้าหน้าที่สาขาวิชา');
+                    ->with('message', 'บัญชีนี้ถูกปิดการใช้งานหรือไม่สามารถเข้าใช้งานระบบได้ กรุณาติดต่อเจ้าหน้าที่สาขาวิชา');
             }
         }
 
         return $next($request);
     }
+}
 }
 
 // =========================================================
@@ -404,6 +402,7 @@ Route::middleware(AdminAuthMiddleware::class)->group(function () {
     Route::post('/pc-csmju/admin/projects/revoke-status', [AdminCollaboracontroller::class, 'revokeStage'])->name('admin.projects.revoke');
     Route::post('/pc-csmju/admin/projects/publish', [AdminCollaboracontroller::class, 'publishProject'])->name('admin.projects.publish');
     Route::post('/pc-csmju/admin/projects/unpublish', [AdminCollaboracontroller::class, 'unpublishProject'])->name('admin.projects.unpublish');
+    Route::post('/pc-csmju/admin/projects/reset-or-cancel', [AdminCollaboracontroller::class, 'resetOrCancelProject'])->name('admin.projects.reset_or_cancel');
 
     // =========================================================
     // บันทึกประวัติการใช้งานและกิจกรรมระบบ (System Audit Logs)

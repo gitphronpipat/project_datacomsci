@@ -107,16 +107,16 @@
         margin: 0 !important;
     }
 
-    /* คืนทรงเดิมของปุ่มเต็มจอ/ย่อขนาด: ทรงสี่เหลี่ยมขอบมน 6px แบบเดิม */
+    /* คืนทรงเดิมของปุ่มเต็มจอ/ย่อขนาด (Solid Darken Hover) */
     .teacher-doc-wrapper.is-fullscreen .btn-fullscreen {
         height: 28px !important;
         line-height: 26px !important;
         padding: 0 11px !important;
         font-size: 12px !important;
         border-radius: 6px !important;
-        background: #f8fafc !important;
-        color: #475569 !important;
-        border: 1px solid #cbd5e1 !important;
+        background: #475569 !important;
+        color: #ffffff !important;
+        border: 1px solid #475569 !important;
         font-weight: 500 !important;
         display: inline-flex !important;
         align-items: center !important;
@@ -127,8 +127,9 @@
     }
 
     .teacher-doc-wrapper.is-fullscreen .btn-fullscreen:hover {
-        background: #e2e8f0 !important;
-        color: #0f172a !important;
+        background: #334155 !important;
+        border-color: #334155 !important;
+        color: #ffffff !important;
     }
 
     /* คอนเทนเนอร์ Iframe และแถบเครื่องมือฝั่งขวา */
@@ -189,9 +190,9 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #f8fafc;
-        color: #475569;
-        border: 1px solid #cbd5e1;
+        background: #475569;
+        color: #ffffff;
+        border: 1px solid #475569;
         padding: 0 14px;
         border-radius: 8px;
         font-size: 13px;
@@ -203,8 +204,9 @@
     }
 
     .btn-fullscreen:hover {
-        background: #e2e8f0;
-        color: #0f172a;
+        background: #334155;
+        border-color: #334155;
+        color: #ffffff;
     }
 
     .student-avatar-mini {
@@ -564,7 +566,7 @@
                                     <i class="fas fa-calendar-check me-1"></i> {{ (!empty($project->type) && $project->type === 'coop') ? 'รอสอบสหกิจศึกษา' : ($project->status_project === 'wait' ? 'รอสอบ 50%' : 'รอสอบ 100%') }}
                                 </span>
                             @elseif($docStatus === 'forwarded_to_officer')
-                                <span class="badge bg-info-subtle text-info border border-info px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="ส่งต่อไปยังเจ้าหน้าที่แล้ว">
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="ส่งต่อไปยังเจ้าหน้าที่แล้ว">
                                     <i class="fas fa-paper-plane me-1"></i> ส่งต่อให้เจ้าหน้าที่แล้ว
                                 </span>
                             @elseif(!empty($isReturnedByOfficer))
@@ -611,25 +613,25 @@
                             {{-- ปุ่มรวม: แสดงสถานะและกดอนุมัติเล่มของคณะกรรมการ (ประธานและกรรมการ) --}}
                             <button type="button" 
                                     id="btnShowTeacherApprovals"
-                                    class="btn btn-sm {{ (!empty($isAllTeachersApproved) || in_array($docStatus, ['forwarded_to_officer', 'waiting_exam'])) ? 'btn-outline-success text-success border-success' : (!empty($hasCurrentTeacherApproved) ? 'btn-outline-success text-success border-success' : (!empty($hasCurrentTeacherRequestedRevision) && $docStatus === 'draft' ? 'btn-outline-danger text-danger border-danger' : 'btn-outline-primary text-primary border-primary')) }} rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5"
-                                    style="height: 32px; font-size: 12.5px; background: #ffffff;"
+                                    class="btn btn-sm {{ (!empty($isAllTeachersApproved) || in_array($docStatus, ['forwarded_to_officer', 'waiting_exam'])) ? 'btn-success' : (!empty($hasCurrentTeacherApproved) ? 'btn-success' : (!empty($hasCurrentTeacherRequestedRevision) && $docStatus === 'draft' ? 'btn-danger' : 'btn-primary')) }} rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-sm"
+                                    style="height: 32px; font-size: 12.5px;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalTeacherApprovals"
                                     title="คลิกเพื่อดูสถานะและอนุมัติเล่มโครงงาน">
                                 @if(!empty($isAllTeachersApproved) || in_array($docStatus, ['forwarded_to_officer', 'waiting_exam']))
-                                    <i class="fas fa-check-double text-success me-1"></i>
+                                    <i class="fas fa-check-double me-1"></i>
                                     <span>กรรมการอนุมัติครบแล้ว (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
                                 @elseif(!empty($isReturnedByOfficer))
-                                    <i class="fas fa-user-shield text-warning me-1"></i>
+                                    <i class="fas fa-user-shield me-1"></i>
                                     <span>คุณตรวจผ่านแล้ว (เจ้าหน้าที่ส่งกลับไปแก้)</span>
                                 @elseif(!empty($hasCurrentTeacherApproved))
-                                    <i class="fas fa-check-circle text-success me-1"></i>
+                                    <i class="fas fa-check-circle me-1"></i>
                                     <span>คุณตรวจผ่านแล้ว (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
                                 @elseif(!empty($hasCurrentTeacherRequestedRevision) && $docStatus === 'draft')
-                                    <i class="fas fa-undo-alt text-danger me-1"></i>
+                                    <i class="fas fa-undo-alt me-1"></i>
                                     <span>คุณส่งกลับไปแก้ไข (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
                                 @else
-                                    <i class="fas fa-user-check text-primary me-1"></i>
+                                    <i class="fas fa-user-check me-1"></i>
                                     <span>อนุมัติเล่ม (<strong id="textTeacherApprovedCount">{{ $teacherApprovedCount ?? 0 }}</strong>/{{ $teacherTotalRequired ?? 0 }})</span>
                                 @endif
                             </button>
@@ -637,15 +639,14 @@
 
 
 
-                        {{-- ปุ่มเปิดเต็มจอ (สไตล์เดียวกับหน้าของนักศึกษา) --}}
                         {{-- ปุ่มเปิดดูเอกสารเป็น PDF (แท็บใหม่) --}}
                         @if(!empty($project->id))
                             <a href="{{ route('teacher.document.pdf', ['id' => $project->id]) }}"
                                target="_blank"
-                               class="btn btn-sm btn-outline-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5"
-                               style="height: 32px; font-size: 12.5px; background: #ffffff;"
+                               class="btn btn-sm btn-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-sm"
+                               style="height: 32px; font-size: 12.5px;"
                                title="เปิดดูเอกสารเป็นไฟล์ PDF (แท็บใหม่)">
-                                <i class="fas fa-file-pdf text-danger"></i>
+                                <i class="bi bi-file-earmark-pdf-fill"></i>
                                 <span class="d-none d-sm-inline">ดู PDF</span>
                             </a>
                         @endif
@@ -817,8 +818,8 @@
                     @if(!empty($canTeacherReturnRevision))
                         <button type="button" 
                                 id="btnToggleTeacherRevision"
-                                class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
-                                style="font-size: 12.5px; background: #ffffff;"
+                                class="btn btn-sm btn-danger rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                style="font-size: 12.5px;"
                                 onclick="confirmTeacherRevision()"
                                 title="ส่งเล่มโครงงานให้นักศึกษาแก้ไขเอกสาร">
                             <i class="fas fa-undo-alt me-1"></i>
@@ -827,11 +828,11 @@
                     @elseif($isAdvisorInProject && !empty($hasCurrentTeacherRequestedRevision) && ($docStatus ?? 'none') === 'draft')
                         <button type="button"
                                 id="btnCancelTeacherRevision"
-                                class="btn btn-sm btn-outline-warning text-dark rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
-                                style="font-size: 12.5px; background: #ffffff;"
+                                class="btn btn-sm btn-warning text-dark rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                style="font-size: 12.5px;"
                                 onclick="confirmCancelTeacherRevision()"
                                 title="ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเอกสาร">
-                            <i class="fas fa-times-circle text-warning me-1"></i>
+                            <i class="fas fa-times-circle me-1"></i>
                             <span>ยกเลิกส่งแก้ไขเอกสาร</span>
                         </button>
                     @endif
@@ -842,7 +843,7 @@
                     @if($isAdvisorInProject)
                         <button type="button" 
                                 id="btnToggleTeacherApproval"
-                                class="btn btn-sm {{ !empty($hasCurrentTeacherApproved) ? 'btn-outline-danger' : 'btn-success' }} rounded-3 px-4 shadow-sm"
+                                class="btn btn-sm {{ !empty($hasCurrentTeacherApproved) ? 'btn-danger' : 'btn-success' }} rounded-3 px-4 shadow-sm"
                                 style="font-size: 13px;"
                                 onclick="toggleTeacherApproval()"
                                 title="{{ !empty($hasCurrentTeacherApproved) ? 'คลิกเพื่อยกเลิกการอนุมัติของคุณ' : 'คลิกเพื่อยืนยันอนุมัติเล่มโครงงานนี้' }}">

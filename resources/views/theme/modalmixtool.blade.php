@@ -158,7 +158,9 @@
                                         class="text-danger">*</span></label>
                                 <select class="form-select custom-select-smooth" id="editProjectStatus" required>
                                     <option value="wait">กำลังดำเนินการ (wait)</option>
-                                    <option value="passed_50" id="optPassed50">ผ่านสอบ 50% (passed 50%)</option>
+                                    <option value="waiting_exam_50" id="optWaitingExam50">รอสอบ 50% (waiting_exam_50)</option>
+                                    <option value="passed_50" id="optPassed50">ผ่านสอบ 50% (passed_50)</option>
+                                    <option value="waiting_exam_100">รอสอบ 100% (waiting_exam_100)</option>
                                     <option value="success">ผ่านสอบ 100% / สำเร็จ (success)</option>
                                     <option value="publish">เผยแพร่ (publish)</option>
                                     <option value="cancel">ยกเลิกโครงงาน (cancel)</option>
@@ -386,10 +388,8 @@
                             <option value="doing">กำลังทำโครงงาน (doing)</option>
                             <option value="passed">ผ่านโครงงานแล้ว (passed)</option>
                             <option value="missing">ขาดการติดต่อ/พ้นสภาพ (missing)</option>
-                            <option value="cancelled" disabled>ยกเลิกโครงงาน/รอจัดกลุ่มใหม่ (cancelled -
-                                ปรับตามโครงงาน)</option>
-                            <option value="no_project" disabled>ยังไม่มีโครงงาน/รอจัดกลุ่มใหม่ (no_project -
-                                ปรับตามโครงงาน)</option>
+                            <option value="cancelled" disabled>ยกเลิกโครงงาน (cancelled — กดไม่ได้: ปรับอัตโนมัติเมื่อโครงงานถูกยกเลิก)</option>
+                            <option value="no_project" disabled>ยังไม่มีโครงงาน (no_project — กดไม่ได้: ปรับอัตโนมัติเมื่อยังไม่มีกลุ่ม/ถูกลบกลุ่ม)</option>
                         </select>
                     </div>
 

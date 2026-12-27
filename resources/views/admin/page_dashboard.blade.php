@@ -126,7 +126,7 @@
 
     @media (min-width: 1200px) {
         .ov-top-cards-grid {
-            grid-template-columns: 1fr 1fr 1.85fr 1fr;
+            grid-template-columns: 1.15fr 1.15fr 1.8fr 0.85fr;
         }
     }
 </style>
@@ -152,7 +152,7 @@
         <div class="admin-ov-card p-3 h-100 d-flex flex-column">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-muted small d-block">บุคลากรในระบบ</span>
+                    <span class="stat-card-title d-block">บุคลากรในระบบ</span>
                     <h3 class="fw-bold text-dark mb-0">
                         {{ number_format($teacherCount + $officerCount + $adminCount) }} <span
                             class="fs-6 fw-normal text-muted">คน</span></h3>
@@ -195,7 +195,7 @@
         <div class="admin-ov-card p-3 h-100 d-flex flex-column">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-muted small d-block">นักศึกษาทั้งหมด (ทุกปี)</span>
+                    <span class="stat-card-title d-block">นักศึกษาทั้งหมด (ทุกปี)</span>
                     <h3 class="fw-bold text-dark mb-0">{{ number_format($studentTotal) }} <span
                             class="fs-6 fw-normal text-muted">คน</span></h3>
                 </div>
@@ -231,7 +231,7 @@
         <div class="admin-ov-card p-3 h-100 d-flex flex-column">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-muted small d-block">โครงงานทั้งหมด (ทุกปี)</span>
+                    <span class="stat-card-title d-block">โครงงานทั้งหมด (ทุกปี)</span>
                     <h3 class="fw-bold text-dark mb-0">{{ number_format($projectTotal) }} <span
                             class="fs-6 fw-normal text-muted">กลุ่ม</span></h3>
                 </div>
@@ -323,7 +323,7 @@
         <div class="admin-ov-card p-3 h-100 d-flex flex-column">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
-                    <span class="text-muted small d-block">คิวเอกสารรอตรวจตอนนี้</span>
+                    <span class="stat-card-title d-block">คิวรอตรวจเอกสาร</span>
                     <h3
                         class="fw-bold {{ $docSubmitted + $docForwarded > 0 ? 'text-warning' : 'text-dark' }} mb-0">
                         {{ number_format($docSubmitted + $docForwarded) }} <span
@@ -334,7 +334,7 @@
                     <i class="fas fa-file-signature"></i>
                 </div>
             </div>
-            <div class="stat-badge-grid">
+            <div class="stat-badge-grid stat-badge-grid-1col">
                 <span class="badge stat-pill-warning">
                     <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>รออาจารย์ตรวจ</span>
                     <span class="stat-badge-val">{{ number_format($docSubmitted) }}</span>
@@ -576,7 +576,15 @@
                         <tbody>
                             @forelse($externalAdvisors as $ext)
                                 <tr>
-                                    <td class="ps-3 fw-medium text-dark">{{ $ext->name }}</td>
+                                    <td class="ps-3">
+                                        <a href="{{ route('admin.projects.index', array_filter(['year' => $ext->project_year ?? null, 'role' => 'special', 'search' => $ext->name])) }}"
+                                            class="text-decoration-none text-dark fw-medium">
+                                            {{ $ext->name }}
+                                            @if (!empty($ext->project_year))
+                                                <span class="small fw-normal" style="color: #64748b;">(ปี {{ $ext->project_year }})</span>
+                                            @endif
+                                        </a>
+                                    </td>
                                     <td class="text-end pe-3 fw-bold text-primary">{{ number_format($ext->total) }}
                                     </td>
                                 </tr>

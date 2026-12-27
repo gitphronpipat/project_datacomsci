@@ -459,7 +459,7 @@
                                 <span class="project-tag-pill">ปี {{ $yearVal }}</span>
                             </div>
                             <a href="#" class="btn-download-pdf" onclick="alert('ดาวน์โหลดเอกสารรูปเล่มโครงงานฉบับสมบูรณ์'); return false;">
-                                <i class="far fa-file-pdf text-danger"></i>
+                                <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
                                 <span>ดาวน์โหลดรูปเล่ม (PDF)</span>
                             </a>
                         </div>

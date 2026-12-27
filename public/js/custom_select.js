@@ -36,21 +36,28 @@
         if ($options.length !== $menuItems.length) {
             $menu.empty();
             $options.each(function () {
-                const val = $(this).val();
-                const text = $(this).text();
+                const $opt = $(this);
+                const val = $opt.val();
+                const text = $opt.text();
                 const icon = icons[val] || '';
-                const isActive = $(this).is(':selected') ? 'active' : '';
-                const isHidden = $(this).is(':disabled') || $(this).hasClass('d-none') || this.style.display === 'none';
+                const isActive = $opt.is(':selected') ? 'active' : '';
+                const isDisabled = $opt.is(':disabled');
+                const isHidden = $opt.hasClass('d-none') || this.style.display === 'none';
                 const displayCls = isHidden ? 'd-none' : 'd-flex';
+                const disabledCls = isDisabled ? 'disabled text-muted' : '';
+                const disabledStyle = isDisabled ? 'style="opacity: 0.6; cursor: not-allowed;"' : '';
 
                 const $item = $(`
-                    <li class="custom-select-option ${displayCls} align-items-center ${isActive}" data-val="${val}">
+                    <li class="custom-select-option ${displayCls} align-items-center ${isActive} ${disabledCls}" data-val="${val}" ${disabledStyle}>
                         ${icon}<span>${text}</span>
                     </li>
                 `);
 
                 $item.on('click', function (e) {
                     e.stopPropagation();
+                    if ($(this).hasClass('disabled') || $opt.is(':disabled')) {
+                        return;
+                    }
                     $wrapper.find('.current-text').html(icon + text);
                     $menu.find('.custom-select-option').removeClass('active');
                     $item.addClass('active');
@@ -67,8 +74,9 @@
         }
 
         let $selected = $select.find('option:selected');
-        // หากตัวเลือกที่ค้างอยู่ถูกปิดใช้งาน (disabled) หรือซ่อน ให้ดีดกลับไปยังตัวเลือกแรกที่ใช้งานได้อัตโนมัติ
-        if ($selected.length === 0 || $selected.is(':disabled')) {
+        // หากตัวเลือกที่ค้างอยู่ถูกซ่อน (d-none / display:none) หรือไม่มีค่า ให้ดีดกลับไปยังตัวเลือกแรกที่ใช้งานได้อัตโนมัติ (ไม่ดีดค่า disabled ที่ตั้งใจแสดงสถานะค้างไว้)
+        const isSelectedHidden = $selected.length > 0 && ($selected.hasClass('d-none') || $selected[0].style.display === 'none');
+        if ($selected.length === 0 || isSelectedHidden) {
             const $firstEnabled = $select.find('option:not(:disabled)').first();
             if ($firstEnabled.length > 0) {
                 $select.val($firstEnabled.val());
@@ -81,13 +89,21 @@
         $wrapper.find('.current-text').html(icon + text);
         $wrapper.find('.custom-select-option').removeClass('active');
 
-        // ซิงค์สถานะซ่อน/แสดงจาก <option> จริงไปยัง <li> (สลับ d-none/d-flex เพราะ Bootstrap d-flex มี !important)
+        // ซิงค์สถานะซ่อน/แสดงและ disabled จาก <option> จริงไปยัง <li> (สลับ d-none/d-flex เพราะ Bootstrap d-flex มี !important)
         $options.each(function () {
-            const optVal = $(this).val();
-            const isHidden = $(this).is(':disabled') || $(this).hasClass('d-none') || this.style.display === 'none';
+            const $opt = $(this);
+            const optVal = $opt.val();
+            const isDisabled = $opt.is(':disabled');
+            const isHidden = $opt.hasClass('d-none') || this.style.display === 'none';
             const $li = $menu.find(`.custom-select-option[data-val="${optVal}"]`);
             if ($li.length > 0) {
                 $li.toggleClass('d-none', isHidden).toggleClass('d-flex', !isHidden);
+                $li.toggleClass('disabled text-muted', isDisabled);
+                if (isDisabled) {
+                    $li.css({ opacity: '0.6', cursor: 'not-allowed' });
+                } else {
+                    $li.css({ opacity: '', cursor: '' });
+                }
             }
         });
 
@@ -132,15 +148,19 @@
 
             // วนลูปสร้างตัวเลือกทุก option แบบเรียบง่าย ไม่มีแถบแยก
             $select.find('option').each(function () {
-                const val = $(this).val();
-                const text = $(this).text();
+                const $opt = $(this);
+                const val = $opt.val();
+                const text = $opt.text();
                 const icon = icons[val] || '';
-                const isActive = $(this).is(':selected') ? 'active' : '';
-                const isHidden = $(this).is(':disabled') || $(this).hasClass('d-none') || this.style.display === 'none';
+                const isActive = $opt.is(':selected') ? 'active' : '';
+                const isDisabled = $opt.is(':disabled');
+                const isHidden = $opt.hasClass('d-none') || this.style.display === 'none';
                 const displayCls = isHidden ? 'd-none' : 'd-flex';
+                const disabledCls = isDisabled ? 'disabled text-muted' : '';
+                const disabledStyle = isDisabled ? 'style="opacity: 0.6; cursor: not-allowed;"' : '';
 
                 const $item = $(`
-                    <li class="custom-select-option ${displayCls} align-items-center ${isActive}" data-val="${val}">
+                    <li class="custom-select-option ${displayCls} align-items-center ${isActive} ${disabledCls}" data-val="${val}" ${disabledStyle}>
                         ${icon}<span>${text}</span>
                     </li>
                 `);
@@ -148,6 +168,9 @@
                 // เมื่อกดเลือกรายการ
                 $item.on('click', function (e) {
                     e.stopPropagation();
+                    if ($(this).hasClass('disabled') || $opt.is(':disabled')) {
+                        return;
+                    }
                     $trigger.find('.current-text').html(icon + text);
                     $menu.find('.custom-select-option').removeClass('active');
                     $item.addClass('active');

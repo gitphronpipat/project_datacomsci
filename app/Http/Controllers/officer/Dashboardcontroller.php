@@ -177,6 +177,19 @@ class Dashboardcontroller extends Controller
             }
 
             $roles = [];
+            $specList = $allSpecialAdvisors[$project->id] ?? [];
+            if (empty($specList) && !empty($project->advisor_special)) {
+                if (is_numeric($project->advisor_special)) {
+                    $specName = $allAdvisors[$project->advisor_special] ?? null;
+                    if ($specName) {
+                        $specList[] = $specName;
+                    }
+                } else {
+                    $specList[] = $project->advisor_special;
+                }
+            }
+            $project->special_advisors = array_values(array_unique(array_filter($specList)));
+
             if (!empty($selectedTeacherId)) {
                 if ($project->advisor_president_id == $selectedTeacherId) {
                     $roles[] = 'president';
@@ -207,30 +220,18 @@ class Dashboardcontroller extends Controller
                     $roles[] = 'committee';
                     $committeeCount++;
                 }
-                if (!empty($project->advisor_special)) {
+                $hasAnySpecial = !empty($project->advisor_special) || !empty($project->special_advisors);
+                if ($hasAnySpecial) {
                     $roles[] = 'special';
                     $specialCount++;
                 }
-                $project->is_special = !empty($project->advisor_special);
+                $project->is_special = $hasAnySpecial;
             }
 
             $project->teacher_roles = $roles;
             $project->president_name = $allAdvisors[$project->advisor_president_id] ?? '-';
             $project->committee1_name = $allAdvisors[$project->advisor_committee_1_id] ?? '-';
             $project->committee2_name = $allAdvisors[$project->advisor_committee_2_id] ?? '-';
-
-            $specList = $allSpecialAdvisors[$project->id] ?? [];
-            if (empty($specList) && !empty($project->advisor_special)) {
-                if (is_numeric($project->advisor_special)) {
-                    $specName = $allAdvisors[$project->advisor_special] ?? null;
-                    if ($specName) {
-                        $specList[] = $specName;
-                    }
-                } else {
-                    $specList[] = $project->advisor_special;
-                }
-            }
-            $project->special_advisors = array_values(array_unique(array_filter($specList)));
             $project->members = $membersMap->get($project->id, collect());
 
             $project->submitted_at_formatted = null;

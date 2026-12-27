@@ -52,7 +52,7 @@
                                 <!-- คำแนะนำโครงสร้างไฟล์ (Info Box แยกสไตล์เฉพาะ ไม่ผูกกับคลาสกลาง) -->
                                 <div class="card rounded-3 border-0" style="background-color: #f0f7ff; border: 1px solid #dbeafe !important;">
                                     <div class="card-body p-3 p-md-4 small" style="color: #374151; font-size: 13.5px; line-height: 1.6;">
-                                        <div class="fw-bold mb-2" style="color: #1e3a8a; font-size: 14px;">
+                                        <div class="fw-bold mb-2" style="color: #64748b; font-size: 14px;">
                                             <i class="fas fa-info-circle me-1" style="color: #2563eb;"></i>รูปแบบและข้อกำหนดของไฟล์ CSV:
                                         </div>
                                         <ul class="mb-0 ps-3" style="color: #374151;">
@@ -64,7 +64,7 @@
                                     </div>
                                 </div>
 
-                                <h5 class="fw-semibold text-primary border-bottom pb-2 mb-4 mt-4">
+                                <h5 class="fw-semibold border-bottom pb-2 mb-4 mt-4" style="color: #64748b;">
                                     <i class="fas fa-cloud-arrow-up me-2"></i>เลือกหรือลากไฟล์ CSV
                                     เพื่อตรวจสอบข้อมูลก่อนบันทึก
                                 </h5>
@@ -648,7 +648,7 @@
 
                                     <!-- หมวดที่ 1: ข้อมูลทั่วไป -->
                                     <div class="mb-4">
-                                        <h5 class="fw-semibold text-primary border-bottom pb-2 mb-3">
+                                        <h5 class="fw-semibold border-bottom pb-2 mb-3" style="color: #64748b;">
                                             <i class="fas fa-id-card me-2"></i>ข้อมูลส่วนตัวและการศึกษา
                                         </h5>
                                         <div class="row g-3">
@@ -734,6 +734,8 @@
                                                     <option value="no_project"
                                                         {{ old('status_student') == 'no_project' ? 'selected' : '' }}>
                                                         ยังไม่มีโครงงาน (no_project)</option>
+                                                    <option value="cancelled" disabled>
+                                                        ยกเลิกโครงงาน (cancelled — เปลี่ยนอัตโนมัติตามสถานะโครงงาน)</option>
                                                 </select>
                                             </div>
 
@@ -752,7 +754,7 @@
 
                                     <!-- หมวดที่ 2: ข้อมูลกลุ่มและโครงงาน (Project & Group Association) -->
                                     <div class="mb-4" id="sectionProjectGroup">
-                                        <h5 class="fw-semibold text-primary border-bottom pb-2 mb-3">
+                                        <h5 class="fw-semibold border-bottom pb-2 mb-3" style="color: #64748b;">
                                             <i class="fas fa-project-diagram me-2"></i>ข้อมูลกลุ่มและโครงงาน
                                         </h5>
 
@@ -785,7 +787,7 @@
 
                                         <!-- กล่องฟอร์มย่อยเมื่อเลือก "เพิ่มเข้ากลุ่มที่มีอยู่แล้ว" -->
                                         <div id="boxJoinExisting" class="p-3 p-md-4 rounded-3 border bg-light mb-3 d-none">
-                                            <h6 class="fw-bold text-primary mb-3">
+                                            <h6 class="fw-bold mb-3" style="color: #64748b;">
                                                 <i class="fas fa-search me-1"></i> ค้นหาและเลือกกลุ่มโครงงานในระบบ
                                             </h6>
                                             <div class="row g-3">
@@ -839,7 +841,7 @@
 
                                         <!-- กล่องฟอร์มย่อยเมื่อเลือก "สร้างกลุ่มใหม่" -->
                                         <div id="boxCreateNew" class="p-3 p-md-4 rounded-3 border bg-light mb-3 d-none">
-                                            <h6 class="fw-bold text-primary mb-3">
+                                            <h6 class="fw-bold mb-3" style="color: #64748b;">
                                                 <i class="fas fa-folder-plus me-1"></i> กำหนดข้อมูลกลุ่มโครงงานใหม่
                                             </h6>
                                             <div class="row g-3">
@@ -945,7 +947,7 @@
 
                                     <!-- หมวดที่ 3: บัญชีผู้ใช้และความปลอดภัย -->
                                     <div class="mb-4">
-                                        <h5 class="fw-semibold text-primary border-bottom pb-2 mb-3">
+                                        <h5 class="fw-semibold border-bottom pb-2 mb-3" style="color: #64748b;">
                                             <i class="fas fa-lock me-2"></i>ข้อมูลบัญชีเข้าสู่ระบบ
                                         </h5>
                                         <div class="row g-3">
@@ -1010,7 +1012,7 @@
                                     กำหนดรายละเอียดกลุ่มโครงงาน และเลือกดึงนักศึกษาที่มีสถานะขาดการติดต่อ หรือยกเลิกโครงงาน เข้ามาร่วมกลุ่มใหม่
                                 </span>
                             </div>
-                            <span class="badge bg-info-subtle text-info border border-info-subtle px-3 py-2 rounded-pill">
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-2 rounded-pill">
                                 นักศึกษาที่พร้อมดึงเข้ากลุ่ม: {{ count($availableExistingStudents ?? []) }} คน
                             </span>
                         </div>
@@ -1056,8 +1058,12 @@
                                     </label>
                                     <select id="exist_new_project_status" name="new_project_status" class="custom-select-smooth">
                                         <option value="wait" selected>กำลังดำเนินการ (wait)</option>
+                                        <option value="waiting_exam_50" disabled>รอสอบก้าวหน้า 50% (waiting exam 50% — ต้องอนุมัติเอกสารผ่าน Collabora ก่อน)</option>
                                         <option value="passed_50">ผ่านสอบ 50% (passed 50%)</option>
+                                        <option value="waiting_exam_100" disabled>รอสอบเล่มสมบูรณ์ 100% (waiting exam 100% — ต้องอนุมัติเอกสารผ่าน Collabora ก่อน)</option>
                                         <option value="success">ผ่านสอบ 100% / สำเร็จ (success)</option>
+                                        <option value="publish" disabled>เผยแพร่สู่สาธารณะ (publish — ต้องผ่าน 100% และมีไฟล์เอกสารสมบูรณ์ก่อน)</option>
+                                        <option value="cancel" disabled>ยกเลิกโครงงาน (cancel — ไม่สามารถสร้างกลุ่มใหม่เป็นสถานะยกเลิกได้)</option>
                                     </select>
                                 </div>
 

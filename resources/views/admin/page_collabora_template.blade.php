@@ -28,14 +28,14 @@
         border: none;
     }
 
-    /* ปุ่มแสดงผลเต็มหน้าจอ ทรงมาตรฐานระบบตามรูปที่ 2 */
+    /* ปุ่มแสดงผลเต็มหน้าจอ (Solid Darken Hover) */
     .btn-fullscreen {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #f8fafc;
-        color: #475569;
-        border: 1px solid #cbd5e1;
+        background: #475569;
+        color: #ffffff;
+        border: 1px solid #475569;
         padding: 0 14px;
         border-radius: 8px;
         height: 32px;
@@ -44,8 +44,9 @@
         transition: all 0.2s ease;
     }
     .btn-fullscreen:hover {
-        background: #e2e8f0;
-        color: #0f172a;
+        background: #334155;
+        border-color: #334155;
+        color: #ffffff;
     }
 
     .editor-header-bar {
@@ -205,7 +206,7 @@
                         </div>
 
                         {{-- ปุ่มสั่งเซฟเข้าดิสก์ทันที (ทรงมาตรฐานระบบ) --}}
-                        <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5"
+                        <button type="button" class="btn btn-sm btn-primary rounded-3 px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 13px;" onclick="triggerCollaboraSave()" id="btnQuickSave">
                             <i class="fas fa-save"></i>
                             <span id="saveBtnText">บันทึกเอกสาร</span>

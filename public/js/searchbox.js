@@ -22,7 +22,7 @@
      * @param {HTMLElement} element - โหนดแม่ใน DOM (เช่น ตาราง หรือ แถว)
      * @param {string[]} terms - รายการคำค้นหาที่ต้องการไฮไลต์
      */
-    function highlightInNode(element, terms) {
+    function highlightInNode(element, terms, excludeSelector) {
         if (!element || !terms || terms.length === 0) return;
 
         // Escape อักขระพิเศษสำหรับ RegExp ป้องกันข้อผิดพลาดทางไวยากรณ์
@@ -35,6 +35,9 @@
         const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
             acceptNode: function (node) {
                 if (node.parentElement && node.parentElement.closest('button, .btn, script, style, .no-highlight, .no-search')) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                if (excludeSelector && node.parentElement && node.parentElement.closest(excludeSelector)) {
                     return NodeFilter.FILTER_REJECT;
                 }
                 return node.nodeValue && node.nodeValue.trim().length > 0
@@ -203,6 +206,7 @@
             noResultSubText: 'ลองตรวจสอบตัวสะกด หรือกดปุ่มล้างคำค้นหาเพื่อดูข้อมูลทั้งหมด',
             highlightToggle: null,
             extraFilter: null,
+            excludeSearchSelector: '',
             notFoundId: 'searchNotFoundCardBox'
         }, options || {});
 
@@ -227,7 +231,14 @@
         $items.each(function () {
             const item = this;
             const $item = $(this);
-            const itemText = $item.text().toLowerCase();
+            let itemText = '';
+            if (options.excludeSearchSelector) {
+                const $clone = $item.clone();
+                $clone.find(options.excludeSearchSelector).remove();
+                itemText = $clone.text().toLowerCase();
+            } else {
+                itemText = $item.text().toLowerCase();
+            }
 
             // เงื่อนไขตัวกรองเสริมภายนอก (เช่น บทบาทอาจารย์)
             let matchesExtra = true;
@@ -262,7 +273,7 @@
         if (isHighlightChecked && terms.length > 0) {
             $items.each(function () {
                 if ($(this).is(':visible')) {
-                    highlightInNode(this, terms);
+                    highlightInNode(this, terms, options.excludeSearchSelector);
                 }
             });
         }

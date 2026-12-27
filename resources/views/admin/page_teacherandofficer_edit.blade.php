@@ -78,7 +78,7 @@
 
                                 <!-- หมวดที่ 1: ข้อมูลทั่วไป -->
                                 <div class="mb-4">
-                                    <h5 class="fw-semibold text-primary border-bottom pb-2 mb-3">
+                                    <h5 class="fw-semibold border-bottom pb-2 mb-3" style="color: #64748b;">
                                         <i class="fas fa-id-card me-2"></i>ข้อมูลส่วนตัวและการติดต่อ
                                     </h5>
                                     <div class="row g-3">
@@ -154,7 +154,7 @@
 
                                 <!-- หมวดที่ 2: บัญชีผู้ใช้และความปลอดภัย -->
                                 <div class="mb-4">
-                                    <h5 class="fw-semibold text-primary border-bottom pb-2 mb-3">
+                                    <h5 class="fw-semibold border-bottom pb-2 mb-3" style="color: #64748b;">
                                         <i class="fas fa-lock me-2"></i>ข้อมูลบัญชีเข้าสู่ระบบ
                                     </h5>
                                     <div class="row g-3">

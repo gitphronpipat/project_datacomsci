@@ -123,10 +123,40 @@ class Collaboracontroller extends Controller
             ->get();
 
         // 4. ดึงข้อมูลที่ปรึกษาและกรรมการของโครงงาน
+        $specialAdvisorNames = [];
+        if (Schema::hasTable('project_special_advisors')) {
+            $specialRows = DB::table('project_special_advisors')
+                ->where('project_id', $project->id)
+                ->orderBy('id', 'asc')
+                ->get();
+            foreach ($specialRows as $sr) {
+                $sName = trim((string)($sr->name ?? ''));
+                if ($sName === '' && !empty($sr->admin_id)) {
+                    $sName = trim((string)(DB::table('admins')->where('id', $sr->admin_id)->value('name') ?? ''));
+                }
+                if ($sName !== '' && $sName !== '-' && $sName !== 'ไม่มี') {
+                    $specialAdvisorNames[] = $sName;
+                }
+            }
+        }
+        if (empty($specialAdvisorNames) && !empty($project->advisor_special)) {
+            $rawSpec = trim((string)$project->advisor_special);
+            if (is_numeric($rawSpec)) {
+                $resolvedSpec = DB::table('admins')->where('id', (int)$rawSpec)->value('name');
+                if ($resolvedSpec) {
+                    $specialAdvisorNames[] = trim((string)$resolvedSpec);
+                }
+            } elseif ($rawSpec !== '-' && $rawSpec !== 'ไม่มี') {
+                $specialAdvisorNames[] = $rawSpec;
+            }
+        }
+        $specialAdvisorNames = array_values(array_unique($specialAdvisorNames));
+
         $advisors = [
-            'president'   => DB::table('admins')->where('id', $project->advisor_president_id)->first(),
-            'committee_1' => DB::table('admins')->where('id', $project->advisor_committee_1_id)->first(),
-            'committee_2' => DB::table('admins')->where('id', $project->advisor_committee_2_id)->first(),
+            'president'     => DB::table('admins')->where('id', $project->advisor_president_id)->first(),
+            'committee_1'   => DB::table('admins')->where('id', $project->advisor_committee_1_id)->first(),
+            'committee_2'   => DB::table('admins')->where('id', $project->advisor_committee_2_id)->first(),
+            'special_names' => $specialAdvisorNames,
         ];
 
         // 5. คำนวณหาที่อยู่ไฟล์เอกสารของนักศึกษากลุ่มนี้
@@ -252,35 +282,35 @@ class Collaboracontroller extends Controller
             if ($isWaitingExam) {
                 $currentStage = 'coop_exam';
                 $currentStageLabel = 'รอสอบสหกิจศึกษา';
-                $approveBtnLabel = 'ยืนยันผลสอบสหกิจผ่าน';
+                $approveBtnLabel = 'อนุมัติผลการสอบสหกิจ';
             } else {
                 $currentStage = 'coop_final';
                 $currentStageLabel = 'ตรวจเอกสารสหกิจศึกษา (ก่อนสอบ)';
-                $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบสหกิจ)';
+                $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบสหกิจ)';
             }
             $canApprove = ($isForwardedToOfficer || $isWaitingExam) && !$isSnapshotVersion;
         } else {
-            // โครงงานทั่วไป / การเรียนรู้อิสระ: รอบ 1 เอกสารผ่าน -> รอสอบ, รอบ 2 ยืนยันผลสอบผ่าน
+            // โครงงานทั่วไป / การเรียนรู้อิสระ: รอบ 1 เอกสารผ่าน -> รอสอบ, รอบ 2 อนุมัติผลการสอบ
             if (in_array($project->status_project, ['wait', 'waiting_exam_50'])) {
                 if ($isWaitingExam) {
                     $currentStage = '50_exam';
                     $currentStageLabel = 'รอสอบก้าวหน้า 50%';
-                    $approveBtnLabel = 'ยืนยันผลสอบ 50% ผ่าน';
+                    $approveBtnLabel = 'อนุมัติผลการสอบ 50%';
                 } else {
                     $currentStage = '50';
                     $currentStageLabel = 'ตรวจเอกสารรอบ 50% (ก่อนสอบ)';
-                    $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบ 50%)';
+                    $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบ 50%)';
                 }
                 $canApprove = ($isForwardedToOfficer || $isWaitingExam) && !$isSnapshotVersion;
             } elseif (in_array($project->status_project, ['passed_50', 'waiting_exam_100'])) {
                 if ($isWaitingExam) {
                     $currentStage = '100_exam';
                     $currentStageLabel = 'รอสอบเล่มสมบูรณ์ (100%)';
-                    $approveBtnLabel = 'ยืนยันผลสอบ 100% ผ่าน';
+                    $approveBtnLabel = 'อนุมัติผลการสอบ 100%';
                 } else {
                     $currentStage = '100';
                     $currentStageLabel = 'ตรวจเอกสารรอบ 100% (ก่อนสอบ)';
-                    $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบ 100%)';
+                    $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบ 100%)';
                 }
                 $canApprove = ($isForwardedToOfficer || $isWaitingExam) && !$isSnapshotVersion;
             } else {
@@ -867,8 +897,13 @@ class Collaboracontroller extends Controller
         // 2.1 หากผ่านโครงงานสมบูรณ์แล้ว (success) -> ตรวจสอบว่าเคยผ่าน 50% หรือไม่
         if ($project->status_project === 'success') {
             $hasPassed50 = false;
-            foreach ($history as $h) {
-                if (($h['status'] ?? '') === 'passed_50_approved') {
+            // สแกนจากล่าสุดย้อนกลับ และหยุดเมื่อพบจุดล้างสถานะ (project_reset) เพื่อไม่นำประวัติรอบเก่าก่อนล้างมานับ
+            foreach (array_reverse($history) as $h) {
+                $hStatus = $h['status'] ?? '';
+                if ($hStatus === 'project_reset') {
+                    break;
+                }
+                if ($hStatus === 'passed_50_approved') {
                     $hasPassed50 = true;
                     break;
                 }
@@ -1377,10 +1412,12 @@ class Collaboracontroller extends Controller
             return response()->json(['success' => false, 'message' => 'ไม่พบโครงงานหรือไม่มีสิทธิ์ดำเนินการ'], 403);
         }
 
-        if (!in_array($project->status_project, ['passed_50', 'success'], true)) {
+        if (in_array($project->status_project, ['cancel', 'publish'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'ดำเนินการได้เฉพาะโครงงานที่ผ่านสอบ 50% หรือผ่านสอบ 100% แล้วเท่านั้น',
+                'message' => $project->status_project === 'publish'
+                    ? 'โครงงานนี้เผยแพร่สู่สาธารณะแล้ว กรุณายกเลิกการเผยแพร่ก่อนจึงจะล้างสถานะหรือยกเลิกได้'
+                    : 'โครงงานนี้ถูกยกเลิกไปแล้ว',
             ], 422);
         }
 
@@ -1408,6 +1445,20 @@ class Collaboracontroller extends Controller
                         'submitted_at'         => null,
                         'updated_at'           => now(),
                     ];
+                    if (Schema::hasColumn('documents', 'version_history')) {
+                        $docHistory = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
+                        if (!is_array($docHistory)) {
+                            $docHistory = [];
+                        }
+                        $docHistory[] = [
+                            'version'     => (int) ($doc->current_version ?? 1),
+                            'status'      => 'project_reset',
+                            'at'          => now()->format('d/m/') . (now()->year + 543) . ' ' . now()->format('H:i'),
+                            'approved_by' => "เจ้าหน้าที่: {$officerName}",
+                            'note'        => 'ล้างสถานะโครงงานเพื่อเริ่มตรวจ/สอบใหม่ (คงไฟล์เอกสารเดิม)',
+                        ];
+                        $resetDocData['version_history'] = json_encode($docHistory, JSON_UNESCAPED_UNICODE);
+                    }
                     DB::table('documents')->where('id', $doc->id)->update($resetDocData);
                 }
 

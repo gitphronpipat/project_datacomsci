@@ -404,7 +404,9 @@
             if (sid) currentMemberIds.push(String(sid));
         });
 
-        const students = window.ALL_STUDENTS || [];
+        const students = Array.isArray(window.AVAILABLE_PROJECT_STUDENTS)
+            ? window.AVAILABLE_PROJECT_STUDENTS
+            : (window.ALL_STUDENTS || []);
         $select.empty().append('<option value="">เลือกนักศึกษาที่ไม่มีกลุ่ม / ยกเลิกโครงงานเข้ากลุ่ม</option>');
 
         let countAvailable = 0;
@@ -429,9 +431,10 @@
             });
         }
 
-        // เผื่อกรณีเพิ่งกดปลดสมาชิกใน Modal แต่ยังไม่บันทึก (ให้เลือกกลับมาใน Dropdown ได้ด้วย)
-        if (Array.isArray(window.removedProjectMembers)) {
-            window.removedProjectMembers.forEach(function (rm) {
+        // เผื่อกรณีเพิ่งกดปลดสมาชิกใน Modal หรือเป็นอดีตสมาชิก (ให้เลือกกลับมาใน Dropdown ได้ด้วย)
+        const pendingRemoved = [].concat(window.historicalFormerMembers || [], window.removedProjectMembers || []);
+        if (pendingRemoved.length > 0) {
+            pendingRemoved.forEach(function (rm) {
                 const sid = String(rm.student_id || '');
                 const sname = rm.name || sid;
                 if (!sid || currentMemberIds.includes(sid) || addedOptionIds[sid]) return;
@@ -509,6 +512,7 @@
      * รีเซ็ตกล่องแจ้งเตือนนักศึกษาที่ถูกปลดออก
      */
     function resetRemovedMembersBox() {
+        window.historicalFormerMembers = [];
         window.removedProjectMembers = [];
         $('#removedMembersNoticeBox').remove();
     }
@@ -537,7 +541,16 @@
             $box = $('#removedMembersNoticeBox');
         }
 
-        const list = window.removedProjectMembers || [];
+        const combined = [];
+        const seenIds = {};
+        [].concat(window.historicalFormerMembers || [], window.removedProjectMembers || []).forEach(function (stu) {
+            const sid = String(stu.student_id || '');
+            if (sid && !seenIds[sid]) {
+                seenIds[sid] = true;
+                combined.push(stu);
+            }
+        });
+        const list = combined;
         const $listEl = $('#removedMembersList');
         $listEl.empty();
 
@@ -575,6 +588,9 @@
     function undoRemoveMember(sid, sname) {
         if (window.removedProjectMembers) {
             window.removedProjectMembers = window.removedProjectMembers.filter(m => String(m.student_id) !== String(sid));
+        }
+        if (window.historicalFormerMembers) {
+            window.historicalFormerMembers = window.historicalFormerMembers.filter(m => String(m.student_id) !== String(sid));
         }
 
         $('#projectMembersContainer .empty-members-notice, #projectMembersContainer .border-dashed').remove();
@@ -736,23 +752,23 @@
      */
     function syncProjectStatusOptions(type) {
         const isCoop = (type === 'coop');
-        const $optPassed50 = $('#optPassed50');
+        const $opt50 = $('#optWaitingExam50, #optPassed50');
         const $select = $('#editProjectStatus');
 
         if (isCoop) {
-            // รีเซ็ตค่าก่อน disabled เพื่อไม่ให้ค่าค้างเป็น passed_50
-            if ($select.val() === 'passed_50' || $optPassed50.is(':selected')) {
+            // รีเซ็ตค่าก่อนซ่อน เพื่อไม่ให้ค่าค้างเป็น waiting_exam_50 หรือ passed_50
+            if (['waiting_exam_50', 'passed_50'].includes($select.val()) || $opt50.is(':selected')) {
                 $select.val('wait');
             }
-            $optPassed50.prop('disabled', true).hide();
+            $opt50.prop('disabled', true).addClass('d-none').hide();
         } else {
-            $optPassed50.prop('disabled', false).show();
+            $opt50.prop('disabled', false).removeClass('d-none').show();
         }
 
-        // ซ่อน/แสดงตัวเลือก passed_50 ในเมนู Custom Select Dropdown (สลับ d-none/d-flex)
+        // ซ่อน/แสดงตัวเลือกสอบ 50% ในเมนู Custom Select Dropdown (สลับ d-none/d-flex)
         const $wrapper = $select.next('.custom-select-wrapper');
         if ($wrapper.length > 0) {
-            const $customOpt = $wrapper.find('.custom-select-option[data-val="passed_50"]');
+            const $customOpt = $wrapper.find('.custom-select-option[data-val="waiting_exam_50"], .custom-select-option[data-val="passed_50"]');
             $customOpt.toggleClass('d-none', isCoop).toggleClass('d-flex', !isCoop);
         }
 
@@ -835,10 +851,10 @@
             $('#editProjectCompanyContainer').addClass('d-none');
         }
 
-        // โหลดประวัติสมาชิกที่เคยถูกปลดออก (former_members) มาแสดงในกล่องประวัติทันที
+        // โหลดประวัติสมาชิกที่เคยถูกปลดออกในอดีต (former_members) แยกจากสมาชิกที่เพิ่งกดปลดในรอบการแก้ไขปัจจุบัน
         resetRemovedMembersBox();
         if (Array.isArray(p.former_members) && p.former_members.length > 0) {
-            window.removedProjectMembers = p.former_members.map(function (fm) {
+            window.historicalFormerMembers = p.former_members.map(function (fm) {
                 return {
                     student_id: fm.student_id || '',
                     name: fm.name || fm.student_id || '-',

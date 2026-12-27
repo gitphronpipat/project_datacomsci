@@ -210,6 +210,37 @@ class Studentandprojectcontroller extends Controller
             $students = collect([]);
         }
 
+        $availableProjectStudents = collect([]);
+        if (Schema::hasTable('student')) {
+            $allLatestProjMap = (Schema::hasTable('project_members') && Schema::hasTable('projects'))
+                ? DB::table('project_members')
+                    ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                    ->orderBy('projects.id', 'desc')
+                    ->select('project_members.student_id', 'projects.id as project_id', 'projects.status_project')
+                    ->get()
+                    ->unique('student_id')
+                    ->keyBy('student_id')
+                : collect([]);
+
+            // ดึงรายชื่อนักศึกษาที่ไม่มีกลุ่ม หรือโครงงานเดิมถูกยกเลิก จากทุกปีการศึกษา เพื่อใช้เลือกเข้ากลุ่มใน #modalEditProject
+            $availableProjectStudents = DB::table('student')
+                ->select('student_id', 'name', 'status_student')
+                ->whereIn('status_student', ['no_project', 'cancelled'])
+                ->orderBy('student_id', 'asc')
+                ->get()
+                ->map(function ($s) use ($allLatestProjMap) {
+                    $projInfo = $allLatestProjMap->get($s->student_id);
+                    $isNoProj = ($s->status_student ?? '') === 'no_project';
+                    return [
+                        'student_id'     => $s->student_id,
+                        'name'           => $s->name,
+                        'project_id'     => (!$isNoProj && $projInfo) ? $projInfo->project_id : null,
+                        'status_student' => $s->status_student ?? 'no_project',
+                        'project_status' => (!$isNoProj && $projInfo) ? ($projInfo->status_project ?? null) : null,
+                    ];
+                })->values();
+        }
+
         $teachers = Schema::hasTable('admins')
             ? DB::table('admins')->where('status', '1')->orderBy('name', 'asc')->get()
             : collect([]);
@@ -223,15 +254,16 @@ class Studentandprojectcontroller extends Controller
         | • ทำงานต่อ: เรนเดอร์หน้าจอผ่าน layout admin/index
         */
         $data = [
-            'content'             => 'admin/page_studentandproject',
-            'active_menu'         => 'page_student',
-            'students'            => $students,
-            'projectGroups'       => $projectGroups,
-            'teachers'            => $teachers,
-            'availableYears'      => $availableYears,
-            'studentCountsByYear' => $studentCountsByYear,
-            'selectedYear'        => $selectedYear,
-            'latestYear'          => $latestYear,
+            'content'                  => 'admin/page_studentandproject',
+            'active_menu'              => 'page_student',
+            'students'                 => $students,
+            'availableProjectStudents' => $availableProjectStudents,
+            'projectGroups'            => $projectGroups,
+            'teachers'                 => $teachers,
+            'availableYears'           => $availableYears,
+            'studentCountsByYear'      => $studentCountsByYear,
+            'selectedYear'             => $selectedYear,
+            'latestYear'               => $latestYear,
         ];
         Log::info('Studentandprojectcontroller index method called');
 
@@ -768,6 +800,9 @@ class Studentandprojectcontroller extends Controller
                 ->with('message', 'กรุณาเลือกนักศึกษาเพื่อเพิ่มเข้ากลุ่มอย่างน้อย 1 คน');
         }
 
+        // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
+        $this->ensureFormerMembersColumn();
+
         DB::beginTransaction();
         try {
             $projectType = $request->new_project_type ?: 'project';
@@ -1043,8 +1078,24 @@ class Studentandprojectcontroller extends Controller
 
         $title = $project->title_th ?: ('โครงงาน ID: ' . $id);
 
+        // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
+        $this->ensureFormerMembersColumn();
+
         DB::beginTransaction();
         try {
+            // เก็บรายชื่อนักศึกษาในโครงงานนี้ก่อนลบ project_members เพื่อนำไปอัปเดตสถานะเป็น no_project
+            $affectedStudentIds = Schema::hasTable('project_members')
+                ? DB::table('project_members')->where('project_id', $id)->pluck('student_id')->toArray()
+                : [];
+
+            // ลบประวัติเอกสารและเอกสารที่ผูกกับโครงงานนี้ เพื่อไม่ให้เหลือข้อมูลกำพร้าในฐานข้อมูล
+            if (Schema::hasTable('document_versions')) {
+                DB::table('document_versions')->where('project_id', $id)->delete();
+            }
+            if (Schema::hasTable('documents')) {
+                DB::table('documents')->where('project_id', $id)->delete();
+            }
+
             // ลบที่ปรึกษาพิเศษ
             if (Schema::hasTable('project_special_advisors')) {
                 DB::table('project_special_advisors')->where('project_id', $id)->delete();
@@ -1057,6 +1108,26 @@ class Studentandprojectcontroller extends Controller
 
             // ลบโครงงาน
             DB::table('projects')->where('id', $id)->delete();
+
+            // อัปเดตสถานะนักศึกษาที่เคยอยู่ในโครงงานนี้เป็น 'no_project' หากไม่มีกลุ่มอื่นที่ใช้งานอยู่ (คงข้อมูลนักศึกษาไว้ไม่ให้หาย)
+            if (!empty($affectedStudentIds) && Schema::hasTable('student') && Schema::hasColumn('student', 'status_student')) {
+                foreach ($affectedStudentIds as $sid) {
+                    $stu = DB::table('student')->where('student_id', $sid)->first();
+                    if ($stu && ($stu->status_student ?? '') !== 'missing') {
+                        $hasOtherActive = DB::table('project_members')
+                            ->join('projects', 'project_members.project_id', '=', 'projects.id')
+                            ->where('project_members.student_id', $sid)
+                            ->where('projects.status_project', '!=', 'cancel')
+                            ->exists();
+                        if (!$hasOtherActive) {
+                            DB::table('student')->where('student_id', $sid)->update([
+                                'status_student' => 'no_project',
+                                'updated_at'     => now(),
+                            ]);
+                        }
+                    }
+                }
+            }
 
             DB::commit();
             Log::info('Project deleted successfully for ID: ' . $id);
@@ -1106,7 +1177,10 @@ class Studentandprojectcontroller extends Controller
         try {
             $this->ensureFormerMembersColumn();
 
-            DB::beginTransaction();
+            // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
+        $this->ensureFormerMembersColumn();
+
+        DB::beginTransaction();
 
             DB::table('project_members')
                 ->where('project_id', $projectId)
@@ -1212,10 +1286,10 @@ class Studentandprojectcontroller extends Controller
         if ($request->has('status_project') && Schema::hasColumn('projects', 'status_project')) {
             $statusVal = $request->status_project;
             // สหกิจศึกษาไม่มีสอบก้าวหน้า 50%: ป้องกันข้อมูลผิดพลาดฝั่งหลังบ้าน
-            if ($type === 'coop' && $statusVal === 'passed_50') {
+            if ($type === 'coop' && in_array($statusVal, ['waiting_exam_50', 'passed_50'])) {
                 $statusVal = 'wait';
             }
-            if (in_array($statusVal, ['wait', 'waiting_exam_50', 'passed_50', 'waiting_exam_100', 'success', 'cancel'])) {
+            if (in_array($statusVal, ['wait', 'waiting_exam_50', 'passed_50', 'waiting_exam_100', 'success', 'publish', 'cancel'])) {
                 $updateData['status_project'] = $statusVal;
             }
         }
@@ -1229,6 +1303,9 @@ class Studentandprojectcontroller extends Controller
         if (Schema::hasColumn('projects', 'advisor_committee_2_id')) {
             $updateData['advisor_committee_2_id'] = $com2Id;
         }
+
+        // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
+        $this->ensureFormerMembersColumn();
 
         // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
         $this->ensureFormerMembersColumn();
@@ -1587,6 +1664,9 @@ class Studentandprojectcontroller extends Controller
             }
         }
 
+        // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
+        $this->ensureFormerMembersColumn();
+
         DB::beginTransaction();
         try {
             $studentData = [
@@ -1619,7 +1699,8 @@ class Studentandprojectcontroller extends Controller
                     ->select('projects.id', 'projects.status_project')
                     ->first();
 
-                if ($latestProject && $latestProject->status_project !== 'cancel') {
+                // ป้องกันการปรับยกเลิกอัตโนมัติสำหรับโครงงานที่ผ่าน 100% (success), เผยแพร่แล้ว (publish) หรือยกเลิกแล้ว
+                if ($latestProject && !in_array($latestProject->status_project, ['cancel', 'success', 'publish'], true)) {
                     $otherActiveMembers = DB::table('project_members')
                         ->join('student', 'project_members.student_id', '=', 'student.student_id')
                         ->where('project_members.project_id', $latestProject->id)
@@ -1712,10 +1793,12 @@ class Studentandprojectcontroller extends Controller
         try {
             $parsedData = $this->extractDataFromCsv($path, $inputYear);
 
-            // ตรวจสอบประวัติการทำโครงงานปีก่อนหน้าของนักศึกษาในระบบ (Existing Project History)
+            // ตรวจสอบประวัติโครงงานเดิมเฉพาะนักศึกษาที่ถูกจัดเข้ากลุ่มโครงงานใน CSV (ไม่ตรวจกลุ่ม no_project เพราะไม่ได้นำเข้าโครงงาน)
             $studentIds = collect($parsedData['students'] ?? [])
+                ->filter(function ($s) {
+                    return ($s['status_student'] ?? '') !== 'no_project' && !empty($s['project_no']);
+                })
                 ->pluck('student_id')
-                ->merge(collect($parsedData['students_without_project'] ?? [])->pluck('student_id'))
                 ->filter()
                 ->unique()
                 ->values()
@@ -1735,7 +1818,8 @@ class Studentandprojectcontroller extends Controller
                         'projects.project_year',
                         'projects.title_th',
                         'projects.title_en',
-                        'projects.type as project_type'
+                        'projects.type as project_type',
+                        'projects.status_project'
                     )
                     ->orderBy('projects.project_year', 'desc')
                     ->get();
@@ -1753,19 +1837,31 @@ class Studentandprojectcontroller extends Controller
                     $years = $targetRecords->pluck('project_year')->unique()->sort()->values()->toArray();
                     $first = $targetRecords->first();
 
+                    $hasOngoing = $targetRecords->contains(function ($r) {
+                        return in_array($r->status_project ?? 'wait', ['wait', 'waiting_exam_50', 'passed_50', 'waiting_exam_100'], true);
+                    });
+                    $hasCancelled = $targetRecords->contains(function ($r) {
+                        return ($r->status_project ?? '') === 'cancel';
+                    });
+                    $actionCategory = $hasOngoing
+                        ? 'active_will_cancel'
+                        : ($hasCancelled ? 'cancelled_will_move' : 'completed_keep');
+
                     $existingHistory[] = [
-                        'student_id'   => $sid,
-                        'name'         => $first->student_name ?? '',
-                        'nickname'     => $first->student_nickname ?? '',
-                        'past_years'   => $years,
-                        'latest_year'  => end($years),
-                        'projects'     => $targetRecords->map(function ($r) {
+                        'student_id'      => $sid,
+                        'name'            => $first->student_name ?? '',
+                        'nickname'        => $first->student_nickname ?? '',
+                        'past_years'      => $years,
+                        'latest_year'     => end($years),
+                        'action_category' => $actionCategory,
+                        'projects'        => $targetRecords->map(function ($r) {
                             return [
-                                'project_id'   => $r->project_id,
-                                'project_year' => $r->project_year,
-                                'title_th'     => $r->title_th,
-                                'title_en'     => $r->title_en,
-                                'type'         => $r->project_type,
+                                'project_id'     => $r->project_id,
+                                'project_year'   => $r->project_year,
+                                'title_th'       => $r->title_th,
+                                'title_en'       => $r->title_en,
+                                'type'           => $r->project_type,
+                                'status_project' => $r->status_project ?? 'wait',
                             ];
                         })->values()->toArray()
                     ];
@@ -1817,6 +1913,9 @@ class Studentandprojectcontroller extends Controller
             'members_linked'   => 0,
             'errors'           => [],
         ];
+
+        // ตรวจสอบให้มีคอลัมน์ former_members ก่อนเริ่ม Transaction (PostgreSQL)
+        $this->ensureFormerMembersColumn();
 
         DB::beginTransaction();
         try {
@@ -1986,24 +2085,54 @@ class Studentandprojectcontroller extends Controller
                             $sid = trim($sid);
                             if (empty($sid)) continue;
 
-                            // หากนักศึกษาคนนี้มีโครงงานเดิมในระบบที่ยังค้างอยู่ (สถานะ 'wait') ให้ปรับเป็น 'cancel' อัตโนมัติ
+                            // จัดการโครงงานเดิมของนักศึกษา:
+                            // 1) ถ้าโครงงานเดิมยังค้างอยู่ (wait, waiting_exam_*, passed_50) -> ปรับเป็น cancel + ย้ายชื่อเข้า former_members และปลดจากกลุ่มเดิม
+                            // 2) ถ้าโครงงานเดิมเป็น cancel อยู่แล้ว -> ย้ายชื่อเข้า former_members และปลดจากกลุ่มเดิม (ไม่นับว่ายกเลิกซ้ำ)
+                            // 3) ถ้าโครงงานเดิมเป็น success / publish (ผ่านสมบูรณ์แล้ว) -> คงกลุ่มเดิมและรายชื่อไว้เหมือนเดิม ไม่แตะต้อง
                             if (Schema::hasTable('projects')) {
-                                $oldProjectIds = DB::table('project_members')
+                                $oldProjects = DB::table('project_members')
                                     ->join('projects', 'project_members.project_id', '=', 'projects.id')
                                     ->where('project_members.student_id', $sid)
                                     ->where('projects.id', '!=', $projectId)
-                                    ->where('projects.status_project', 'wait')
-                                    ->pluck('projects.id')
-                                    ->toArray();
+                                    ->select('projects.id', 'projects.status_project', 'projects.former_members')
+                                    ->get();
 
-                                if (!empty($oldProjectIds)) {
-                                    DB::table('projects')
-                                        ->whereIn('id', $oldProjectIds)
-                                        ->update([
-                                            'status_project' => 'cancel',
-                                            'updated_at'     => now(),
-                                        ]);
-                                    $result['old_projects_cancelled'] = ($result['old_projects_cancelled'] ?? 0) + count($oldProjectIds);
+                                $stuNameForFormer = Schema::hasTable('student')
+                                    ? (DB::table('student')->where('student_id', $sid)->value('name') ?? $sid)
+                                    : $sid;
+                                $hasFormerCol = Schema::hasColumn('projects', 'former_members');
+
+                                foreach ($oldProjects as $oldProj) {
+                                    $oldStatus = $oldProj->status_project ?? 'wait';
+                                    if (in_array($oldStatus, ['success', 'publish'], true)) {
+                                        continue;
+                                    }
+
+                                    $oldUpdate = ['updated_at' => now()];
+                                    if (in_array($oldStatus, ['wait', 'waiting_exam_50', 'passed_50', 'waiting_exam_100'], true)) {
+                                        $oldUpdate['status_project'] = 'cancel';
+                                        $result['old_projects_cancelled'] = ($result['old_projects_cancelled'] ?? 0) + 1;
+                                    }
+
+                                    if ($hasFormerCol) {
+                                        $formerList = !empty($oldProj->former_members) ? json_decode($oldProj->former_members, true) : [];
+                                        if (!is_array($formerList)) {
+                                            $formerList = [];
+                                        }
+                                        $formerList = array_values(array_filter($formerList, fn($item) => (string)($item['student_id'] ?? '') !== (string)$sid));
+                                        $formerList[] = [
+                                            'student_id' => (string) $sid,
+                                            'name'       => (string) $stuNameForFormer,
+                                            'removed_at' => now()->format('Y-m-d H:i:s'),
+                                        ];
+                                        $oldUpdate['former_members'] = json_encode($formerList, JSON_UNESCAPED_UNICODE);
+                                    }
+
+                                    DB::table('projects')->where('id', $oldProj->id)->update($oldUpdate);
+                                    DB::table('project_members')
+                                        ->where('project_id', $oldProj->id)
+                                        ->where('student_id', $sid)
+                                        ->delete();
                                 }
                             }
 

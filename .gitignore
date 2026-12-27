@@ -16,6 +16,8 @@
 /public/build
 /public/hot
 /public/storage
+/public/document/student/
+/public/profile_image/
 /storage/*.key
 /storage/pail
 /vendor

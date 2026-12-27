@@ -154,63 +154,67 @@
         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
     }
 
-    /* ปุ่มเปิดดูเอกสารในกาด: Hover นุ่มๆ ไม่เปลี่ยนสีพื้นหลังทึบทั้งปุ่ม */
+    /* ปุ่มเปิดดูเอกสารในกาด: Hover เติมสีทึบ + ตัวอักษรขาวเหมือนปุ่ม PDF */
     .btn-doc-action {
-        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-doc-action.btn-outline-primary:hover,
     .btn-doc-action.btn-outline-primary:focus {
-        background-color: #eff6ff !important;
-        color: #1d4ed8 !important;
-        border-color: #3b82f6 !important;
-        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12) !important;
+        background-color: #0d6efd !important;
+        color: #ffffff !important;
+        border-color: #0d6efd !important;
+        box-shadow: 0 2px 6px rgba(13, 110, 253, 0.22) !important;
     }
     .btn-doc-action.btn-outline-info:hover,
     .btn-doc-action.btn-outline-info:focus {
-        background-color: #f0f9ff !important;
-        color: #0369a1 !important;
-        border-color: #0ea5e9 !important;
-        box-shadow: 0 2px 6px rgba(14, 165, 233, 0.12) !important;
+        background-color: #0284c7 !important;
+        color: #ffffff !important;
+        border-color: #0284c7 !important;
+        box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22) !important;
     }
     .btn-doc-action.btn-outline-success:hover,
     .btn-doc-action.btn-outline-success:focus {
-        background-color: #f0fdf4 !important;
-        color: #15803d !important;
-        border-color: #22c55e !important;
-        box-shadow: 0 2px 6px rgba(22, 163, 74, 0.12) !important;
+        background-color: #198754 !important;
+        color: #ffffff !important;
+        border-color: #198754 !important;
+        box-shadow: 0 2px 6px rgba(25, 135, 84, 0.22) !important;
     }
     .btn-doc-action.btn-outline-warning:hover,
     .btn-doc-action.btn-outline-warning:focus {
-        background-color: #fffbeb !important;
-        color: #92400e !important;
+        background-color: #f59e0b !important;
+        color: #ffffff !important;
         border-color: #f59e0b !important;
-        box-shadow: 0 2px 6px rgba(245, 158, 11, 0.12) !important;
+        box-shadow: 0 2px 6px rgba(245, 158, 11, 0.22) !important;
+    }
+    .btn-doc-action.btn-outline-warning:hover i,
+    .btn-doc-action.btn-outline-warning:focus i {
+        color: #ffffff !important;
     }
     .btn-doc-review {
         background-color: #fffbeb !important;
         color: #b45309 !important;
         border: 1px solid #f59e0b !important;
-        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-doc-review:hover,
     .btn-doc-review:focus {
-        background-color: #fef3c7 !important;
-        color: #92400e !important;
+        background-color: #d97706 !important;
+        color: #ffffff !important;
         border-color: #d97706 !important;
-        box-shadow: 0 2px 6px rgba(217, 119, 6, 0.16) !important;
+        box-shadow: 0 2px 6px rgba(217, 119, 6, 0.22) !important;
     }
     .btn-doc-exam {
         background-color: #f0f9ff !important;
         color: #0369a1 !important;
         border: 1px solid #0ea5e9 !important;
-        transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
     }
     .btn-doc-exam:hover,
     .btn-doc-exam:focus {
-        background-color: #e0f2fe !important;
-        color: #075985 !important;
+        background-color: #0284c7 !important;
+        color: #ffffff !important;
         border-color: #0284c7 !important;
-        box-shadow: 0 2px 6px rgba(14, 165, 233, 0.16) !important;
+        box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22) !important;
     }
 </style>
 
@@ -242,7 +246,7 @@
             <div class="stat-card d-flex flex-column align-items-stretch justify-content-start h-100">
                 <div class="d-flex align-items-start justify-content-between mb-2">
                     <div>
-                        <span class="text-muted small d-block">
+                        <span class="stat-card-title d-block">
                             {{ !empty($selectedTeacherId) ? 'โครงงานที่ดูแล' : 'โครงงาน' . ($dutyLabel ?? 'ทั้งหมด') }}
                             ({{ ($selectedYear ?? 'all') === 'all' ? 'ทุกปี' : 'ปี ' . $selectedYear }})
                         </span>
@@ -285,7 +289,7 @@
             <div class="stat-card d-flex flex-column align-items-stretch justify-content-start h-100">
                 <div class="d-flex align-items-start justify-content-between mb-2">
                     <div>
-                        <span class="text-muted small d-block">สถานะโครงงาน</span>
+                        <span class="stat-card-title d-block">สถานะโครงงาน</span>
                         <h3 class="fw-bold text-dark mb-0">{{ number_format($totalOngoing) }} <span
                                 class="fs-6 fw-normal text-muted">กลุ่ม</span></h3>
                     </div>
@@ -331,7 +335,7 @@
             <div class="stat-card d-flex flex-column align-items-stretch justify-content-start h-100">
                 <div class="d-flex align-items-start justify-content-between mb-2">
                     <div>
-                        <span class="text-muted small d-block">
+                        <span class="stat-card-title d-block">
                             คิวเอกสารรอตรวจ
                         </span>
                         <h3 class="fw-bold text-dark mb-0">
@@ -980,7 +984,7 @@
                                                 </span>
                                             @elseif($doc->status === 'forwarded_to_officer')
                                                 <span
-                                                    class="badge bg-info-subtle text-info border border-info px-2.5 py-0.5 rounded-pill"
+                                                    class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2.5 py-0.5 rounded-pill"
                                                     style="font-size: 11px;">
                                                     <i class="fas fa-paper-plane me-1"></i> ส่งต่อให้เจ้าหน้าที่แล้ว
                                                 </span>
@@ -1076,25 +1080,25 @@
                                             คณะกรรมการที่ปรึกษา:
                                         </div>
                                         <div class="d-flex flex-wrap gap-1">
-                                            <span class="badge bg-light text-dark border px-2 py-1 rounded"
+                                            <span class="badge bg-light text-dark border px-2 py-1 rounded" data-role-badge="president"
                                                 style="font-size: 11px; font-weight: normal;">
                                                 <strong>ประธาน:</strong> {{ $p->president_name }}
                                             </span>
                                             @if (!empty($p->committee1_name) && $p->committee1_name !== '-')
-                                                <span class="badge bg-light text-dark border px-2 py-1 rounded"
+                                                <span class="badge bg-light text-dark border px-2 py-1 rounded" data-role-badge="committee"
                                                     style="font-size: 11px; font-weight: normal;">
                                                     <strong>กรรมการ:</strong> {{ $p->committee1_name }}
                                                 </span>
                                             @endif
                                             @if (!empty($p->committee2_name) && $p->committee2_name !== '-')
-                                                <span class="badge bg-light text-dark border px-2 py-1 rounded"
+                                                <span class="badge bg-light text-dark border px-2 py-1 rounded" data-role-badge="committee"
                                                     style="font-size: 11px; font-weight: normal;">
                                                     <strong>กรรมการ:</strong> {{ $p->committee2_name }}
                                                 </span>
                                             @endif
                                             @if (!empty($p->special_advisors) && count($p->special_advisors) > 0)
                                                 @foreach ($p->special_advisors as $specAdvisorName)
-                                                    <span class="badge bg-light text-dark border px-2 py-1 rounded"
+                                                    <span class="badge bg-light text-dark border px-2 py-1 rounded" data-role-badge="special"
                                                         style="font-size: 11px; font-weight: normal;">
                                                         <strong>ที่ปรึกษาพิเศษ:</strong> {{ $specAdvisorName }}
                                                     </span>
@@ -1146,11 +1150,11 @@
                                         </div>
                                     </div>
 
-                                    {{-- ส่วนล่างการ์ด: ปุ่มเปิดตรวจเล่มเอกสารสำหรับ Admin --}}
-                                    <div class="pt-2 border-top mt-auto d-flex align-items-center gap-1.5">
+                                    {{-- ส่วนล่างการ์ด: ปุ่มเปิดตรวจเล่มเอกสารสำหรับเจ้าหน้าที่ --}}
+                                    <div class="pt-2 border-top mt-auto d-flex align-items-center gap-2">
                                         @if (empty($p->document))
                                             <span
-                                                class="btn btn-sm border text-muted w-100 rounded-pill fw-medium py-1.5"
+                                                class="btn btn-sm border text-muted w-100 rounded-3 fw-medium py-1.5"
                                                 style="font-size: 13px; background: #f8fafc; pointer-events: none; cursor: default;">
                                                 <i class="fas fa-file-excel me-1 text-secondary"></i>
                                                 ยังไม่ได้สร้างเอกสาร
@@ -1160,48 +1164,48 @@
                                                 $btnExamText = $p->type === 'coop' ? 'รอสอบสหกิจ' : ($p->status_project === 'wait' ? 'รอสอบ 50%' : 'รอสอบ 100%');
                                             @endphp
                                             <a href="{{ route('officer.collabora', ['id' => $p->id]) }}"
-                                                class="btn btn-sm btn-doc-exam w-100 rounded-pill fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-1.5"
+                                                class="btn btn-sm btn-doc-exam w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-calendar-check me-1"></i>
                                                 <span>เปิดดูเอกสาร ({{ $btnExamText }})</span>
                                             </a>
                                         @elseif($isWaiting)
                                             <a href="{{ route('officer.collabora', ['id' => $p->id]) }}"
-                                                class="btn btn-sm btn-doc-review w-100 rounded-pill fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-1.5"
+                                                class="btn btn-sm btn-doc-review w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-file-word"></i>
                                                 <span>เปิดดูเอกสาร (รออาจารย์)</span>
                                             </a>
                                         @elseif(!empty($p->is_returned_by_officer) && !empty($p->has_current_teacher_approved))
                                             <a href="{{ route('officer.collabora', ['id' => $p->id]) }}"
-                                                class="btn btn-sm btn-outline-warning btn-doc-action text-dark w-100 rounded-pill fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-1.5"
+                                                class="btn btn-sm btn-outline-warning btn-doc-action text-dark w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-user-shield me-1 text-primary"></i>
                                                 เจ้าหน้าที่ส่งกลับไปแก้ (เปิดดูเล่ม)
                                             </a>
                                         @elseif(in_array($p->status_project, ['success', 'publish']))
                                             <a href="{{ route('officer.collabora', ['id' => $p->id]) }}"
-                                                class="btn btn-sm btn-outline-success btn-doc-action w-100 rounded-pill fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-1.5"
+                                                class="btn btn-sm btn-outline-success btn-doc-action w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-check-circle me-1"></i>
                                                 {{ $p->status_project === 'publish' ? 'เผยแพร่แล้ว (เปิดดูเล่ม)' : 'ผ่านสมบูรณ์ (เปิดดูเล่ม)' }}
                                             </a>
                                         @elseif($p->document->status === 'forwarded_to_officer')
                                             <a href="{{ route('officer.collabora', ['id' => $p->id]) }}"
-                                                class="btn btn-sm btn-doc-review w-100 rounded-pill fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-1.5"
+                                                class="btn btn-sm btn-doc-review w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-file-word me-1"></i>
                                                 <span>ตรวจรับเล่มเอกสาร</span>
                                             </a>
                                         @elseif($isApproved)
                                             <a href="{{ route('officer.collabora', ['id' => $p->id]) }}"
-                                                class="btn btn-sm btn-outline-success btn-doc-action w-100 rounded-pill fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-1.5"
+                                                class="btn btn-sm btn-outline-success btn-doc-action w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-check-circle me-1"></i> อาจารย์ตรวจแล้ว (เปิดดูเล่ม)
                                             </a>
                                         @else
                                             <a href="{{ route('officer.collabora', ['id' => $p->id]) }}"
-                                                class="btn btn-sm btn-outline-primary btn-doc-action w-100 rounded-pill fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
+                                                class="btn btn-sm btn-outline-primary btn-doc-action w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"
                                                 style="font-size: 13px;">
                                                 <i class="fas fa-file-word"></i>
                                                 <span>เปิดดูเอกสารร่าง</span>
@@ -1210,10 +1214,10 @@
                                         @if(!empty($p->document))
                                             <a href="{{ route('officer.document.pdf', ['id' => $p->id]) }}"
                                                 target="_blank"
-                                                class="btn btn-sm btn-outline-danger rounded-circle flex-shrink-0 d-inline-flex align-items-center justify-content-center shadow-2xs"
+                                                class="btn btn-sm btn-outline-danger rounded-3 flex-shrink-0 d-inline-flex align-items-center justify-content-center shadow-2xs"
                                                 style="width: 34px; height: 34px; padding: 0; font-size: 14px;"
                                                 title="เปิดดูเอกสารเป็น PDF (แท็บใหม่)">
-                                                <i class="fas fa-file-pdf"></i>
+                                                <i class="bi bi-file-earmark-pdf-fill"></i>
                                             </a>
                                         @endif
                                     </div>
@@ -1284,6 +1288,13 @@
     | • ทำงาน: ผูก input, ปุ่มล้าง และ checkbox ไฮไลต์ เข้ากับเมธอด filterCards แล้วรีเฟรชตัวแบ่งหน้า 12 การ์ด
     | • ทำงานต่อ: กรองการ์ดโครงงาน ไฮไลต์คำค้นหา และแบ่งหน้าอัตโนมัติ
     */
+    function getExcludedRoleSelector() {
+        if (currentInfoProjectRole === 'president') return '[data-role-badge="committee"], [data-role-badge="special"]';
+        if (currentInfoProjectRole === 'committee') return '[data-role-badge="president"], [data-role-badge="special"]';
+        if (currentInfoProjectRole === 'special') return '[data-role-badge="president"], [data-role-badge="committee"]';
+        return '';
+    }
+
     const teacherSearch = window.SearchBox ? window.SearchBox.bind({
         input: '#inputTeacherProjectSearch',
         clearBtn: '#btnClearTeacherSearch',
@@ -1291,6 +1302,7 @@
         onSearch: function(query) {
             window.SearchBox.filterCards('#projectsGrid', '.project-card-item', query, {
                 highlightToggle: '#checkHighlightTeacherSearch',
+                excludeSearchSelector: getExcludedRoleSelector(),
                 extraFilter: function(card) {
                     const cat = card.getAttribute('data-category') || '';
                     const rev = card.getAttribute('data-review') || 'none';

@@ -296,11 +296,11 @@ class Collaboracontroller extends Controller
             if ($isWaitingExam) {
                 $currentStage = 'coop_exam';
                 $currentStageLabel = 'รอสอบสหกิจศึกษา';
-                $approveBtnLabel = 'ยืนยันผลสอบสหกิจผ่าน';
+                $approveBtnLabel = 'อนุมัติผลการสอบสหกิจ';
             } else {
                 $currentStage = 'coop_final';
                 $currentStageLabel = 'ตรวจเอกสารสหกิจศึกษา (ก่อนสอบ)';
-                $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบสหกิจ)';
+                $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบสหกิจ)';
             }
             $canApprove = true; // Admin มีสิทธิ์กดอนุมัติได้ตลอดเวลา
         } else {
@@ -308,22 +308,22 @@ class Collaboracontroller extends Controller
                 if ($isWaitingExam) {
                     $currentStage = '50_exam';
                     $currentStageLabel = 'รอสอบก้าวหน้า 50%';
-                    $approveBtnLabel = 'ยืนยันผลสอบ 50% ผ่าน';
+                    $approveBtnLabel = 'อนุมัติผลการสอบ 50%';
                 } else {
                     $currentStage = '50';
                     $currentStageLabel = 'ตรวจเอกสารรอบ 50% (ก่อนสอบ)';
-                    $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบ 50%)';
+                    $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบ 50%)';
                 }
                 $canApprove = ($docStatus !== 'draft');
             } elseif (in_array($project->status_project, ['passed_50', 'waiting_exam_100'])) {
                 if ($isWaitingExam) {
                     $currentStage = '100_exam';
                     $currentStageLabel = 'รอสอบเล่มสมบูรณ์ (100%)';
-                    $approveBtnLabel = 'ยืนยันผลสอบ 100% ผ่าน';
+                    $approveBtnLabel = 'อนุมัติผลการสอบ 100%';
                 } else {
                     $currentStage = '100';
                     $currentStageLabel = 'ตรวจเอกสารรอบ 100% (ก่อนสอบ)';
-                    $approveBtnLabel = 'อนุมัติเอกสาร (รอสอบ 100%)';
+                    $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบ 100%)';
                 }
                 $canApprove = (!$isPassed50Drafting && $docStatus !== 'draft');
             } else {
@@ -909,8 +909,13 @@ class Collaboracontroller extends Controller
         } else {
             if ($project->status_project === 'success') {
                 $hasPassed50 = false;
-                foreach ($history as $h) {
-                    if (($h['status'] ?? '') === 'passed_50_approved') {
+                // สแกนจากล่าสุดย้อนกลับ และหยุดเมื่อพบจุดล้างสถานะ (project_reset) เพื่อไม่นำประวัติรอบเก่าก่อนล้างมานับ
+                foreach (array_reverse($history) as $h) {
+                    $hStatus = $h['status'] ?? '';
+                    if ($hStatus === 'project_reset') {
+                        break;
+                    }
+                    if ($hStatus === 'passed_50_approved') {
                         $hasPassed50 = true;
                         break;
                     }
@@ -1882,6 +1887,166 @@ class Collaboracontroller extends Controller
         } catch (\Throwable $e) {
             Log::error("previewPdf error for project {$projectId}: " . $e->getMessage());
             abort(502, 'เกิดข้อผิดพลาดในการเชื่อมต่อระบบแปลงเอกสาร PDF');
+        }
+    }
+
+    /**
+     * ล้างสถานะโครงงานเพื่อเริ่มใหม่ (คงไฟล์เอกสารเดิม) หรือ ยกเลิกโครงงาน สำหรับแอดมิน
+     */
+    public function resetOrCancelProject(Request $request)
+    {
+        $adminId = session('id');
+        $adminName = session('name') ?? 'ผู้ดูแลระบบ';
+        $projectId = $request->input('project_id');
+        $mode = $request->input('mode');
+
+        if (!in_array($mode, ['reset', 'cancel'], true)) {
+            return response()->json(['success' => false, 'message' => 'รูปแบบคำสั่งไม่ถูกต้อง'], 422);
+        }
+
+        $project = DB::table('projects')->where('id', $projectId)->first();
+        if (!$project) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลโครงงาน'], 404);
+        }
+
+        if (in_array($project->status_project, ['cancel', 'publish'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => $project->status_project === 'publish'
+                    ? 'โครงงานนี้เผยแพร่สู่สาธารณะแล้ว กรุณายกเลิกการเผยแพร่ก่อนจึงจะล้างสถานะหรือยกเลิกได้'
+                    : 'โครงงานนี้ถูกยกเลิกไปแล้ว',
+            ], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $memberStudentIds = DB::table('project_members')
+                ->where('project_id', $projectId)
+                ->pluck('student_id')
+                ->toArray();
+
+            if ($mode === 'reset') {
+                DB::table('projects')->where('id', $projectId)->update([
+                    'status_project' => 'wait',
+                    'updated_at'     => now(),
+                ]);
+
+                $doc = DB::table('documents')->where('project_id', $projectId)->first();
+                if ($doc) {
+                    $resetDocData = [
+                        'status'               => 'draft',
+                        'teacher_approvals'    => '[]',
+                        'submission_approvals' => '[]',
+                        'revision_requests'    => '[]',
+                        'submitted_at'         => null,
+                        'updated_at'           => now(),
+                    ];
+                    if (Schema::hasColumn('documents', 'version_history')) {
+                        $docHistory = !empty($doc->version_history) ? json_decode($doc->version_history, true) : [];
+                        if (!is_array($docHistory)) {
+                            $docHistory = [];
+                        }
+                        $docHistory[] = [
+                            'version'     => (int) ($doc->current_version ?? 1),
+                            'status'      => 'project_reset',
+                            'at'          => now()->format('d/m/') . (now()->year + 543) . ' ' . now()->format('H:i'),
+                            'approved_by' => "Admin: {$adminName}",
+                            'note'        => 'ล้างสถานะโครงงานเพื่อเริ่มตรวจ/สอบใหม่ (คงไฟล์เอกสารเดิม)',
+                        ];
+                        $resetDocData['version_history'] = json_encode($docHistory, JSON_UNESCAPED_UNICODE);
+                    }
+                    DB::table('documents')->where('id', $doc->id)->update($resetDocData);
+                }
+
+                if (!empty($memberStudentIds) && Schema::hasColumn('student', 'status_student')) {
+                    DB::table('student')
+                        ->whereIn('student_id', $memberStudentIds)
+                        ->where('status_student', '!=', 'missing')
+                        ->update(['status_student' => 'doing', 'updated_at' => now()]);
+                }
+
+                $notifType = 'project_reset';
+                $logAction = 'project_reset';
+                $logDetail = "แอดมิน ({$adminName}) ล้างสถานะโครงงานเพื่อเริ่มตรวจ/สอบใหม่ (คงไฟล์เอกสารเดิม) ({$project->title_th})";
+                $respMsg   = 'ล้างสถานะโครงงานเรียบร้อยแล้ว นักศึกษาสามารถเริ่มส่งตรวจให้อาจารย์ใหม่ได้โดยไฟล์เอกสารเดิมยังคงอยู่';
+            } else {
+                DB::table('projects')->where('id', $projectId)->update([
+                    'status_project' => 'cancel',
+                    'updated_at'     => now(),
+                ]);
+
+                if (!empty($memberStudentIds) && Schema::hasColumn('student', 'status_student')) {
+                    DB::table('student')
+                        ->whereIn('student_id', $memberStudentIds)
+                        ->where('status_student', '!=', 'missing')
+                        ->update(['status_student' => 'cancelled', 'updated_at' => now()]);
+                }
+
+                $notifType = 'project_cancelled';
+                $logAction = 'project_cancel';
+                $logDetail = "แอดมิน ({$adminName}) ยกเลิกโครงงาน ({$project->title_th})";
+                $respMsg   = 'ยกเลิกโครงงานเรียบร้อยแล้ว';
+            }
+
+            if (Schema::hasTable('boxnotifications')) {
+                $students = !empty($memberStudentIds)
+                    ? DB::table('student')->whereIn('student_id', $memberStudentIds)->get()
+                    : collect();
+                foreach ($students as $stu) {
+                    \App\Http\Controllers\Boxnotificationcontroller::send(
+                        $stu->id,
+                        'student',
+                        $projectId,
+                        $notifType,
+                        null,
+                        null,
+                        null,
+                        $adminName,
+                        $adminId,
+                        'admin'
+                    );
+                }
+
+                $advisorIds = array_filter([
+                    $project->advisor_president_id ?? null,
+                    $project->advisor_committee_1_id ?? null,
+                    $project->advisor_committee_2_id ?? null,
+                ]);
+                if (Schema::hasTable('project_special_advisors')) {
+                    $spIds = DB::table('project_special_advisors')
+                        ->where('project_id', $projectId)
+                        ->whereNotNull('admin_id')
+                        ->pluck('admin_id')
+                        ->toArray();
+                    $advisorIds = array_merge($advisorIds, $spIds);
+                }
+                foreach (array_unique(array_map('intval', $advisorIds)) as $advId) {
+                    \App\Http\Controllers\Boxnotificationcontroller::send(
+                        $advId,
+                        'teacher',
+                        $projectId,
+                        $notifType,
+                        null,
+                        null,
+                        null,
+                        $adminName,
+                        $adminId,
+                        'admin'
+                    );
+                }
+            }
+
+            \App\Models\SystemLogmodel::record($logAction, $logDetail, $adminId, 'admin', $adminName);
+            DB::commit();
+
+            session()->flash('result', 'true');
+            session()->flash('message', $respMsg);
+
+            return response()->json(['success' => true, 'message' => $respMsg]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error("Admin resetOrCancelProject failed for Project ID {$projectId}: " . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'เกิดข้อผิดพลาด: ' . $e->getMessage()], 500);
         }
     }
 }
