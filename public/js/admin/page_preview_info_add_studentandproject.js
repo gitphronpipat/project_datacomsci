@@ -1049,7 +1049,7 @@ function renderLivePreview(data) {
 
 
     // 2. เติมตัวเลขสถิติลงใน Card ด้านบน
-    $('#statTotalStudents').text(data.summary.total_students + ' คน');
+    $('#statTotalStudents').html(Number(data.summary.total_students || 0).toLocaleString('en-US') + ' <span class="fs-6 fw-normal stat-card-unit">คน</span>');
     $('#statStudentsDetail').text('มีกลุ่ม ' + data.summary.students_with_project_count + ' / ไม่มีกลุ่ม ' + data.summary.students_without_project_count);
 
     // 2.1 คำนวณและแสดงสถิตินักศึกษาแยกตาม 2 ตัวหน้าของรหัส (เช่น รหัส 66, 65)
@@ -1080,8 +1080,8 @@ function renderLivePreview(data) {
     });
     $('#statStudentBatches').html(batchBadgesHtml || '<span class="text-muted small">-</span>');
 
-    $('#statTotalProjects').text(data.summary.total_projects + ' กลุ่ม');
-    $('#statProjectsDetail').text('โครงงาน ' + data.summary.project_498_count + ' / สหกิจ ' + data.summary.coop_497_count);
+    $('#statTotalProjects').html(Number(data.summary.total_projects || 0).toLocaleString('en-US') + ' <span class="fs-6 fw-normal stat-card-unit">กลุ่ม</span>');
+    $('#statProjectsDetail').text('การเรียนรู้อิสระ ' + data.summary.project_498_count + ' / สหกิจศึกษา ' + data.summary.coop_497_count);
 
     // 2.2 คำนวณและแสดงสถิตินักศึกษาแยกรหัส 2 ตัวหน้าสำหรับ โครงงาน vs สหกิจ
     const projectBatchCounts = {};
@@ -1126,17 +1126,17 @@ function renderLivePreview(data) {
 
     const projectBatchesHtml = '<div class="d-flex flex-column gap-1" style="font-size: 0.72rem;">' +
         '<div class="d-flex flex-wrap align-items-center gap-1">' +
-            '<span class="fw-semibold text-primary" style="font-size: 0.72rem;"><i class="fas fa-project-diagram me-1"></i>โครงงาน:</span>' +
+            '<span class="fw-semibold text-primary" style="font-size: 0.72rem;"><i class="fas fa-project-diagram me-1"></i>การเรียนรู้อิสระ:</span>' +
             projBadgesHtml +
         '</div>' +
         '<div class="d-flex flex-wrap align-items-center gap-1 mt-1">' +
-            '<span class="fw-semibold text-success" style="font-size: 0.72rem;"><i class="fas fa-building me-1"></i>สหกิจ:</span>' +
+            '<span class="fw-semibold text-success" style="font-size: 0.72rem;"><i class="fas fa-building me-1"></i>สหกิจศึกษา:</span>' +
             coopBadgesHtml +
         '</div>' +
     '</div>';
 
     $('#statProjectBatches').html(projectBatchesHtml);
-    $('#statNoProjectStudents').text(data.summary.students_without_project_count + ' คน');
+    $('#statNoProjectStudents').html(Number(data.summary.students_without_project_count || 0).toLocaleString('en-US') + ' <span class="fs-6 fw-normal stat-card-unit">คน</span>');
 
     // 2.3 คำนวณและแสดงสถิตินักศึกษาที่ยังไม่มีโครงงานแยกตามรหัส 2 ตัวหน้า (เช่น 66, 65)
     const noProjBatchCounts = {};
@@ -1164,7 +1164,13 @@ function renderLivePreview(data) {
     $('#statNoProjectBatches').html(noProjBadgesHtml);
 
     $('#previewProjectYearInput').val(data.project_year);
-    $('#previewProjectYearDisplay').text(data.project_year || '-');
+    const rawPreviewYear = String(data.project_year || '').trim().replace(/^ปี\s*พ\.ศ\.\s*/, '').replace(/^พ\.ศ\.\s*/, '');
+    const safePreviewYear = $('<div>').text(rawPreviewYear).html();
+    $('#previewProjectYearDisplay').html(
+        rawPreviewYear
+            ? '<span class="fs-6 fw-normal stat-card-unit">ปี พ.ศ.</span> ' + safePreviewYear
+            : '-'
+    );
 
     // 2.3 จัดการแสดงผลประวัติการทำโครงงานปีก่อนหน้าของนักศึกษาในการ์ดใบที่ 4
     const existingHistory = (data.existing_history && Array.isArray(data.existing_history)) ? data.existing_history : [];
@@ -1254,8 +1260,8 @@ function renderLivePreview(data) {
 
             // ประเภท
             const typeBadge = isCoop    
-                ? '<span class="badge bg-success-subtle text-success border px-2 py-1"><i class="fas fa-building me-1"></i>สหกิจ (497)</span>'
-                : '<span class="badge bg-primary-subtle text-primary border px-2 py-1"><i class="fas fa-project-diagram me-1"></i>โครงงาน (498)</span>';
+                ? '<span class="badge bg-success-subtle text-success border px-2 py-1"><i class="fas fa-building me-1"></i>สหกิจศึกษา</span>'
+                : '<span class="badge bg-primary-subtle text-primary border px-2 py-1"><i class="fas fa-project-diagram me-1"></i>การเรียนรู้อิสระ</span>';
 
             // รายชื่อสมาชิกในกลุ่ม (สไตล์คลีน ไร้กรอบ ไร้ไอคอน รหัสอยู่หน้าชื่อ ตามแบบรูปที่ 2)
             let membersList = '<div class="d-flex flex-column gap-1">';
@@ -1358,10 +1364,10 @@ function renderLivePreview(data) {
     }
 
     if (!htmlProjects498) {
-        htmlProjects498 = '<tr><td colspan="7" class="text-center py-4 text-muted">ไม่พบข้อมูลกลุ่มโครงงาน (498) ในไฟล์นี้</td></tr>';
+        htmlProjects498 = '<tr><td colspan="7" class="text-center py-4 text-muted">ไม่พบข้อมูลกลุ่มการเรียนรู้อิสระในไฟล์นี้</td></tr>';
     }
     if (!htmlProjectsCoop) {
-        htmlProjectsCoop = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อมูลกลุ่มสหกิจศึกษา (497) ในไฟล์นี้</td></tr>';
+        htmlProjectsCoop = '<tr><td colspan="8" class="text-center py-4 text-muted">ไม่พบข้อมูลกลุ่มสหกิจศึกษาในไฟล์นี้</td></tr>';
     }
 
     $('#tbodyPreviewProjects498').html(htmlProjects498);
@@ -1379,7 +1385,7 @@ function renderLivePreview(data) {
                 ? window.StudentVerify.verifyStudent(s)
                 : [];
             const studentRowClass = (!isCs || sIssues.length > 0) ? ' class="row-anomaly"' : '';
-            const typeText = s.type === 'coop' ? 'สหกิจศึกษา' : 'โครงงาน';
+            const typeText = s.type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ';
             const statusBadge = s.status_student === 'doing'
                 ? '<span class="badge bg-primary-subtle text-primary px-2 py-1">กำลังทำโครงงาน</span>'
                 : (s.status_student === 'submitted'
@@ -1456,7 +1462,7 @@ function renderLivePreview(data) {
             const editedBadge = s.is_edited 
                 ? '<div class="mb-1"><span class="badge bg-warning-subtle text-warning border border-warning px-2 py-1 small"><i class="fas fa-pen me-1"></i>แก้ไขแล้ว</span></div>' 
                 : '';
-            const typeText = s.type === 'coop' ? 'สหกิจศึกษา' : 'โครงงาน';
+            const typeText = s.type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ';
             const studentRemarkTd = s.remark 
                 ? '<td><span class="small text-muted">' + s.remark + '</span></td>' 
                 : '<td class="text-center text-muted small">-</td>';
@@ -1520,8 +1526,8 @@ function renderLivePreview(data) {
 
             const typeBadge = isProject
                 ? (a.project_type === 'coop'
-                    ? '<span class="badge bg-success-subtle text-success border"><i class="fas fa-building me-1"></i>สหกิจ (497)</span>'
-                    : '<span class="badge bg-primary-subtle text-primary border"><i class="fas fa-project-diagram me-1"></i>โครงงาน (498)</span>')
+                    ? '<span class="badge bg-success-subtle text-success border"><i class="fas fa-building me-1"></i>สหกิจศึกษา</span>'
+                    : '<span class="badge bg-primary-subtle text-primary border"><i class="fas fa-project-diagram me-1"></i>การเรียนรู้อิสระ</span>')
                 : '<span class="badge bg-info-subtle text-dark border"><i class="fas fa-user-graduate me-1"></i>นักศึกษา</span>';
 
             let titleCol = '';

@@ -318,6 +318,25 @@
     .shadow-2xs {
         box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     }
+
+    @media (max-width: 991.98px) {
+        .pdf-preview-viewport,
+        .pdf-preview-iframe {
+            min-height: 440px;
+            height: 440px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .revision-card-item {
+            flex: 0 0 88%;
+            min-width: 220px;
+        }
+        #modalEditVersion .modal-footer .btn {
+            flex: 1 1 auto;
+            justify-content: center;
+        }
+    }
 </style>
 
 <section>
@@ -537,7 +556,7 @@
 
                                     {{-- Modal ดูรายละเอียดของเวอร์ชันนี้ --}}
                                     <div class="modal fade" id="versionDetailModal_{{ $vNum }}" tabindex="-1" aria-hidden="true">
-                                        <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+                                        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 480px;">
                                             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                                                 <div class="modal-header border-bottom py-3 px-4 bg-light">
                                                     <div class="d-flex align-items-center gap-2">
@@ -573,7 +592,7 @@
                                                     </div>
                                                 </div>
 
-                                                <div class="modal-footer border-top py-3 px-4 gap-2 bg-light">
+                                                <div class="modal-footer border-top py-3 px-4 gap-2 flex-wrap bg-light">
                                                     {{-- ปุ่มเปิดดูใน Collabora --}}
                                                     <a href="{{ url('/pc-csmju/admin/document?version=' . $vNum) }}" 
                                                        class="btn btn-sm btn-primary rounded-pill px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-2"
@@ -636,7 +655,16 @@
                             <i class="fas fa-file-alt text-primary"></i>
                             <span>ตัวอย่างเอกสารแม่แบบล่าสุด (A4 Preview)</span>
                         </div>
-
+                        @if($hasMaster)
+                            <a href="{{ url('/pc-csmju/admin/infoword/preview-pdf') }}"
+                               target="_blank"
+                               class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                               style="font-size: 11.5px; height: 28px;"
+                               title="เปิดดูเอกสาร PDF เต็มหน้าจอ (แท็บใหม่)">
+                                <i class="bi bi-file-earmark-pdf-fill"></i>
+                                <span>เปิด PDF</span>
+                            </a>
+                        @endif
                     </div>
 
                     <div class="dash-card-body p-2 d-flex flex-column flex-grow-1">
@@ -665,7 +693,7 @@
 
 {{-- Modal แก้ไขชื่อไฟล์เอกสารและบันทึกช่วยจำของเวอร์ชัน --}}
 <div class="modal fade" id="modalEditVersion" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 460px;">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <form id="formEditVersion" method="POST" action="">
                 @csrf
@@ -704,7 +732,7 @@
                                   placeholder="ระบุรายละเอียดหรือสิ่งที่แก้ไข..." style="font-size: 13px;"></textarea>
                     </div>
                 </div>
-                <div class="modal-footer bg-light border-top py-3 px-4 gap-2">
+                <div class="modal-footer bg-light border-top py-3 px-4 gap-2 flex-wrap">
                     <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 12.5px;">
                         ยกเลิก
                     </button>
@@ -719,7 +747,7 @@
 
 {{-- Modal ยืนยันการ "เลือกใช้งานเวอร์ชันนี้" (อิงสไตล์ theme/alertmodal.blade.php) --}}
 <div class="modal fade" id="modalSelectVersion" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 420px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <form id="formSelectVersion" method="POST" action="">
                 @csrf
@@ -752,7 +780,7 @@
 
 {{-- Modal ยืนยันการ "ลบเวอร์ชันแม่แบบเอกสาร" (อิงสไตล์ theme/alertmodal.blade.php) --}}
 <div class="modal fade" id="modalDeleteVersion" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 420px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <form id="formDeleteVersion" method="POST" action="">
                 @csrf

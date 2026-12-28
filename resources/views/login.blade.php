@@ -27,6 +27,7 @@
         body {
             background-color: var(--paper-bg);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -225,7 +226,7 @@
 
         .btn-toggle-pw {
             position: absolute;
-            right: 0.75rem;
+            right: 0.35rem;
             top: 50%;
             transform: translateY(-50%);
             background: none;
@@ -233,6 +234,11 @@
             color: #94A3B8;
             cursor: pointer;
             padding: 0.25rem;
+            min-width: 40px;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             font-size: 1.1rem;
             line-height: 1;
             transition: color 0.2s;
@@ -293,6 +299,31 @@
 
             .panel-form {
                 padding: 2.25rem 1.75rem;
+            }
+
+            .panel-form .form-control,
+            #inputForgotIdentifier {
+                font-size: 16px !important;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .panel-visual {
+                padding: 1.5rem 1.25rem;
+            }
+
+            .panel-form {
+                padding: 1.75rem 1.25rem;
+            }
+
+            .form-title {
+                font-size: 1.4rem;
+                margin-bottom: 1.15rem;
+            }
+
+            #modalForgotPasswordStep1 .modal-footer .btn {
+                flex: 1 1 auto;
+                justify-content: center;
             }
         }
     </style>
@@ -411,7 +442,7 @@
     {{-- Modal ขั้นตอนที่ 1: ยืนยันการลืมรหัสผ่าน (#modalForgotPasswordStep1) --}}
     {{-- ========================================================================= --}}
     <div class="modal fade" id="modalForgotPasswordStep1" tabindex="-1" aria-labelledby="modalForgotStep1Label" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 440px;">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                 <div class="modal-header bg-light border-bottom py-3 px-4">
                     <div class="d-flex align-items-center gap-2.5">
@@ -451,7 +482,7 @@
                         </span>
                     </div>
                 </div>
-                <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center">
+                <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-3" data-bs-dismiss="modal" style="font-size: 12.5px;">
                         ยกเลิก
                     </button>
@@ -468,7 +499,7 @@
     {{-- Modal แจ้งผลส่งอีเมลรีเซ็ตรหัสผ่าน (#modalForgotPasswordStep2) --}}
     {{-- ========================================================================= --}}
     <div class="modal fade" id="modalForgotPasswordStep2" tabindex="-1" aria-labelledby="modalForgotStep2Label" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 440px;">
             <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                 <div class="modal-body p-4 text-center">
                     <div class="my-2">
@@ -488,7 +519,7 @@
                         </div>
                         <div class="d-inline-flex align-items-center justify-content-center gap-2">
                             <i class="bi bi-envelope-at text-success fs-5"></i>
-                            <span id="targetEmailDisplay" class="fw-bold text-dark font-monospace" style="font-size: 14.5px;">user@gmail.com</span>
+                            <span id="targetEmailDisplay" class="fw-bold text-dark font-monospace text-break" style="font-size: 14.5px;">user@gmail.com</span>
                         </div>
                     </div>
 

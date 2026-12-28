@@ -302,11 +302,24 @@
         style.id = 'searchbox-unified-styles';
         style.textContent = `
             .unified-search-box {
+                width: 300px;
+                max-width: 100%;
+                height: 38px;
                 transition: border-color 0.2s ease, box-shadow 0.2s ease;
             }
             .unified-search-box:focus-within {
                 border-color: #3b82f6 !important;
                 box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15) !important;
+            }
+            @media (max-width: 767.98px) {
+                .unified-search-box {
+                    width: 100% !important;
+                    min-height: 42px;
+                    height: auto !important;
+                }
+                .unified-search-box input {
+                    font-size: 16px !important;
+                }
             }
         `;
         document.head.appendChild(style);
@@ -329,14 +342,15 @@
         const $highlightLabel = $highlight ? $highlight.closest('label') : null;
 
         if ($highlightLabel && $highlightLabel.length > 0 && $inputContainer.length > 0) {
-            const $unified = $('<div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm" style="height: 38px; border-color: #cbd5e1 !important; width: 300px; max-width: 100%;"></div>');
+            const $unified = $('<div class="unified-search-box d-flex align-items-center bg-white border rounded-3 shadow-sm" style="border-color: #cbd5e1 !important;"></div>');
 
-            $inputContainer.addClass('flex-grow-1 h-100 d-flex align-items-center position-relative').css('width', '');
-            $input.removeClass('rounded-3 shadow-none bg-white').addClass('border-0 shadow-none bg-transparent ps-4 pe-3 h-100').css({
+            $inputContainer.addClass('flex-grow-1 h-100 d-flex align-items-center position-relative').css({ 'width': '', 'min-width': '0' });
+            $input.removeClass('rounded-3 shadow-none bg-white').addClass('border-0 shadow-none bg-transparent ps-4 pe-4 h-100').css({
                 'height': '',
                 'border-color': '',
                 'font-size': '13.5px',
-                'padding-left': '28px'
+                'padding-left': '28px',
+                'padding-right': '30px'
             });
             $inputContainer.find('i.fa-search').css('left', '10px');
 

@@ -28,6 +28,7 @@
         body {
             background-color: var(--paper-bg);
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -233,7 +234,7 @@
 
         .btn-toggle-pw {
             position: absolute;
-            right: 0.75rem;
+            right: 0.35rem;
             top: 50%;
             transform: translateY(-50%);
             background: none;
@@ -241,6 +242,11 @@
             color: #94A3B8;
             cursor: pointer;
             padding: 0.25rem;
+            min-width: 40px;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             font-size: 1.1rem;
             line-height: 1;
             transition: color 0.2s;
@@ -256,7 +262,8 @@
             margin-top: -0.65rem;
             margin-bottom: 1rem;
             display: flex;
-            align-items: center;
+            flex-direction: column;
+            align-items: flex-start;
             gap: 0.35rem;
         }
 
@@ -362,6 +369,20 @@
             .panel-form {
                 padding: 2rem 1.75rem;
             }
+
+            .form-control-custom {
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .panel-visual {
+                padding: 1.5rem 1.25rem;
+            }
+
+            .panel-form {
+                padding: 1.75rem 1.25rem;
+            }
         }
     </style>
 </head>
@@ -416,7 +437,7 @@
                 @if(!empty($studentId))
                     <div class="mt-1"><i class="fas fa-id-card text-muted me-1"></i> รหัสนักศึกษา: <strong>{{ $studentId }}</strong></div>
                 @endif
-                <div class="mt-1 text-muted" style="font-size: 0.8rem;">
+                <div class="mt-1 text-muted text-break" style="font-size: 0.8rem;">
                     <i class="fas fa-envelope me-1"></i> {{ $email }}
                 </div>
             </div>
@@ -575,7 +596,9 @@
 
             if (p1.length < 8) {
                 e.preventDefault();
-                if (typeof iziToast !== 'undefined') {
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('warning', 'รหัสผ่านสั้นเกินไป', 'กรุณากำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร');
+                } else if (typeof iziToast !== 'undefined') {
                     iziToast.warning({
                         title: 'รหัสผ่านสั้นเกินไป',
                         message: 'กรุณากำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร',
@@ -590,7 +613,9 @@
 
             if (!/[0-9]/.test(p1) || !/[\W_]/.test(p1)) {
                 e.preventDefault();
-                if (typeof iziToast !== 'undefined') {
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('warning', 'เงื่อนไขความปลอดภัยไม่ครบ', 'รหัสผ่านต้องมีทั้งตัวเลข (0-9) และอักขระพิเศษ (เช่น @, #, $, !)');
+                } else if (typeof iziToast !== 'undefined') {
                     iziToast.warning({
                         title: 'เงื่อนไขความปลอดภัยไม่ครบ',
                         message: 'รหัสผ่านต้องมีทั้งตัวเลข (0-9) และอักขระพิเศษ (เช่น @, #, $, !)',
@@ -605,7 +630,9 @@
 
             if (p1 !== p2) {
                 e.preventDefault();
-                if (typeof iziToast !== 'undefined') {
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('error', 'รหัสผ่านไม่ตรงกัน', 'กรุณากรอกรหัสผ่านใหม่และการยืนยันให้ตรงกัน');
+                } else if (typeof iziToast !== 'undefined') {
                     iziToast.error({
                         title: 'รหัสผ่านไม่ตรงกัน',
                         message: 'กรุณากรอกรหัสผ่านใหม่และการยืนยันให้ตรงกัน',

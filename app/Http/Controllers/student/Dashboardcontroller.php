@@ -292,7 +292,7 @@ class Dashboardcontroller extends Controller
          * |             Collabora /cool/convert-to/pdf โดยตรง เพื่อความเร็วสูงสุดและไม่ติดปัญหา SSL
          * | • ทำงานต่อ: ส่งข้อมูลไบนารี PDF แสดงผลใน iframe ของหน้านักศึกษา
          */
-        $collaboraInternalUrl = env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980');
+        $collaboraInternalUrl = config('collabora.internal_url');
         try {
             $response = Http::withoutVerifying()
                 ->timeout(20)

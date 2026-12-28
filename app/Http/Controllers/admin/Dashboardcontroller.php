@@ -330,7 +330,7 @@ class Dashboardcontroller extends Controller
                 ->map(function ($off) use ($yearProjectCourseCount, $yearCoopCourseCount, $officerSpecCounts, $officerCrossSpecCounts) {
                     $tid = (string) $off->id;
                     $duty = $off->officer_duty ?? 'none';
-                    $dutyLabel = $duty === 'coop' ? 'สหกิจศึกษา' : ($duty === 'project' ? 'โครงงาน' : 'ไม่มีสิทธิ์');
+                    $dutyLabel = $duty === 'coop' ? 'สหกิจศึกษา' : ($duty === 'project' ? 'การเรียนรู้อิสระ' : 'ไม่มีสิทธิ์');
                     $responsibleCount = $duty === 'coop' ? $yearCoopCourseCount : ($duty === 'project' ? $yearProjectCourseCount : 0);
                     $spec = (int) ($officerSpecCounts[$tid] ?? 0);
                     // เมื่อเอาคอลัมน์ "กลุ่มที่ดูแล" ออก ให้ยอด "รวม" ตรงกับบทบาทพิเศษที่เจ้าหน้าที่ท่านนั้นรับผิดชอบโดยตรง

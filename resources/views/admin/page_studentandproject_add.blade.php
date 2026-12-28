@@ -45,7 +45,7 @@
                      ----------------------------------------------------- -->
                 <div id="stepUploadBox" class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
                     style="border: 1px solid #e2e8f0 !important;">
-                    <div class="card-body p-4 p-md-5">
+                    <div class="card-body p-3 p-md-5">
                         <div class="row justify-content-center">
                             <div class="col-12 col-lg-10">
 
@@ -56,7 +56,7 @@
                                             <i class="fas fa-info-circle me-1" style="color: #2563eb;"></i>รูปแบบและข้อกำหนดของไฟล์ CSV:
                                         </div>
                                         <ul class="mb-0 ps-3" style="color: #374151;">
-                                            <li>รองรับทั้ง <strong style="color: #0f172a;">วิชา 10300498 (โครงงาน)</strong> และ <strong style="color: #0f172a;">วิชา วท 497 (สหกิจศึกษา)</strong> รวมกันได้ในไฟล์เดียว</li>
+                                            <li>รองรับทั้ง <strong style="color: #0f172a;">การเรียนรู้อิสระ</strong> และ <strong style="color: #0f172a;">สหกิจศึกษา</strong> รวมกันได้ในไฟล์เดียว</li>
                                             <li>หัวตารางจะถูกตรวจจับอัตโนมัติ: ลำดับ, รหัสนักศึกษา, ชื่อ-สกุล, ชื่อโครงงาน, ประธาน, กรรมการ</li>
                                             <li><strong style="color: #0f172a;">นักศึกษาที่ยังไม่มีกลุ่มโครงงาน</strong> ระบบจะแยกออกมาให้อัตโนมัติ เพื่อไม่ให้ไปปนกับกลุ่มอื่น</li>
                                             <li><strong style="color: #0f172a;">อาจารย์ที่ปรึกษา</strong> ระบบจะค้นหาและจับคู่ ID อาจารย์ในระบบให้โดยอัตโนมัติ</li>
@@ -137,7 +137,7 @@
                                             <i class="fas fa-users"></i>
                                         </div>
                                     </div>
-                                    <div class="stat-metric-value" id="statTotalStudents">0 คน</div>
+                                    <div class="stat-metric-value" id="statTotalStudents">0 <span class="fs-6 fw-normal stat-card-unit">คน</span></div>
                                     <div class="stat-metric-subtext" id="statStudentsDetail">มีกลุ่ม 0 / ไม่มีกลุ่ม 0</div>
                                     <div class="stat-badge-grid" id="statStudentBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้า (เช่น รหัส 66, 65) จะแสดงที่นี่ -->
@@ -156,8 +156,8 @@
                                             <i class="fas fa-project-diagram"></i>
                                         </div>
                                     </div>
-                                    <div class="stat-metric-value" id="statTotalProjects">0 กลุ่ม</div>
-                                    <div class="stat-metric-subtext" id="statProjectsDetail">โครงงาน 0 / สหกิจ 0</div>
+                                    <div class="stat-metric-value" id="statTotalProjects">0 <span class="fs-6 fw-normal stat-card-unit">กลุ่ม</span></div>
+                                    <div class="stat-metric-subtext" id="statProjectsDetail">การเรียนรู้อิสระ 0 / สหกิจศึกษา 0</div>
                                     <div class="stat-footer-bar d-block" id="statProjectBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้าของโครงงานและสหกิจจะแสดงที่นี่ -->
                                     </div>
@@ -175,7 +175,7 @@
                                             <i class="fas fa-user-clock"></i>
                                         </div>
                                     </div>
-                                    <div class="stat-metric-value" id="statNoProjectStudents">0 คน</div>
+                                    <div class="stat-metric-value" id="statNoProjectStudents">0 <span class="fs-6 fw-normal stat-card-unit">คน</span></div>
                                     <div class="stat-metric-subtext">จะไม่ถูกนำเข้า (ไม่มีกลุ่มโครงงาน)</div>
                                     <div class="stat-badge-grid" id="statNoProjectBatches">
                                         <!-- สถิตินับแยกตามรหัส 2 ตัวหน้าของคนที่ยังไม่มีโครงงานจะแสดงที่นี่ -->
@@ -341,6 +341,23 @@
                             color: #ffffff !important;
                             box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.25);
                         }
+
+                        #stepPreviewBox .step-tabs {
+                            max-width: 100%;
+                            overflow-x: auto;
+                            -webkit-overflow-scrolling: touch;
+                        }
+
+                        @media (max-width: 991.98px) {
+                            .preview-search-bar {
+                                width: 100%;
+                                justify-content: stretch !important;
+                            }
+                            .preview-search-wrapper {
+                                width: auto !important;
+                                flex: 1 1 200px;
+                            }
+                        }
                     </style>
 
                     <!-- แถบสลับดูข้อมูล Live Preview แต่ละส่วน (Step Tabs) พร้อมช่องค้นหาทางขวา -->
@@ -348,7 +365,7 @@
                         <div class="step-tabs border-0 mb-0 p-0" style="margin-bottom: -10px !important;">
                             <button type="button" class="preview-tab-btn active" id="btnPreviewTabProjects498"
                                 onclick="switchPreviewSubTab('projects498')">
-                                <i class="fas fa-project-diagram me-2 text-primary"></i>โครงงาน (<span
+                                <i class="fas fa-project-diagram me-2 text-primary"></i>การเรียนรู้อิสระ (<span
                                     id="tabCountProjects498">0</span>)
                             </button>
                             <span class="tab-divider">|</span>
@@ -384,7 +401,7 @@
                         </div>
 
                         <!-- ช่องค้นหาข้อมูลแบบ Real-time พร้อม Checkbox ไฮไลต์คำค้นหา -->
-                        <div class="d-flex align-items-center gap-2 ms-auto flex-nowrap justify-content-end">
+                        <div class="d-flex align-items-center gap-2 ms-auto flex-wrap justify-content-end preview-search-bar">
                             <div class="preview-search-wrapper position-relative" style="width: 250px;">
                                 <i class="fas fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 14px; font-size: 13px;"></i>
                                 <input type="text" id="inputPreviewSearch" class="form-control form-control-sm ps-5 pe-4 rounded-3 shadow-none"
@@ -441,7 +458,7 @@
                                             <tr>
                                                 <th scope="col" class="text-center" width="4%">ลำดับ</th>
                                                 <th scope="col" class="text-center" width="9%">ประเภท</th>
-                                                <th scope="col" width="22%">ชื่อโครงงาน / หัวข้องานสหกิจ</th>
+                                                <th scope="col" width="22%">ชื่อโครงงาน / หัวข้องานสหกิจศึกษา</th>
                                                 <th scope="col" width="19%">สมาชิกในกลุ่ม (นักศึกษา)</th>
                                                 <th scope="col" width="16%">อาจารย์ที่ปรึกษา</th>
                                                 <th scope="col" class="text-center" width="10%">สถานที่ฝึก /
@@ -523,7 +540,7 @@
                                         <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
                                         <div>
                                             <div class="fw-bold fs-6">พบข้อมูลผิดปกติหรือยังไม่สมบูรณ์ (ยังสามารถบันทึกได้)</div>
-                                            <div class="small" style="color: #78350f;">รวบรวมรายการที่ควรตรวจสอบ เช่น รหัสไม่ใช่สาขา 04101, ไม่พบชื่ออาจารย์ในระบบ, สหกิจไม่ระบุบริษัท หรืออีเมลไม่ถูกต้อง สามารถกดแก้ไขก่อนบันทึก หรือยืนยันบันทึกแล้วไปปรับปรุงภายหลังได้</div>
+                                            <div class="small" style="color: #78350f;">รวบรวมรายการที่ควรตรวจสอบ เช่น รหัสไม่ใช่สาขา 04101, ไม่พบชื่ออาจารย์ในระบบ, สหกิจศึกษาไม่ระบุบริษัท หรืออีเมลไม่ถูกต้อง สามารถกดแก้ไขก่อนบันทึก หรือยืนยันบันทึกแล้วไปปรับปรุงภายหลังได้</div>
                                         </div>
                                     </div>
                                     <span class="badge bg-warning text-dark rounded-pill px-3 py-1.5 fs-6" id="badgeTotalAnomalies">0 รายการ</span>
@@ -609,7 +626,7 @@
                     @csrf
                     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"
                         style="border: 1px solid #e2e8f0 !important;">
-                        <div class="card-body p-4 p-md-5">
+                        <div class="card-body p-3 p-md-5">
 
                             <div class="row g-4">
                                 <!-- คอลัมน์ซ้าย: รูปโปรไฟล์ (Avatar Upload & Preview) เหมือนหน้าเพิ่มอาจารย์ -->
@@ -814,12 +831,12 @@
                                                     <div class="d-flex gap-2 w-100" role="group">
                                                         <input type="radio" class="btn-check" name="filter_project_type" id="filterTypeProject" value="project" checked autocomplete="off">
                                                         <label class="btn btn-subject-type-project py-2" for="filterTypeProject">
-                                                            <i class="fas fa-project-diagram me-1"></i> โครงงาน (498)
+                                                            <i class="fas fa-project-diagram me-1"></i> การเรียนรู้อิสระ
                                                         </label>
 
                                                         <input type="radio" class="btn-check" name="filter_project_type" id="filterTypeCoop" value="coop" autocomplete="off">
                                                         <label class="btn btn-subject-type-coop py-2" for="filterTypeCoop">
-                                                            <i class="fas fa-building me-1"></i> สหกิจ (497)
+                                                            <i class="fas fa-building me-1"></i> สหกิจศึกษา
                                                         </label>
                                                     </div>
                                                 </div>
@@ -862,12 +879,12 @@
                                                     <div class="d-flex gap-2 w-100" role="group">
                                                         <input type="radio" class="btn-check" name="new_project_type" id="newTypeProject" value="project" checked autocomplete="off">
                                                         <label class="btn btn-subject-type-project py-2" for="newTypeProject">
-                                                            <i class="fas fa-project-diagram me-1"></i> โครงงาน (498)
+                                                            <i class="fas fa-project-diagram me-1"></i> การเรียนรู้อิสระ
                                                         </label>
 
                                                         <input type="radio" class="btn-check" name="new_project_type" id="newTypeCoop" value="coop" autocomplete="off">
                                                         <label class="btn btn-subject-type-coop py-2" for="newTypeCoop">
-                                                            <i class="fas fa-building me-1"></i> สหกิจ (497)
+                                                            <i class="fas fa-building me-1"></i> สหกิจศึกษา
                                                         </label>
                                                     </div>
                                                 </div>
@@ -1033,8 +1050,8 @@
                                         ประเภทวิชา <span class="text-danger">*</span>
                                     </label>
                                     <select class="custom-select-smooth" id="exist_new_project_type" name="new_project_type" onchange="toggleExistCompanyBox(this.value)">
-                                        <option value="project" selected>โครงงาน (498)</option>
-                                        <option value="coop">สหกิจศึกษา (497)</option>
+                                        <option value="project" selected>การเรียนรู้อิสระ</option>
+                                        <option value="coop">สหกิจศึกษา</option>
                                     </select>
                                 </div>
 
@@ -1240,7 +1257,7 @@
                         </div>
                     </div>
                 </form>
-            </div>            </div>
+            </div>
 
         </div>
     </div>

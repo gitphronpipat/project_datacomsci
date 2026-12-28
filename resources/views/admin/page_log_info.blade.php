@@ -102,6 +102,10 @@
         .log-stat-card {
             padding: 1rem;
         }
+        #logDateFilter {
+            width: 100% !important;
+            flex: 1 1 auto;
+        }
     }
 </style>
 
@@ -260,7 +264,7 @@
 {{-- โมดอลที่ 1: เลือกเงื่อนไขการล้างประวัติ Log (Modal Options) --}}
 {{-- ============================================================================== --}}
 <div class="modal fade" id="modalClearLogs" tabindex="-1" aria-labelledby="modalClearLogsLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
             <form id="formClearLogs" action="{{ route('admin.logs.clear') }}" method="POST">
                 @csrf
@@ -329,18 +333,18 @@
                     <!-- ช่องกำหนดวันที่เอง (แสดงเฉพาะเมื่อเลือก 'กำหนดช่วงวันที่เอง') -->
                     <div id="customDateRangeBox" class="p-3 bg-light rounded-3 mb-3 border border-light-subtle" style="display: none;">
                         <div class="row g-2">
-                            <div class="col-6">
+                            <div class="col-12 col-sm-6">
                                 <label class="form-label small text-muted mb-1">ตั้งแต่วันที่:</label>
                                 <input type="date" name="from_date" id="clearFromDate" class="form-control form-control-sm">
                             </div>
-                            <div class="col-6">
+                            <div class="col-12 col-sm-6">
                                 <label class="form-label small text-muted mb-1">ถึงวันที่:</label>
                                 <input type="date" name="to_date" id="clearToDate" class="form-control form-control-sm">
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer border-0 pt-0">
+                <div class="modal-footer border-0 pt-0 flex-wrap gap-2">
                     <button type="button" class="btn btn-light rounded-3 px-4" data-bs-dismiss="modal">ยกเลิก</button>
                     <button type="button" class="btn btn-danger rounded-3 px-4" onclick="openConfirmClearModal()">
                         <i class="fas fa-arrow-right me-1"></i> ดำเนินการล้างประวัติ
@@ -356,7 +360,7 @@
 {{-- ออกแบบตามสไตล์ Alert Modal กลางของระบบ (theme/alertmodal.blade.php) --}}
 {{-- ============================================================================== --}}
 <div class="modal fade" id="modalConfirmClearLogs" tabindex="-1" aria-labelledby="modalConfirmClearLogsLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 430px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 430px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <div class="modal-body text-center p-4 pt-4 pb-5">
                 <div class="mb-3">
@@ -384,7 +388,7 @@
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-center gap-2">
+                <div class="d-flex justify-content-center flex-wrap gap-2">
                     <button type="button" class="btn btn-light border rounded-3 px-4 py-2" onclick="backToOptionsModal()">
                         <i class="fas fa-arrow-left me-1"></i> ย้อนกลับ
                     </button>
@@ -418,7 +422,11 @@
             const fromDate = document.getElementById('clearFromDate').value;
             const toDate = document.getElementById('clearToDate').value;
             if (!fromDate || !toDate) {
-                alert('กรุณาระบุทั้งวันที่เริ่มต้นและวันที่สิ้นสุดให้ครบถ้วน');
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('warning', 'ข้อมูลไม่ครบถ้วน', 'กรุณาระบุทั้งวันที่เริ่มต้นและวันที่สิ้นสุดให้ครบถ้วน');
+                } else {
+                    alert('กรุณาระบุทั้งวันที่เริ่มต้นและวันที่สิ้นสุดให้ครบถ้วน');
+                }
                 return;
             }
             timeText = `ช่วงวันที่ ${fromDate} ถึง ${toDate}`;

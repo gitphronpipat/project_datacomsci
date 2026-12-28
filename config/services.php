@@ -35,4 +35,6 @@ return [
         ],
     ],
 
+    'db_admin_url' => env('DB_ADMIN_URL', 'http://localhost:8082/'),
+
 ];

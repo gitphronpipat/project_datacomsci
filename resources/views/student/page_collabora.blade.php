@@ -17,7 +17,7 @@
         transition: all 0.3s ease;
     }
 
-    /* โหมดแสดงผลเต็มหน้าต่างเบราว์เซอร์ (In-Window Fullscreen แบบ Word Online) */
+    /* โหมดแสดงผลเต็มหน้าต่างเบราว์เซอร์ (In-Window Fullscreen สไตล์ Word Online) */
     .doc-editor-wrapper.is-fullscreen {
         position: fixed !important;
         top: 0 !important;
@@ -26,9 +26,10 @@
         bottom: 0 !important;
         width: 100vw !important;
         height: 100vh !important;
+        height: 100dvh !important;
         max-width: 100vw !important;
-        max-height: 100vh !important;
-        z-index: 99999 !important;
+        max-height: 100dvh !important;
+        z-index: 1045 !important;
         border-radius: 0 !important;
         margin: 0 !important;
         border: none !important;
@@ -38,9 +39,9 @@
     /* แถบด้านบนแบบ Compact / Slim ประหยัดพื้นที่เมื่ออยู่ในโหมดเต็มจอ */
     .doc-editor-wrapper.is-fullscreen .doc-header-bar {
         border-radius: 0 !important;
-        padding: 3px 14px !important;
-        min-height: 34px !important;
-        height: 34px !important;
+        padding: 5px 14px !important;
+        min-height: 38px !important;
+        height: auto !important;
         background: #f8fafc !important;
         border-bottom: 1px solid #e2e8f0 !important;
         gap: 8px !important;
@@ -95,9 +96,10 @@
     }
 
     .doc-editor-wrapper.is-fullscreen .editor-container {
-        height: calc(100vh - 34px) !important;
-        min-height: calc(100vh - 34px) !important;
-        max-height: calc(100vh - 34px) !important;
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
         border-radius: 0 !important;
     }
 
@@ -233,43 +235,61 @@
     }
 
     .btn-submission-approval.is-action-needed {
-        border-color: #93c5fd;
-        background: #eff6ff;
-        color: #1d4ed8;
+        border-color: #2b63d4;
+        background: #2b63d4;
+        color: #ffffff;
+    }
+
+    .btn-submission-approval.is-action-needed i {
+        color: #ffffff !important;
     }
 
     .btn-submission-approval.is-action-needed:hover {
-        background: #dbeafe;
+        background: #1f55c9;
+        border-color: #1f55c9;
+        color: #ffffff;
     }
 
     .btn-submission-approval.is-pending {
-        border-color: #fde68a;
-        background: #fffbeb;
-        color: #b45309;
+        border-color: #e09124;
+        background: #e09124;
+        color: #ffffff;
+    }
+
+    .btn-submission-approval.is-pending i {
+        color: #ffffff !important;
     }
 
     .btn-submission-approval.is-pending:hover {
-        background: #fef3c7;
+        background: #c97d16;
+        border-color: #c97d16;
+        color: #ffffff;
     }
 
     .btn-submission-approval.is-submitted {
-        border-color: #bbf7d0;
-        background: #f0fdf4;
-        color: #15803d;
+        border-color: #239460;
+        background: #239460;
+        color: #ffffff;
+    }
+
+    .btn-submission-approval.is-submitted i {
+        color: #ffffff !important;
     }
 
     .btn-submission-approval.is-submitted:hover {
-        background: #dcfce7;
+        background: #198754;
+        border-color: #198754;
+        color: #ffffff;
     }
 
-    /* ปุ่มขยายเต็มจอ (Solid Darken Hover) */
+    /* ปุ่มขยายเต็มจอ (Soft Tint Darken Hover) */
     .btn-fullscreen {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #475569;
-        color: #ffffff;
-        border: 1px solid #475569;
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #cbd5e1;
         padding: 7px 14px;
         border-radius: 8px;
         font-size: 13.5px;
@@ -279,9 +299,71 @@
     }
 
     .btn-fullscreen:hover {
-        background: #334155;
-        border-color: #334155;
-        color: #ffffff;
+        background: #e2e8f0;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    /* ปุ่มมาตรฐานระบบแบบ Muted-Classic Solid + ตัวอักษรขาว + Darken Hover สำหรับแถบหัวข้อและ Modal */
+    .doc-header-bar .btn-outline-secondary:not(:disabled) {
+        background-color: #78828e !important;
+        border: 1.5px solid #78828e !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .doc-header-bar .btn-outline-secondary:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .doc-header-bar .btn-outline-secondary:hover:not(:disabled) {
+        background-color: #636d79 !important;
+        border-color: #636d79 !important;
+        color: #ffffff !important;
+    }
+    .doc-header-bar .btn-outline-secondary:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .doc-header-bar .btn-outline-primary:not(:disabled) {
+        background-color: #2b63d4 !important;
+        border: 1.5px solid #2b63d4 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .doc-header-bar .btn-outline-primary:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .doc-header-bar .btn-outline-primary:hover:not(:disabled) {
+        background-color: #1f55c9 !important;
+        border-color: #1f55c9 !important;
+        color: #ffffff !important;
+    }
+    .doc-header-bar .btn-outline-primary:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    #modalSubmissionApproval .btn-outline-danger:not(:disabled) {
+        background-color: #df4b59 !important;
+        border: 1.5px solid #df4b59 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    #modalSubmissionApproval .btn-outline-danger:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    #modalSubmissionApproval .btn-outline-danger:hover:not(:disabled) {
+        background-color: #c93644 !important;
+        border-color: #c93644 !important;
+        color: #ffffff !important;
+    }
+    #modalSubmissionApproval .btn-outline-danger:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    #modalSubmissionApproval .btn-primary {
+        background-color: #2b63d4 !important;
+        border-color: #2b63d4 !important;
+        color: #ffffff !important;
+    }
+    #modalSubmissionApproval .btn-primary:hover:not(:disabled) {
+        background-color: #1f55c9 !important;
+        border-color: #1f55c9 !important;
     }
 
     /* ปุ่มวงกลมคู่มือการใช้งาน Collabora */
@@ -322,6 +404,7 @@
     .editor-container {
         width: 100%;
         height: calc(100vh - 180px);
+        height: calc(100dvh - 180px);
         min-height: 600px;
         background: #ffffff;
         position: relative;
@@ -703,14 +786,34 @@
     }
 
     /* Responsive ปรับให้เหมาะกับ Mobile & iPad */
+    @media (max-width: 991.98px) {
+        .doc-title-section {
+            flex-wrap: wrap;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .doc-editor-wrapper.is-fullscreen .doc-header-bar {
+            flex-wrap: wrap !important;
+            padding: 6px 10px !important;
+        }
+    }
+
     @media (max-width: 768px) {
         .doc-header-bar {
             padding: 10px 14px;
         }
 
         .doc-title-text {
-            max-width: 160px;
+            max-width: calc(100% - 48px);
             font-size: 14px;
+            white-space: normal;
+            word-break: break-word;
+        }
+
+        .doc-actions-section {
+            width: 100%;
+            gap: 6px;
         }
 
         .doc-group-badge,
@@ -754,8 +857,9 @@
         }
 
         .editor-container {
-            height: calc(100vh - 230px);
-            min-height: 480px;
+            height: calc(100vh - 220px);
+            height: calc(100dvh - 220px);
+            min-height: 450px;
         }
 
         /* Sidebar สไลด์ลอยแบบ Drawer บนมือถือ/แท็บเล็ต ไม่บีบกรอบเอกสาร */
@@ -768,6 +872,21 @@
             max-width: 380px;
             box-shadow: -8px 0 28px rgba(0, 0, 0, 0.22);
             z-index: 50;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        #modalSubmissionApproval .modal-footer #subActionBtnContainer,
+        #modalSubmissionApproval .modal-footer button {
+            width: 100%;
+        }
+
+        #modalCollaboraGuide .modal-body {
+            max-height: none !important;
+        }
+
+        #modalCollaboraGuide .ps-4 {
+            padding-left: 0.75rem !important;
         }
     }
 
@@ -824,9 +943,6 @@
         padding: 8px 10px;
         margin-top: 6px;
         font-size: 12px;
-    }
-        align-items: center;
-        justify-content: center;
     }
 
     /* [บล็อกแอนิเมชันปุ่มแจ้งเตือนข้อเสนอแนะสั่งแก้ไขค้าง เฉพาะนักศึกษา] */
@@ -886,7 +1002,7 @@
                 <span class="badge bg-warning text-dark border border-warning d-inline-flex align-items-center gap-1 shadow-2xs" style="font-size: 11px; padding: 4px 9px;">
                     <i class="fas fa-history text-danger"></i> ประวัติเวอร์ชัน {{ $viewVersion }} (โหมดอ่านอย่างเดียว)
                 </span>
-                <a href="{{ route('collabora.index') }}" class="btn btn-xs btn-secondary rounded-pill px-2.5 py-1 text-decoration-none shadow-sm" style="font-size: 11px;">
+                <a href="{{ route('collabora.index') }}" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5 py-1 text-decoration-none shadow-2xs" style="font-size: 11px;">
                     <i class="fas fa-arrow-left me-1"></i> กลับสู่ปัจจุบัน (v{{ $currentVersion ?? 1 }})
                 </a>
                 @php
@@ -894,7 +1010,7 @@
                 @endphp
                 @if(!$isLockedInCollab)
                     <button type="button" 
-                            class="btn btn-xs btn-primary rounded-pill px-2.5 py-1 shadow-2xs d-inline-flex align-items-center gap-1"
+                            class="btn btn-xs btn-outline-primary rounded-pill px-2.5 py-1 shadow-2xs d-inline-flex align-items-center gap-1"
                             style="font-size: 11px;"
                             onclick="confirmCreateVersionFromCollab('{{ $viewVersion }}')">
                         <i class="fas fa-code-branch"></i>
@@ -963,7 +1079,7 @@
 
             <!-- ปุ่มดาวน์โหลดเอกสาร Word (.docx กระจายแบบไทย) -->
             <a href="{{ route('collabora.download.word', ['id' => null, 'version' => !empty($isSnapshotVersion) ? $viewVersion : ($docInfo['current_version'] ?? 1)]) }}" 
-               class="btn btn-sm btn-secondary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-sm text-decoration-none" 
+               class="btn btn-sm btn-outline-secondary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs text-decoration-none" 
                style="font-size: 11.5px; height: 32px;"
                title="ดาวน์โหลดไฟล์ .docx (จัดกระจายแบบไทยแท้)">
                 <i class="fas fa-download"></i>
@@ -1018,7 +1134,7 @@
 
 <!-- Modal แสดงรายชื่อและยินยอมส่งเล่มเอกสารของสมาชิกในกลุ่ม (Group Co-Approval Modal) -->
 <div class="modal fade" id="modalSubmissionApproval" tabindex="-1" aria-labelledby="modalSubmissionApprovalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 490px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 490px;">
         <div class="modal-content rounded-4 border-0 shadow overflow-hidden">
             <!-- หัว Modal -->
             <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
@@ -1110,7 +1226,7 @@
                                 $approvedTime = $approvalsMap[$mIdStr] ?? null;
                                 $isMe = ($currentUser['id'] == $mIdStr);
                             @endphp
-                            <div class="list-group-item d-flex align-items-center justify-content-between py-2.5 px-3 bg-white border-bottom member-item-{{ $mIdStr }}" style="border-color: #f1f5f9 !important;">
+                            <div class="list-group-item d-flex align-items-center justify-content-between flex-wrap gap-2 py-2.5 px-3 bg-white border-bottom member-item-{{ $mIdStr }}" style="border-color: #f1f5f9 !important;">
                                 <div class="d-flex align-items-center gap-2.5 min-w-0">
                                     @if(!empty($m['avatar']))
                                         <img src="{{ $m['avatar'] }}" alt="{{ $m['name'] }}" class="rounded-circle border" style="width: 34px; height: 34px; object-fit: cover;">
@@ -1180,7 +1296,7 @@
                 <div id="subActionBtnContainer">
                     @if($isFullySubmitted)
                         @if(!empty($canRecall))
-                            <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
+                            <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-2xs" onclick="recallSubmission()">
                                 <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
                             </button>
                         @else
@@ -1189,7 +1305,7 @@
                             </button>
                         @endif
                     @elseif($hasCurrentApproved)
-                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
+                        <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-2xs" onclick="toggleMyApproval()">
                             <i class="fas fa-undo me-1"></i> ยกเลิกการยืนยันของฉัน
                         </button>
                     @else
@@ -1216,7 +1332,7 @@
 <!-- ทำงาน: แสดงหน้าต่าง Popup รวบรวมวิธีใช้งาน Collabora, การบันทึกอัตโนมัติ, สไตล์ด่วน, ระบบตรวจเล่ม และคีย์ลัด -->
 <!-- ถัดไป: ผู้ใช้สามารถกดปิดเพื่อกลับไปแก้ไขเอกสารต่อได้ตามปกติ -->
 <div class="modal fade" id="modalCollaboraGuide" tabindex="-1" aria-labelledby="modalCollaboraGuideLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 680px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down" style="max-width: 680px;">
         <div class="modal-content rounded-4 border-0 shadow overflow-hidden">
             <!-- หัว Modal -->
             <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
@@ -1233,12 +1349,12 @@
                 // แท็บที่ 1: รายละเอียดการทำงานของระบบเอกสารของเรา
                 $systemGuideItems = [
                     [
-                        'title' => 'ขั้นตอนการทำงานระบบ — โครงงานทั่วไป (Project : 5 ขั้นตอน)',
+                        'title' => 'ขั้นตอนการทำงานระบบ — การเรียนรู้อิสระ (5 ขั้นตอน)',
                         'icon' => 'fas fa-project-diagram',
                         'badge_class' => 'bg-primary-subtle text-primary',
                         'border_class' => 'border-primary-subtle',
                         'type' => 'list',
-                        'description' => 'โครงงานทั่วไปมีการสอบ 2 รอบ (สอบ 50% และสอบ 100%) ตามลำดับดังนี้:',
+                        'description' => 'การเรียนรู้อิสระมีการสอบ 2 รอบ (สอบ 50% และสอบ 100%) ตามลำดับดังนี้:',
                         'items' => [
                             ['label' => '1. เริ่มร่างและส่งเล่ม', 'text' => 'สมาชิกในกลุ่มร่วมกันจัดทำเอกสาร → กดยืนยันส่งเล่มตรวจให้ครบทุกคน (ระบบล็อกไฟล์ชั่วคราว)'],
                             ['label' => '2. รออาจารย์ที่ปรึกษาตรวจ', 'text' => 'อาจารย์ตรวจและใส่คอมเมนต์ (หากต้องแก้ไข จะส่งกลับมาให้นักศึกษาแก้แล้วส่งใหม่) เมื่อผ่านจะส่งต่อให้เจ้าหน้าที่'],
@@ -2158,13 +2274,13 @@
         if (btnContainer) {
             if (isCompleted) {
                 btnContainer.innerHTML = `
-                    <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="recallSubmission()">
+                    <button type="button" id="btnRecallSubmission" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-2xs" onclick="recallSubmission()">
                         <i class="fas fa-undo me-1"></i> ยกเลิกการส่งเล่ม เพื่อขอแก้ไข
                     </button>
                 `;
             } else if (data.has_current_approved) {
                 btnContainer.innerHTML = `
-                    <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-danger rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
+                    <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-outline-danger rounded-3 px-4 shadow-2xs" onclick="toggleMyApproval()">
                         <i class="fas fa-undo me-1"></i> ยกเลิกการยืนยันของฉัน
                     </button>
                 `;
@@ -2178,7 +2294,7 @@
                 } else {
                     const isPassed50Round = {{ ($curProjStatus === 'passed_50') ? 'true' : 'false' }};
                     const isRevision = typeof data.has_revision_history !== 'undefined' ? data.has_revision_history : {{ !empty($isRevisionDoc) ? 'true' : 'false' }};
-                    const confirmLabel = isPassed50Round ? 'ยืนยันส่งเล่มตรวจ (รอบ 100%)' : (isRevision ? 'ยืนยันส่เอกสารที่แก้ไข' : 'ยืนยันส่งเล่มตรวจ');
+                    const confirmLabel = isPassed50Round ? 'ยืนยันส่งเล่มตรวจ (รอบ 100%)' : (isRevision ? 'ยืนยันส่งเอกสารที่แก้ไข' : 'ยืนยันส่งเล่มตรวจ');
                     btnContainer.innerHTML = `
                         <button type="button" id="btnToggleMyApproval" class="btn btn-sm btn-primary rounded-3 px-4 shadow-sm" onclick="toggleMyApproval()">
                             <i class="fas fa-paper-plane me-1"></i> ${confirmLabel}
@@ -2343,33 +2459,60 @@
     | • ทำงานต่อ: นำทางไปยังหน้า Collabora เวอร์ชันใหม่ เพื่อให้นักศึกษาแก้ไขเนื้อหาต่อทันที
     */
     function confirmCreateVersionFromCollab(version) {
-        if (!confirm(`คุณต้องการสร้างเอกสารเวอร์ชันใหม่ โดยนำเนื้อหาจากเวอร์ชัน ${version} นี้มาเป็นต้นแบบใช่หรือไม่?`)) {
-            return;
+        const executeCreateVersion = function() {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
+
+            fetch(`{{ url('/collabora/create-from-version') }}/${version}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ note: `สร้างเวอร์ชันใหม่จากหน้าพรีวิวเวอร์ชัน ${version}` })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const okMsg = data.message || 'สร้างเวอร์ชันใหม่สำเร็จ!';
+                    if (typeof window.showNotify === 'function') {
+                        window.showNotify('success', 'สร้างเวอร์ชันใหม่สำเร็จ', okMsg);
+                    } else {
+                        alert(okMsg);
+                    }
+                    window.location.href = data.redirect_url || '{{ route("collabora.index") }}';
+                } else {
+                    const errMsg = data.message || 'เกิดข้อผิดพลาดในการสร้างเวอร์ชันใหม่';
+                    if (typeof window.showNotify === 'function') {
+                        window.showNotify('error', 'เกิดข้อผิดพลาด', errMsg);
+                    } else {
+                        alert(errMsg);
+                    }
+                }
+            })
+            .catch(err => {
+                const connMsg = 'เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message;
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('error', 'เชื่อมต่อไม่สำเร็จ', connMsg);
+                } else {
+                    alert(connMsg);
+                }
+            });
+        };
+
+        if (typeof window.showConfirmActionModal === 'function') {
+            window.showConfirmActionModal({
+                title: 'ยืนยันสร้างเวอร์ชันใหม่?',
+                message: `คุณต้องการสร้างเอกสารเวอร์ชันใหม่ โดยนำเนื้อหาจากเวอร์ชัน <b>${version}</b> นี้มาเป็นต้นแบบใช่หรือไม่?`,
+                btnText: '<i class="fas fa-code-branch me-1"></i> สร้างเวอร์ชันใหม่',
+                btnClass: 'btn-primary',
+                iconClass: 'fas fa-code-branch',
+                iconBoxClass: 'bg-primary-subtle text-primary',
+                onConfirm: executeCreateVersion
+            });
+        } else if (confirm(`คุณต้องการสร้างเอกสารเวอร์ชันใหม่ โดยนำเนื้อหาจากเวอร์ชัน ${version} นี้มาเป็นต้นแบบใช่หรือไม่?`)) {
+            executeCreateVersion();
         }
-
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
-
-        fetch(`{{ url('/collabora/create-from-version') }}/${version}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-                'Accept': 'application/json',
-            },
-            body: JSON.stringify({ note: `สร้างเวอร์ชันใหม่จากหน้าพรีวิวเวอร์ชัน ${version}` })
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                alert(data.message || 'สร้างเวอร์ชันใหม่สำเร็จ!');
-                window.location.href = data.redirect_url || '{{ route("collabora.index") }}';
-            } else {
-                alert(data.message || 'เกิดข้อผิดพลาดในการสร้างเวอร์ชันใหม่');
-            }
-        })
-        .catch(err => {
-            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
-        });
     }
 </script>
 

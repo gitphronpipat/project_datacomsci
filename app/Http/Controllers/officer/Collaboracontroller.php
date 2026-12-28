@@ -32,7 +32,7 @@ class Collaboracontroller extends Controller
         $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
         $isCoopOfficer = ($officerDuty === 'coop');
         $allowedType = $isCoopOfficer ? 'coop' : 'project';
-        $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'โครงงานทั่วไป';
+        $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ';
 
         // 1. ดึงเฉพาะโครงงานที่อยู่ในสายงานความรับผิดชอบ เพื่อใช้ใน Dropdown สลับโครงงาน
         $officerProjects = DB::table('projects')
@@ -252,9 +252,9 @@ class Collaboracontroller extends Controller
         $accessToken = 'tch_' . rtrim(strtr(base64_encode(json_encode($tokenPayload, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
 
         $docKey = bin2hex($relativeFilePath);
-        $wopiHost = env('WOPI_HOST', 'http://host.docker.internal:8000');
+        $wopiHost = config('collabora.wopi_host');
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
-        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
+        $collaboraUrl = config('collabora.url');
 
         $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission={$perm}&lang=th-TH";
 
@@ -282,11 +282,11 @@ class Collaboracontroller extends Controller
             if ($isWaitingExam) {
                 $currentStage = 'coop_exam';
                 $currentStageLabel = 'รอสอบสหกิจศึกษา';
-                $approveBtnLabel = 'อนุมัติผลการสอบสหกิจ';
+                $approveBtnLabel = 'อนุมัติผลการสอบสหกิจศึกษา';
             } else {
                 $currentStage = 'coop_final';
                 $currentStageLabel = 'ตรวจเอกสารสหกิจศึกษา (ก่อนสอบ)';
-                $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบสหกิจ)';
+                $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบสหกิจศึกษา)';
             }
             $canApprove = ($isForwardedToOfficer || $isWaitingExam) && !$isSnapshotVersion;
         } else {
@@ -451,7 +451,7 @@ class Collaboracontroller extends Controller
         $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
         $isCoopOfficer = ($officerDuty === 'coop');
         $allowedType = $isCoopOfficer ? 'coop' : 'project';
-        $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'โครงงานทั่วไป';
+        $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ';
 
         if ($project->type !== $allowedType) {
             return response()->json([

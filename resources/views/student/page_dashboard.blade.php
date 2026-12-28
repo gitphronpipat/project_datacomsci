@@ -359,6 +359,17 @@
             flex: 0 0 85%;
             min-width: 180px;
         }
+        .stepper-bar-container .d-flex.align-items-center.justify-content-between > div {
+            flex: 1 1 0;
+            min-width: 0;
+            width: auto !important;
+            padding: 0 2px;
+        }
+        .stepper-bar-container .d-flex.align-items-center.justify-content-between span.mt-1 {
+            font-size: 8.5px !important;
+            white-space: normal !important;
+            line-height: 1.15 !important;
+        }
     }
 </style>
 
@@ -387,7 +398,7 @@
                         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
                             <span class="project-header-badge mb-0">
                                 <i class="fas fa-layer-group"></i> 
-                                ปีการศึกษา {{ $project->project_year ?? '-' }} • {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}
+                                ปีการศึกษา {{ $project->project_year ?? '-' }} • {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }}
                             </span>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 @php
@@ -499,7 +510,7 @@
                         @endif
 
                         <div class="turtle-track-wrapper mb-3 p-2.5 rounded-3 bg-white border shadow-sm position-relative" style="border-color: #e2e8f0 !important;">
-                            <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-1 mb-2 px-1">
                                 <span class="small fw-semibold text-secondary d-flex align-items-center gap-1" style="font-size: 11.5px;">
                                     <i class="fas fa-route text-primary"></i> เส้นทางการดำเนินงานโครงงาน:
                                 </span>
@@ -511,7 +522,7 @@
                                     @if($isWaitExam50Pill)
                                         📅 รอสอบ 50%
                                     @elseif($isWaitExam100Pill)
-                                        📅 {{ $isCoop ? 'รอสอบสหกิจ' : 'รอสอบ 100%' }}
+                                        📅 {{ $isCoop ? 'รอสอบสหกิจศึกษา' : 'รอสอบ 100%' }}
                                     @elseif(!$hasDoc)
                                         <span style="filter: grayscale(100%);">🐢</span> ยังไม่เริ่มร่าง
                                     @elseif($currentStepIndex === 1)
@@ -751,7 +762,7 @@
                                 | • ทำงานต่อ: มีปุ่มทางลัดเปิดดูเนื้อหาเอกสารหรือดาวน์โหลดไฟล์ของเวอร์ชันนั้น
                                 --}}
                                 <div class="modal fade" id="revisionModal_{{ $vNum }}" tabindex="-1" aria-labelledby="revisionModalLabel_{{ $vNum }}" aria-hidden="true">
-                                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 520px;">
+                                    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 520px;">
                                         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                                             @php
                                                 $revisionsList = !empty($vh['revisions']) && is_array($vh['revisions']) ? $vh['revisions'] : [];
@@ -792,7 +803,7 @@
                                                         <p class="text-muted small mb-3" style="font-size: 12px;">
                                                             ไม่มีรายการส่งกลับแก้ไขในเวอร์ชันนี้
                                                         </p>
-                                                        <div class="d-flex align-items-center justify-content-center gap-2">
+                                                        <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
                                                             <a href="{{ route('collabora.index', ['version' => $vNum]) }}" 
                                                                class="btn btn-sm btn-primary rounded-pill px-3 py-1.5" style="font-size: 12px;">
                                                                 <i class="fas fa-eye me-1"></i>เปิดดูเนื้อหา
@@ -1051,16 +1062,28 @@
                             <i class="fas fa-file-alt text-primary"></i>
                             <span>ตัวอย่างหน้าเอกสารล่าสุด (A4 Preview)</span>
                         </div>
-                        @if($canImportOdt && $hasDocFile)
-                            <button type="button"
-                                    id="btnDashResetTemplate"
-                                    class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
-                                    style="font-size: 11.5px; height: 28px;"
-                                    onclick="resetDocumentToTemplate()"
-                                    title="รีเซ็ตเอกสารหลักกลับเป็นแม่แบบเริ่มต้น (สำรองไฟล์เดิมไว้ในประวัติให้อัตโนมัติ)">
-                                <i class="fas fa-undo-alt"></i>
-                                <span>รีเซ็ตแม่แบบ</span>
-                            </button>
+                        @if($hasDocFile)
+                            <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                                <a href="{{ url('/student/preview-pdf') }}"
+                                   target="_blank"
+                                   class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                   style="font-size: 11.5px; height: 28px;"
+                                   title="เปิดดูเอกสาร PDF เต็มหน้าจอ (แท็บใหม่)">
+                                    <i class="bi bi-file-earmark-pdf-fill"></i>
+                                    <span>เปิด PDF</span>
+                                </a>
+                                @if($canImportOdt)
+                                    <button type="button"
+                                            id="btnDashResetTemplate"
+                                            class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                                            style="font-size: 11.5px; height: 28px;"
+                                            onclick="resetDocumentToTemplate()"
+                                            title="รีเซ็ตเอกสารหลักกลับเป็นแม่แบบเริ่มต้น (สำรองไฟล์เดิมไว้ในประวัติให้อัตโนมัติ)">
+                                        <i class="fas fa-undo-alt"></i>
+                                        <span>รีเซ็ตแม่แบบ</span>
+                                    </button>
+                                @endif
+                            </div>
                         @endif
                     </div>
 
@@ -1117,7 +1140,7 @@
 
         {{-- Modal ยืนยันการโคลนเอกสาร (Clone Document Confirmation Modal) --}}
         <div class="modal fade" id="modalCreateFromVersion" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
-            <div class="modal-dialog modal-dialog-centered" style="max-width: 470px;">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 470px;">
                 <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
                     <div class="modal-body p-4 text-center">
                         <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm"
@@ -1136,7 +1159,7 @@
                             </div>
                             <span>เนื้อหาที่กำลังแก้ไขอยู่ในเอกสารปัจจุบันจะถูกเขียนทับทันที (ประวัติการส่งตรวจเดิมยังคงอยู่)</span>
                         </div>
-                        <div class="d-flex align-items-center justify-content-center gap-2">
+                        <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
                             <button type="button" class="btn btn-light rounded-3 px-3 py-1.5 border" data-bs-dismiss="modal" style="font-size: 12.5px;">
                                 ยกเลิก
                             </button>

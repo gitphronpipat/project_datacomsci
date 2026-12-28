@@ -17,7 +17,8 @@ description: Safe production deployment checklist and Docker Compose update work
 3. Confirm no `dd()`, `dump()`, `var_dump()`, or test routes/files remain (`tools/` and `docs/` are in `.gitignore`).
 4. Do not commit local test artifacts under `public/document/student/` or secrets in `.env*`.
 5. Keep any inline class declared in `routes/web.php` wrapped with `if (!class_exists('...')) { ... }` (and helpers with `if (!function_exists('...'))`).
-6. Commit and push to `origin main`.
+6. Confirm no PHP `env()` calls exist outside `config/*.php` (use `config('collabora.*')`, `config('app.url')`, `config('services.*')`).
+7. Commit and push to `origin main`.
 
 ## Safe Update Sequence (Server)
 Always chain critical commands with `&&` so Docker never silently rebuilds stale code if `git pull` fails:
@@ -44,4 +45,5 @@ docker compose exec web php artisan view:cache
 - **`chmod -R 775` breaks future `git pull`:** Always run `git config core.fileMode false` on Linux so permission changes do not appear as `M`.
 - **Silent stale Docker builds:** Use `&&` and verify `git log -1 --oneline` matches the pushed commit hash.
 - **`Cannot declare class AdminAuthMiddleware` on `config:cache`:** Keep `if (!class_exists(...))` guards around all 4 inline middleware classes in `routes/web.php`.
+- **`env()` returns `null` after `php artisan config:cache`:** Always read `COLLABORA_URL`, `WOPI_HOST`, `COLLABORA_INTERNAL_URL`, `APP_URL`, and `DB_ADMIN_URL` via `config/collabora.php`, `config/app.php`, and `config/services.php` instead of `env()`.
 - **Secrets:** Never commit SSH passwords, server credentials, or `.env` files to Git or docs.

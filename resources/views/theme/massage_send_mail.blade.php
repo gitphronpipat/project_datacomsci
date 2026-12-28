@@ -21,7 +21,13 @@
     $targetUrl   = $targetUrl ?? ($reviewUrl ?? ($url ?? '#'));
 @endphp
 
-<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
+<style>
+    @media only screen and (max-width: 480px) {
+        .mail-shell { padding: 12px !important; border-radius: 8px !important; }
+        .mail-body-card { padding: 14px !important; }
+    }
+</style>
+<div class="mail-shell" style="font-family: Arial, sans-serif; width: 100%; max-width: 560px; margin: 0 auto; padding: 20px; box-sizing: border-box; overflow-wrap: break-word; word-wrap: break-word; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
     
     {{-- =========================================================================
          [บล็อกส่วนหัวส่วนกลาง: Header Logo & System Name]

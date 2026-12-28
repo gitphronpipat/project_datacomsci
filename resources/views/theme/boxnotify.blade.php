@@ -158,22 +158,41 @@
             ],
         ],
 
-        // 2.6 ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเอกสาร
+        // 2.6 ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเอกสาร (อาจารย์)
         'cancel_revision' => [
             'icon'        => 'fas fa-times-circle',
             'color_class' => 'bg-info-subtle text-info-emphasis',
             'badge_text'  => 'ยกเลิกส่งแก้ไข',
             'titles' => [
-                'student' => 'อาจารย์/เจ้าหน้าที่ยกเลิกคำสั่งแก้ไขเอกสาร',
+                'student' => 'อาจารย์ยกเลิกคำสั่งแก้ไขเอกสาร',
                 'teacher' => 'ยกเลิกการส่งให้นักศึกษาแก้ไขแล้ว',
-                'officer' => 'ยกเลิกการส่งให้นักศึกษาแก้ไขแล้ว',
-                'admin'   => 'ยกเลิกคำสั่งแก้ไขเอกสาร',
+                'officer' => 'อาจารย์ยกเลิกการส่งให้นักศึกษาแก้ไขแล้ว',
+                'admin'   => 'อาจารย์ยกเลิกคำสั่งแก้ไขเอกสาร',
             ],
             'messages' => [
-                'student' => 'คำสั่งส่งแก้ไขถูกยกเลิกแล้ว เอกสารกลับสู่สถานะรอตรวจตามปกติ',
+                'student' => 'อาจารย์ได้ยกเลิกคำสั่งส่งแก้ไขแล้ว เอกสารกลับสู่สถานะรอตรวจตามปกติ',
                 'teacher' => 'คุณได้ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเรียบร้อยแล้ว',
+                'officer' => 'อาจารย์ได้ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขแล้ว',
+                'admin'   => 'คำสั่งส่งแก้ไขเอกสารถูกยกเลิกโดยอาจารย์แล้ว',
+            ],
+        ],
+
+        // 2.6.1 เจ้าหน้าที่ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเอกสาร
+        'officer_cancel_revision' => [
+            'icon'        => 'fas fa-times-circle',
+            'color_class' => 'bg-info-subtle text-info-emphasis',
+            'badge_text'  => 'ยกเลิกส่งแก้ไข',
+            'titles' => [
+                'student' => 'เจ้าหน้าที่ยกเลิกคำสั่งแก้ไขเอกสาร',
+                'teacher' => 'เจ้าหน้าที่ยกเลิกคำสั่งส่งแก้ไขเอกสารแล้ว',
+                'officer' => 'ยกเลิกการส่งให้นักศึกษาแก้ไขแล้ว',
+                'admin'   => 'เจ้าหน้าที่ยกเลิกคำสั่งแก้ไขเอกสาร',
+            ],
+            'messages' => [
+                'student' => 'เจ้าหน้าที่ได้ยกเลิกคำสั่งส่งแก้ไขแล้ว เอกสารกลับสู่สถานะรอตรวจตามปกติ',
+                'teacher' => 'เจ้าหน้าที่ได้ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขแล้ว',
                 'officer' => 'คุณได้ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเรียบร้อยแล้ว',
-                'admin'   => 'คำสั่งส่งแก้ไขเอกสารถูกยกเลิกแล้ว',
+                'admin'   => 'เจ้าหน้าที่ได้ยกเลิกคำสั่งส่งแก้ไขเอกสารแล้ว',
             ],
         ],
 
@@ -348,17 +367,17 @@
         'waiting_exam_coop' => [
             'icon'        => 'fas fa-calendar-check',
             'color_class' => 'bg-primary-subtle text-primary',
-            'badge_text'  => 'รอสอบสหกิจ',
+            'badge_text'  => 'รอสอบสหกิจศึกษา',
             'titles' => [
-                'student' => 'เอกสารผ่านการตรวจสอบแล้ว (สถานะ: รอสอบสหกิจ)',
+                'student' => 'เอกสารผ่านการตรวจสอบแล้ว (สถานะ: รอสอบสหกิจศึกษา)',
                 'teacher' => 'โครงงานสหกิจศึกษาเข้าสู่สถานะรอสอบ',
-                'officer' => 'อนุมัติเอกสารเข้าสู่สถานะรอสอบสหกิจเรียบร้อย',
+                'officer' => 'อนุมัติเอกสารเข้าสู่สถานะรอสอบสหกิจศึกษาเรียบร้อย',
                 'admin'   => 'โครงงานสหกิจศึกษาเข้าสู่สถานะรอสอบ',
             ],
             'messages' => [
                 'student' => 'เจ้าหน้าที่อนุมัติเอกสารเรียบร้อยแล้ว กรุณาเตรียมตัวเข้าสอบสหกิจศึกษา (รอเจ้าหน้าที่ยืนยันผลสอบหลังสอบเสร็จ)',
-                'teacher' => 'เจ้าหน้าที่อนุมัติเอกสารสหกิจแล้ว อยู่ระหว่างรอสอบ',
-                'officer' => 'อนุมัติเอกสารสหกิจแล้ว รอกดยืนยันผลสอบหลังสอบเสร็จ',
+                'teacher' => 'เจ้าหน้าที่อนุมัติเอกสารสหกิจศึกษาแล้ว อยู่ระหว่างรอสอบ',
+                'officer' => 'อนุมัติเอกสารสหกิจศึกษาแล้ว รอกดยืนยันผลสอบหลังสอบเสร็จ',
                 'admin'   => 'โครงงานสหกิจศึกษาอยู่ในสถานะรอสอบ',
             ],
         ],
@@ -649,7 +668,7 @@
     .notify-menu {
         position: absolute;
         top: calc(100% + 10px);
-        right: -80px;
+        right: 0;
         width: 370px;
         max-width: 90vw;
         background: #ffffff;
@@ -681,6 +700,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
     }
 
     /* ปุ่มกดทำเครื่องหมายว่าอ่านแล้วทั้งหมด */
@@ -691,7 +711,10 @@
         font-size: 11.5px;
         font-weight: 500;
         cursor: pointer;
-        padding: 2px 6px;
+        padding: 4px 8px;
+        min-height: 34px;
+        white-space: nowrap;
+        flex-shrink: 0;
         border-radius: 6px;
         transition: all 0.15s ease;
     }
@@ -709,7 +732,8 @@
     .notify-tab-btn {
         flex: 1;
         text-align: center;
-        padding: 5px 0;
+        padding: 8px 4px;
+        min-height: 38px;
         font-size: 12px;
         font-weight: 500;
         color: #64748b;
@@ -727,7 +751,8 @@
     }
 
     .notify-list {
-        max-height: 380px;
+        max-height: min(380px, calc(100vh - 170px));
+        max-height: min(380px, calc(100dvh - 170px));
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -792,10 +817,10 @@
     }
 
     /* รองรับโทรศัพท์มือถือและ iPad ทุกขนาดหน้าจอ (Rule 6) */
-    @media (max-width: 576px) {
+    @media (max-width: 767.98px) {
         .notify-menu {
             position: fixed;
-            top: 65px;
+            top: 64px;
             left: 10px;
             right: 10px;
             width: auto;
@@ -840,7 +865,7 @@
         {{-- รายการแจ้งเตือน --}}
         <div class="notify-list" id="notifyList">
             <div class="p-4 text-center text-muted" id="notifyEmptyState">
-                <i class="fas fa-bell-slash text-slate-300 fa-2x mb-2 d-block"></i>
+                <i class="fas fa-bell-slash text-secondary opacity-50 fa-2x mb-2 d-block"></i>
                 <div class="small fw-medium text-secondary">{{ $currentRoleConfig['empty_title'] }}</div>
                 <div class="text-muted mt-0.5" style="font-size: 11px;">{{ $currentRoleConfig['empty_desc'] }}</div>
             </div>

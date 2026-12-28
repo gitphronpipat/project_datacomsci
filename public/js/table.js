@@ -450,7 +450,14 @@ $(document).ready(function () {
             width: max-content !important;
         }
 
-        /* Responsive สำหรับหน้าจออุปกรณ์มือถือ (< 768px) */
+        /* Responsive สำหรับหน้าจออุปกรณ์มือถือ (< 768px) และแท็บเล็ต (< 992px) */
+        @media (max-width: 991.98px) {
+            .dataTables_wrapper .dataTables_filter input {
+                width: 220px !important;
+                max-width: 100% !important;
+            }
+        }
+
         @media (max-width: 767.98px) {
             .table-custom-toolbar {
                 flex-direction: column !important;
@@ -464,26 +471,68 @@ $(document).ready(function () {
             }
             .filter-input-group {
                 width: 100% !important;
-                min-width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
             }
             .filter-input-group .custom-select-wrapper {
+                flex: 1 1 auto !important;
+                width: auto !important;
+                min-width: 0 !important;
+            }
+            .filter-input-group .custom-select-trigger {
                 width: 100% !important;
+                min-width: 0 !important;
+            }
+            .filter-input-group .custom-select-trigger .current-text {
+                min-width: 0 !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                white-space: nowrap !important;
             }
             .filter-input-group .custom-select-menu {
                 width: 100% !important;
                 min-width: 100% !important;
+                max-width: calc(100vw - 24px) !important;
             }
+            .dataTables_wrapper .dataTables_filter,
             .table-custom-toolbar .dataTables_filter {
                 width: 100% !important;
                 display: flex !important;
-                justify-content: space-between !important;
+                flex-wrap: wrap !important;
+                align-items: center !important;
+                justify-content: flex-start !important;
+                gap: 6px !important;
+                text-align: left !important;
             }
+            .dataTables_wrapper .dataTables_filter label,
             .table-custom-toolbar .dataTables_filter label {
-                flex: 1 1 auto !important;
-                width: 100% !important;
+                flex: 1 1 180px !important;
+                width: auto !important;
+                min-width: 0 !important;
+                display: flex !important;
+                align-items: center !important;
+                margin: 0 !important;
             }
+            .dataTables_wrapper .dataTables_filter input,
             .table-custom-toolbar .dataTables_filter input {
                 width: 100% !important;
+                margin-left: 0 !important;
+                font-size: 16px !important;
+            }
+            .dataTables_wrapper .btn-toggle-col-filter,
+            .dataTables_wrapper .btn-reset-filter {
+                margin-left: 0 !important;
+                flex-shrink: 0 !important;
+                white-space: nowrap !important;
+            }
+            .dataTables_wrapper .pagination {
+                flex-wrap: wrap !important;
+                justify-content: center !important;
+                gap: 4px !important;
+            }
+            .dataTables_wrapper .paginate_button .page-link {
+                padding: 6px 10px !important;
+                margin: 0 !important;
             }
         }
     `;
@@ -568,16 +617,16 @@ $(document).ready(function () {
 
         // จัดแจงตำแหน่งแต่ละส่วนด้วยระบบ Grid ของ Bootstrap
         dom:
-            "<'row mb-3 align-items-center'" +
+            "<'row mb-3 gy-2 align-items-center'" +
             "<'col-sm-12 col-md-6'l>" +        // บนซ้าย: ตัวเลือกจำนวนแถว (Length)
-            "<'col-sm-12 col-md-6 text-end'f>" + // บนขวา: ช่องค้นหา (Filter/Search)
+            "<'col-sm-12 col-md-6 text-md-end'f>" + // บนขวา: ช่องค้นหา (Filter/Search)
             ">" +
             "<'row'" +
-            "<'col-sm-12'tr>" +                 // กลาง: ตัวตาราง (Table)
+            "<'col-sm-12 table-responsive'tr>" + // กลาง: ตัวตาราง (Table เลื่อนแนวนอนเฉพาะตัวตาราง)
             ">" +
-            "<'row mt-3 align-items-center'" +
-            "<'col-sm-12 col-md-5'i>" +        // ล่างซ้าย: ข้อความข้อมูลจำนวนแถว (Info)
-            "<'col-sm-12 col-md-7 d-flex justify-content-end'p>" + // ล่างขวา: ปุ่มเปลี่ยนหน้า (Pagination)
+            "<'row mt-3 gy-2 align-items-center'" +
+            "<'col-sm-12 col-md-5 text-center text-md-start'i>" + // ล่างซ้าย: ข้อความข้อมูลจำนวนแถว (Info)
+            "<'col-sm-12 col-md-7 d-flex justify-content-center justify-content-md-end'p>" + // ล่างขวา: ปุ่มเปลี่ยนหน้า (Pagination)
             ">",
 
         pageLength: 20,                 // จำนวนแถวเริ่มต้นต่อหน้า
@@ -599,6 +648,7 @@ $(document).ready(function () {
         initComplete: function () {
             const api = this.api();
             const $wrapper = $(api.table().container());
+            $wrapper.parent('.table-responsive').css('overflow', 'visible');
             const $filter = $wrapper.find('.dataTables_filter');
             const $tableNode = $(api.table().node());
 
@@ -637,7 +687,7 @@ $(document).ready(function () {
 
                 $filterBox = $(`
                     <div class="column-filter-box">
-                        <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom border-light-subtle">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom border-light-subtle">
                             <span class="small fw-bold text-secondary">
                                 <i class="fas fa-sliders text-primary me-1"></i> ติ๊กเลือกคอลัมน์ที่ต้องการให้คำค้นหาทำงาน:
                             </span>

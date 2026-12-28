@@ -62,15 +62,14 @@
         box-sizing: border-box;
     }
 
-    /* ปุ่มขยายเต็มจอ */
-    /* ปุ่มขยายเต็มจอ (Solid Darken Hover) */
+    /* ปุ่มขยายเต็มจอ (Soft Tint Darken Hover) */
     .btn-fullscreen {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #475569;
-        color: #ffffff;
-        border: 1px solid #475569;
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #cbd5e1;
         padding: 0 14px;
         border-radius: 8px;
         font-size: 13px;
@@ -82,9 +81,177 @@
     }
 
     .btn-fullscreen:hover {
-        background: #334155;
-        border-color: #334155;
-        color: #ffffff;
+        background: #e2e8f0;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    /* ปุ่มมาตรฐานระบบแบบ Muted-Classic Solid + ตัวอักษรขาว + Darken Hover สำหรับแถบหัวข้อและ Modal */
+    .header-actions .btn-outline-primary:not(:disabled),
+    #modalTeacherApprovals .btn-outline-primary:not(:disabled),
+    #modalConfirmRevokeApproval .btn-outline-primary:not(:disabled),
+    #modalShortcutApproval .btn-outline-primary:not(:disabled),
+    #modalAdminProjectDecision .btn-outline-primary:not(:disabled) {
+        background-color: #2b63d4 !important;
+        border: 1.5px solid #2b63d4 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-primary:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-primary:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-primary:hover:not(:disabled),
+    #modalTeacherApprovals .btn-outline-primary:hover:not(:disabled) {
+        background-color: #1f55c9 !important;
+        border-color: #1f55c9 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-primary:hover:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-primary:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .header-actions .btn-outline-success:not(:disabled),
+    #modalTeacherApprovals .btn-outline-success:not(:disabled) {
+        background-color: #239460 !important;
+        border: 1.5px solid #239460 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-success:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-success:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-success:hover:not(:disabled),
+    #modalTeacherApprovals .btn-outline-success:hover:not(:disabled) {
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-success:hover:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-success:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .header-actions .btn-outline-danger:not(:disabled),
+    #modalTeacherApprovals .btn-outline-danger:not(:disabled) {
+        background-color: #df4b59 !important;
+        border: 1.5px solid #df4b59 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-danger:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-danger:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-danger:hover:not(:disabled),
+    #modalTeacherApprovals .btn-outline-danger:hover:not(:disabled) {
+        background-color: #c93644 !important;
+        border-color: #c93644 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-danger:hover:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-danger:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .header-actions .btn-outline-warning:not(:disabled),
+    #modalTeacherApprovals .btn-outline-warning:not(:disabled) {
+        background-color: #e09124 !important;
+        border: 1.5px solid #e09124 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-warning:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-warning:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-warning:hover:not(:disabled),
+    #modalTeacherApprovals .btn-outline-warning:hover:not(:disabled) {
+        background-color: #c97d16 !important;
+        border-color: #c97d16 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-warning:hover:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-warning:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .header-actions .btn-outline-secondary:not(:disabled),
+    #modalTeacherApprovals .btn-outline-secondary:not(:disabled),
+    #modalConfirmRevokeApproval .btn-outline-secondary:not(:disabled),
+    #modalShortcutApproval .btn-outline-secondary:not(:disabled),
+    #modalAdminProjectDecision .btn-outline-secondary:not(:disabled) {
+        background-color: #78828e !important;
+        border: 1.5px solid #78828e !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-secondary:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-secondary:not(:disabled) i,
+    #modalConfirmRevokeApproval .btn-outline-secondary:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-secondary:hover:not(:disabled),
+    #modalTeacherApprovals .btn-outline-secondary:hover:not(:disabled),
+    #modalConfirmRevokeApproval .btn-outline-secondary:hover:not(:disabled),
+    #modalShortcutApproval .btn-outline-secondary:hover:not(:disabled),
+    #modalAdminProjectDecision .btn-outline-secondary:hover:not(:disabled) {
+        background-color: #636d79 !important;
+        border-color: #636d79 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-secondary:hover:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-secondary:hover:not(:disabled) i,
+    #modalConfirmRevokeApproval .btn-outline-secondary:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    /* ปุ่มยืนยันหลักภายใน Modal (โทน Muted-Classic + Darken Hover) */
+    #modalTeacherApprovals .btn-primary,
+    #modalShortcutApproval .btn-primary,
+    #modalAdminProjectDecision .btn-primary {
+        background-color: #2b63d4 !important;
+        border-color: #2b63d4 !important;
+        color: #ffffff !important;
+    }
+    #modalTeacherApprovals .btn-primary:hover:not(:disabled),
+    #modalShortcutApproval .btn-primary:hover:not(:disabled),
+    #modalAdminProjectDecision .btn-primary:hover:not(:disabled) {
+        background-color: #1f55c9 !important;
+        border-color: #1f55c9 !important;
+    }
+    #modalTeacherApprovals .btn-success,
+    #modalShortcutApproval .btn-success {
+        background-color: #239460 !important;
+        border-color: #239460 !important;
+        color: #ffffff !important;
+    }
+    #modalTeacherApprovals .btn-success:hover:not(:disabled),
+    #modalShortcutApproval .btn-success:hover:not(:disabled) {
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+    }
+    #modalConfirmRevokeApproval .btn-danger,
+    #modalAdminProjectDecision .btn-danger {
+        background-color: #df4b59 !important;
+        border-color: #df4b59 !important;
+        color: #ffffff !important;
+    }
+    #modalConfirmRevokeApproval .btn-danger:hover:not(:disabled),
+    #modalAdminProjectDecision .btn-danger:hover:not(:disabled) {
+        background-color: #c93644 !important;
+        border-color: #c93644 !important;
+    }
+    #modalShortcutApproval .btn-info {
+        background-color: #2b95c9 !important;
+        border-color: #2b95c9 !important;
+        color: #ffffff !important;
+    }
+    #modalShortcutApproval .btn-info:hover:not(:disabled) {
+        background-color: #1e7fae !important;
+        border-color: #1e7fae !important;
     }
 
     /* สไตล์ Modal แสดงสถานะอนุมัติของคณะกรรมการ (Teacher Approvals Modal) */
@@ -125,6 +292,7 @@
         position: relative;
         width: 100%;
         height: 82vh;
+        height: 82dvh;
         min-height: 650px;
         background: #f1f5f9;
         display: flex;
@@ -155,7 +323,8 @@
         bottom: 0 !important;
         width: 100vw !important;
         height: 100vh !important;
-        z-index: 99999 !important;
+        height: 100dvh !important;
+        z-index: 1045 !important;
         border-radius: 0 !important;
         margin: 0 !important;
         border: none !important;
@@ -164,9 +333,9 @@
 
     .officer-doc-wrapper.is-fullscreen .officer-doc-header {
         padding: 5px 16px !important;
-        height: 48px !important;
-        min-height: 48px !important;
-        max-height: 48px !important;
+        min-height: 44px !important;
+        height: auto !important;
+        max-height: none !important;
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
@@ -175,7 +344,9 @@
     }
 
     .officer-doc-wrapper.is-fullscreen .officer-editor-container {
-        height: calc(100vh - 48px) !important;
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: 0 !important;
     }
 
     /* การ์ดกรณีไม่มีไฟล์ หรือหน้าเลือกโครงงาน */
@@ -241,6 +412,75 @@
         background: #f1f5f9;
         color: #0f172a;
     }
+
+    @media (max-width: 991.98px) {
+        .officer-doc-wrapper.is-fullscreen .officer-doc-header {
+            flex-wrap: wrap !important;
+            padding: 6px 12px !important;
+        }
+        .officer-doc-wrapper.is-fullscreen .header-actions {
+            flex-wrap: wrap !important;
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .landing-select-card,
+        .empty-doc-card {
+            padding: 1.75rem 1rem;
+            margin: 1rem auto;
+        }
+        .officer-doc-header {
+            padding: 10px 12px;
+            gap: 8px;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .doc-title-text {
+            white-space: normal;
+            word-break: break-word;
+        }
+        .officer-doc-header .header-actions {
+            width: 100%;
+            gap: 6px !important;
+        }
+        .officer-doc-header .header-actions .badge,
+        .officer-doc-header .header-actions .btn {
+            height: auto;
+            min-height: 32px;
+            white-space: normal;
+            text-align: left;
+            padding-top: 5px;
+            padding-bottom: 5px;
+        }
+        .officer-editor-container {
+            height: calc(100vh - 220px);
+            height: calc(100dvh - 220px);
+            min-height: 450px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        #modalTeacherApprovals .modal-footer > div,
+        #modalTeacherApprovals .modal-footer .btn,
+        #modalConfirmRevokeApproval .modal-footer .btn {
+            width: 100%;
+            justify-content: center;
+            white-space: normal !important;
+        }
+        #modalTeacherApprovals .list-group-item > .text-end {
+            margin-left: 0 !important;
+            width: 100%;
+            justify-content: flex-start !important;
+        }
+        #modalShortcutApproval .card .ms-auto {
+            width: 100%;
+        }
+        #modalShortcutApproval .card .ms-auto .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
 </style>
 
 <div class="container-fluid py-3 px-2 px-md-4">
@@ -299,7 +539,7 @@
                                 } elseif ($docStatus === 'forwarded_to_officer') {
                                     $statusLabel = 'ส่งต่อเจ้าหน้าที่แล้ว';
                                 } elseif ($docStatus === 'waiting_exam') {
-                                    $statusLabel = ($op->type === 'coop') ? 'รอสอบสหกิจ' : (($op->status_project === 'wait') ? 'รอสอบ 50%' : 'รอสอบ 100%');
+                                    $statusLabel = ($op->type === 'coop') ? 'รอสอบสหกิจศึกษา' : (($op->status_project === 'wait') ? 'รอสอบ 50%' : 'รอสอบ 100%');
                                 } elseif (in_array($docStatus, ['approved', 'success_approved']) || $op->status_project === 'success') {
                                     $statusLabel = 'ผ่านโครงงานแล้ว';
                                 } elseif ($docStatus === 'submitted') {
@@ -309,7 +549,7 @@
                                 }
                             @endphp
                             <option value="{{ $op->id }}">
-                                [ปี {{ $op->project_year }} • {{ $op->type === 'coop' ? 'สหกิจ' : 'โครงงาน' }}] {{ \Illuminate\Support\Str::limit($op->title_th ?: $op->title_en, 45) }} ({{ $statusLabel }})
+                                [ปี {{ $op->project_year }} • {{ $op->type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }}] {{ \Illuminate\Support\Str::limit($op->title_th ?: $op->title_en, 45) }} ({{ $statusLabel }})
                             </option>
                         @endforeach
                     </select>
@@ -364,7 +604,7 @@
                     <div class="card bg-light border-0 text-start p-3 p-md-4 rounded-3 mx-auto mb-4" style="max-width: 620px;">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="badge bg-white text-secondary border">ปีการศึกษา {{ $project->project_year }}</span>
-                            <span class="small text-muted">ประเภท: {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}</span>
+                            <span class="small text-muted">ประเภท: {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }}</span>
                         </div>
 
                         <h6 class="fw-bold text-dark mb-1">{{ $project->title_th ?: 'ยังไม่ได้ระบุชื่อโครงงานภาษาไทย' }}</h6>
@@ -453,7 +693,7 @@
                             </span>
                         @elseif($isForwardedToOfficer)
                             <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-3 py-1.5 rounded-pill" style="font-size: 12px;">
-                                <i class="fas fa-paper-plane me-1"></i> ส่งต่อเจ้าหน้าที่แล้ว ({{ !empty($isCoop) ? 'สหกิจ' : ($project->status_project === 'wait' ? 'รอบ 50%' : 'รอบ 100%') }})
+                                <i class="fas fa-paper-plane me-1"></i> ส่งต่อเจ้าหน้าที่แล้ว ({{ !empty($isCoop) ? 'สหกิจศึกษา' : ($project->status_project === 'wait' ? 'รอบ 50%' : 'รอบ 100%') }})
                             </span>
                         @elseif(!empty($isPassed50Drafting) || ($project->status_project === 'passed_50' && $docStatus === 'draft'))
                             <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;">
@@ -468,8 +708,8 @@
                                     <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งเล่ม 100% ตรวจ
                                 </span>
                             @elseif(!empty($isCoop))
-                                <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษากดส่งตรวจเล่มสหกิจแล้ว">
-                                    <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งเล่มสหกิจตรวจ
+                                <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษากดส่งตรวจเล่มสหกิจศึกษาแล้ว">
+                                    <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งเล่มสหกิจศึกษาตรวจ
                                 </span>
                             @else
                                 <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษากดส่งตรวจรอบ 50% แล้ว">
@@ -506,7 +746,7 @@
                         @else
                             <button type="button" 
                                     id="btnShowTeacherApprovals"
-                                    class="btn btn-sm {{ ($isForwardedToOfficer || $isAllTeachersApproved) ? 'btn-primary' : 'btn-secondary' }} rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                    class="btn btn-sm {{ ($isForwardedToOfficer || $isAllTeachersApproved) ? 'btn-outline-primary' : 'btn-outline-secondary' }} rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                     style="height: 32px; font-size: 12.5px;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalTeacherApprovals"
@@ -520,7 +760,7 @@
                         @if($project->status_project !== 'success')
                             <button type="button" 
                                     id="btnShowShortcutApproval"
-                                    class="btn btn-sm btn-success rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                    class="btn btn-sm btn-outline-success rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                     style="height: 32px; font-size: 12.5px;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalShortcutApproval"
@@ -534,7 +774,7 @@
                         @if(!empty($canRevoke))
                             <button type="button" 
                                     id="btnRevokeOfficerApproval"
-                                    class="btn btn-sm btn-danger rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-sm"
+                                    class="btn btn-sm btn-outline-danger rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-2xs"
                                     style="height: 32px; font-size: 12.5px;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalConfirmRevokeApproval"
@@ -548,7 +788,7 @@
                         @if(!empty($project->id))
                             <a href="{{ route('admin.projects.pdf', ['id' => $project->id]) }}"
                                target="_blank"
-                               class="btn btn-sm btn-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-sm"
+                               class="btn btn-sm btn-outline-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-2xs"
                                style="height: 32px; font-size: 12.5px;"
                                title="เปิดดูเอกสารเป็นไฟล์ PDF (แท็บใหม่)">
                                 <i class="bi bi-file-earmark-pdf-fill"></i>
@@ -570,7 +810,7 @@
                         @if(!in_array($project->status_project, ['cancel', 'publish'], true) && empty($isSnapshotVersion))
                             <button type="button"
                                     id="btnAdminProjectDecision"
-                                    class="btn btn-sm btn-secondary rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5 flex-shrink-0 shadow-sm"
+                                    class="btn btn-sm btn-outline-secondary rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5 flex-shrink-0 shadow-2xs"
                                     style="height: 32px; font-size: 12.5px;"
                                     data-bs-toggle="modal"
                                     data-bs-target="#modalAdminProjectDecision"
@@ -616,8 +856,8 @@
     // ตัวแปรเช็คว่าถึงขั้นตอนเจ้าหน้าที่แล้วหรือยัง (ส่งต่อแล้ว หรือผ่านสมบูรณ์แล้ว)
     $isStageOfficer = ($isForwardedToOfficer || !empty($isWaitingExam) || $project->status_project === 'success');
 @endphp
-<div class="modal fade" id="modalTeacherApprovals" tabindex="-1" aria-labelledby="modalTeacherApprovalsLabel" aria-hidden="true" style="z-index: 100040;">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 660px;">
+<div class="modal fade" id="modalTeacherApprovals" tabindex="-1" aria-labelledby="modalTeacherApprovalsLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down" style="max-width: 660px;">
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             {{-- ส่วนหัว Modal (ปรับเปลี่ยนตามขั้นตอน) --}}
             <div class="modal-header bg-light py-3 px-4 border-bottom">
@@ -658,7 +898,7 @@
                          แบบที่ 1: ขั้นตอนการอนุมัติของคณะกรรมการอาจารย์
                          ========================================================= --}}
                     @if(!empty($isPassed50Drafting) || ($project->status_project === 'passed_50' && $docStatus === 'draft'))
-                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-warning-subtle text-warning-emphasis border border-warning">
+                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-warning-subtle text-warning-emphasis border border-warning">
                             <div class="d-flex align-items-center gap-2.5">
                                 <i class="fas fa-hourglass-half fs-4 text-warning"></i>
                                 <div>
@@ -671,7 +911,7 @@
                             </span>
                         </div>
                     @elseif($isAllTeachersApproved)
-                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-success-subtle text-success border border-success">
+                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-success-subtle text-success border border-success">
                             <div class="d-flex align-items-center gap-2.5">
                                 <i class="fas fa-check-circle fs-4 text-success"></i>
                                 <div>
@@ -684,7 +924,7 @@
                             </span>
                         </div>
                     @elseif($hasActiveRevision && $docStatus === 'draft')
-                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-danger-subtle text-danger border border-danger">
+                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-danger-subtle text-danger border border-danger">
                             <div class="d-flex align-items-center gap-3">
                                 <i class="fas fa-undo-alt fs-4 text-danger"></i>
                                 <div>
@@ -697,7 +937,7 @@
                             </span>
                         </div>
                     @else
-                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between border" style="background-color: #fffbeb !important; border-color: #fde68a !important;">
+                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 border" style="background-color: #fffbeb !important; border-color: #fde68a !important;">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px; background: #fef3c7; color: #d97706; font-size: 16px;">
                                     <i class="fas fa-clock"></i>
@@ -729,7 +969,7 @@
                                     }
                                     $advPic = !empty($advObj->profile_picture) ? asset($advObj->profile_picture) : null;
                                 @endphp
-                                <div class="list-group-item d-flex align-items-center justify-content-between p-3 bg-white {{ !$loop->last ? 'border-bottom' : '' }}" style="border-color: #f1f5f9 !important;">
+                                <div class="list-group-item d-flex align-items-center justify-content-between flex-wrap gap-2 p-3 bg-white {{ !$loop->last ? 'border-bottom' : '' }}" style="border-color: #f1f5f9 !important;">
                                     <div class="d-flex align-items-center gap-3 min-w-0">
                                         @if(!empty($advPic))
                                             <img src="{{ $advPic }}" alt="{{ $adv['name'] }}" class="rounded-circle border flex-shrink-0" style="width: 38px; height: 38px; object-fit: cover;">
@@ -760,7 +1000,7 @@
                                                 <i class="fas fa-check-circle me-1"></i>อนุมัติแล้ว
                                             </span>
                                             <button type="button" 
-                                                    class="btn btn-sm btn-danger rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs" 
+                                                    class="btn btn-sm btn-outline-danger rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs" 
                                                     style="font-size: 11px; height: 28px;"
                                                     onclick="executeTeacherAction('revoke', '{{ $adv['id'] }}', '{{ $adv['name'] }}', '{{ $adv['role_label'] }}')"
                                                     title="คลิกเพื่อยกเลิกการอนุมัติ">
@@ -772,7 +1012,7 @@
                                                 <i class="fas fa-undo-alt me-1"></i>ส่งกลับไปแก้ไข
                                             </span>
                                             <button type="button" 
-                                                    class="btn btn-sm btn-secondary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs" 
+                                                    class="btn btn-sm btn-outline-secondary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs" 
                                                     style="font-size: 11px; height: 28px;"
                                                     onclick="executeTeacherAction('cancel_revision', '{{ $adv['id'] }}', '{{ $adv['name'] }}', '{{ $adv['role_label'] }}')"
                                                     title="คลิกเพื่อยกเลิกคำสั่งส่งกลับไปแก้ไขของอาจารย์ท่านนี้">
@@ -785,7 +1025,7 @@
                                             </span>
                                             @if(!empty($isPassed50Drafting) || $docStatus === 'draft')
                                                 <button type="button" 
-                                                        class="btn btn-sm btn-secondary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 opacity-50" 
+                                                        class="btn btn-sm btn-outline-secondary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 opacity-50" 
                                                         style="font-size: 11px; height: 28px; cursor: not-allowed;" 
                                                         disabled
                                                         title="นักศึกษายังอยู่ในขั้นตอนจัดทำเล่ม ยังไม่ได้กดยืนยันส่งตรวจ">
@@ -794,7 +1034,7 @@
                                                 </button>
                                             @else
                                                 <button type="button" 
-                                                        class="btn btn-sm btn-primary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs fw-medium" 
+                                                        class="btn btn-sm btn-outline-primary rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs fw-medium" 
                                                         style="font-size: 11px; height: 28px;"
                                                         onclick="executeTeacherAction('approve', '{{ $adv['id'] }}', '{{ $adv['name'] }}', '{{ $adv['role_label'] }}')"
                                                         title="คลิกเพื่ออนุมัติแทน">
@@ -802,7 +1042,7 @@
                                                     <span>อนุมัติแทน</span>
                                                 </button>
                                                 <button type="button" 
-                                                        class="btn btn-sm btn-danger rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs fw-medium" 
+                                                        class="btn btn-sm btn-outline-danger rounded-3 px-2.5 py-1 d-inline-flex align-items-center gap-1.5 shadow-2xs fw-medium" 
                                                         style="font-size: 11px; height: 28px;"
                                                         onclick="executeTeacherAction('request_revision', '{{ $adv['id'] }}', '{{ $adv['name'] }}', '{{ $adv['role_label'] }}')"
                                                         title="ส่งกลับไปแก้ไขในนามอาจารย์ท่านนี้">
@@ -822,7 +1062,7 @@
                          แบบที่ 2: ขั้นตอนการตรวจรับและอนุมัติของเจ้าหน้าที่
                          ========================================================= --}}
                     @if($project->status_project === 'success')
-                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-success-subtle text-success border border-success">
+                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-success-subtle text-success border border-success">
                             <div class="d-flex align-items-center gap-2">
                                 <i class="fas fa-award fs-4 text-success"></i>
                                 <div>
@@ -835,7 +1075,7 @@
                             </span>
                         </div>
                     @else
-                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between border" style="background-color: #eff6ff; border-color: #bfdbfe !important;">
+                        <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 border" style="background-color: #eff6ff; border-color: #bfdbfe !important;">
                             <div class="d-flex align-items-center gap-2.5">
                                 <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 34px; height: 34px; background: #dbeafe; color: #2563eb; font-size: 15px;">
                                     <i class="fas fa-clipboard-check"></i>
@@ -857,7 +1097,7 @@
                             <strong class="text-dark">โครงงาน:</strong> {{ $project->title_th ?: $project->title_en }}
                         </div>
                         <div class="small text-secondary mb-1.5">
-                            <strong class="text-dark">ประเภท:</strong> {{ !empty($isCoop) ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }} • ปี {{ $project->project_year }}
+                            <strong class="text-dark">ประเภท:</strong> {{ !empty($isCoop) ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }} • ปี {{ $project->project_year }}
                         </div>
                         <div class="small text-secondary d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div class="d-flex align-items-center gap-1">
@@ -905,7 +1145,7 @@
                         @php
                             $dispDuty = !empty($isCoop) ? 'coop' : 'project';
                             $dispOfficer = $responsibleOfficer ?? $officers->firstWhere('officer_duty', $dispDuty) ?? $officers->first();
-                            $dispDutyLabel = !empty($isCoop) ? 'เจ้าหน้าที่ดูแลสหกิจศึกษา' : 'เจ้าหน้าที่ดูแลโครงงานทั่วไป';
+                            $dispDutyLabel = !empty($isCoop) ? 'เจ้าหน้าที่ดูแลสหกิจศึกษา' : 'เจ้าหน้าที่ดูแลการเรียนรู้อิสระ';
                         @endphp
                         <div class="d-flex align-items-center justify-content-between p-2.5 px-3 bg-white rounded-3 border flex-wrap gap-2">
                             <div class="d-flex align-items-center gap-2.5">
@@ -950,7 +1190,7 @@
             </div>
 
             {{-- ส่วนท้าย Modal (ปุ่ม Actions สลับตามขั้นตอน) --}}
-            <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-between align-items-center">
+            <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 {{-- [ฝั่งซ้ายล่าง: แสดงสถานะหรือปุ่มตามขั้นตอน (ใช้ปุ่ม X ด้านบนปิด Modal)] --}}
                 <div>
                     @if(!$isStageOfficer)
@@ -964,7 +1204,7 @@
                         @if($hasActiveRevision && $docStatus === 'draft')
                             <button type="button" 
                                     id="btnToggleTeacherRevision"
-                                    class="btn btn-sm btn-warning text-dark rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                    class="btn btn-sm btn-outline-warning rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                     style="font-size: 12.5px;"
                                     onclick="executeTeacherRevision('cancel')"
                                     title="คลิกเพื่อยกเลิกคำสั่งส่งกลับไปแก้ไข">
@@ -974,7 +1214,7 @@
                         @elseif(empty($canRevoke) && ($project->status_project ?? '') !== 'success' && ($docStatus ?? '') !== 'approved')
                             <button type="button" 
                                     id="btnToggleTeacherRevision"
-                                    class="btn btn-sm btn-danger rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                    class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                     style="font-size: 12.5px;"
                                     onclick="executeTeacherRevision('request')"
                                     title="ส่งเล่มโครงงานกลับไปให้นักศึกษาแก้ไข">
@@ -1036,8 +1276,8 @@
      • ทำงานต่อ: เรียกฟังก์ชัน executeApproveFromShortcutModal() ส่ง AJAX ไปยัง approveStage
 --}}
 @if($project->status_project !== 'success')
-<div class="modal fade" id="modalShortcutApproval" tabindex="-1" aria-labelledby="modalShortcutApprovalLabel" aria-hidden="true" style="z-index: 100045;">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 600px;">
+<div class="modal fade" id="modalShortcutApproval" tabindex="-1" aria-labelledby="modalShortcutApprovalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down" style="max-width: 600px;">
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             {{-- ส่วนหัว Modal --}}
             <div class="modal-header bg-light py-3 px-4 border-bottom">
@@ -1062,7 +1302,7 @@
                 {{-- กล่องสรุปโครงงาน --}}
                 <div class="p-3 rounded-3 mb-3 border bg-light">
                     <div class="d-flex align-items-center justify-content-between mb-1">
-                        <span class="badge bg-white text-secondary border">ปี {{ $project->project_year }} • {{ !empty($isCoop) ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}</span>
+                        <span class="badge bg-white text-secondary border">ปี {{ $project->project_year }} • {{ !empty($isCoop) ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }}</span>
                         <span class="badge {{ $project->status_project === 'passed_50' ? 'bg-success-subtle text-success border border-success' : 'bg-warning-subtle text-warning-emphasis border border-warning' }}" style="font-size: 11px;">
                             สถานะปัจจุบัน: {{ $project->status_project === 'passed_50' ? 'ผ่าน 50% แล้ว' : ($project->status_project === 'wait' ? 'รอสอบ 50%' : $project->status_project) }}
                         </span>
@@ -1074,7 +1314,7 @@
                 @php
                     $dispDuty = !empty($isCoop) ? 'coop' : 'project';
                     $dispOfficer = $responsibleOfficer ?? $officers->firstWhere('officer_duty', $dispDuty) ?? $officers->first();
-                    $dispDutyLabel = !empty($isCoop) ? 'เจ้าหน้าที่ดูแลสหกิจศึกษา' : 'เจ้าหน้าที่ดูแลโครงงานทั่วไป';
+                    $dispDutyLabel = !empty($isCoop) ? 'เจ้าหน้าที่ดูแลสหกิจศึกษา' : 'เจ้าหน้าที่ดูแลการเรียนรู้อิสระ';
                 @endphp
                 <div class="p-2.5 px-3 rounded-3 border mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: #f8fafc; border-color: #e2e8f0 !important;">
                     <div class="d-flex align-items-center gap-2.5">
@@ -1170,8 +1410,8 @@
 
 {{-- Modal ยืนยันการยกเลิกการอนุมัติ (#modalConfirmRevokeApproval) --}}
 @if(!empty($canRevoke))
-<div class="modal fade" id="modalConfirmRevokeApproval" tabindex="-1" aria-labelledby="modalConfirmRevokeApprovalLabel" aria-hidden="true" style="z-index: 100050;">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+<div class="modal fade" id="modalConfirmRevokeApproval" tabindex="-1" aria-labelledby="modalConfirmRevokeApprovalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 480px;">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-danger-subtle border-bottom border-danger-subtle py-3 px-4">
                 <div class="d-flex align-items-center gap-2">
@@ -1230,8 +1470,8 @@
                 </div>
             </div>
 
-            <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center">
-                <button type="button" class="btn btn-sm btn-secondary rounded-3 px-4" data-bs-dismiss="modal">
+            <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-3 px-4" data-bs-dismiss="modal">
                     ไม่ยกเลิก
                 </button>
                 <button type="button" 
@@ -1900,8 +2140,8 @@
 </script>
 
 @if(isset($project) && !in_array($project->status_project, ['cancel', 'publish'], true) && empty($isSnapshotVersion))
-<div class="modal fade" id="modalAdminProjectDecision" tabindex="-1" aria-hidden="true" style="z-index: 100045;">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
+<div class="modal fade" id="modalAdminProjectDecision" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 500px;">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
             <div class="modal-header bg-light py-3 px-4 border-bottom">
                 <div class="d-flex align-items-center gap-2">

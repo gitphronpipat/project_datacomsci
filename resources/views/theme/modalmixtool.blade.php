@@ -1,18 +1,43 @@
+<style>
+    @media (min-width: 768px) and (max-width: 991.98px) {
+        #modalEditProject .modal-dialog,
+        #modalEditStudent .modal-dialog {
+            max-width: 92vw;
+        }
+    }
+    @media (max-width: 575.98px) {
+        #cropperArea .cropper-stage-box {
+            max-height: min(320px, 45dvh) !important;
+            min-height: 210px !important;
+        }
+        #cropperArea .btn-sm {
+            min-height: 36px;
+        }
+    }
+    #modalViewImage .btn-view-img-close {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: rgba(15, 23, 42, 0.65);
+        opacity: 0.95;
+    }
+</style>
+
 <div class="modal fade" id="modalCropImage" tabindex="-1" aria-labelledby="modalCropImageLabel" aria-hidden="true"
     data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered modal-lg justify-content-center">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg justify-content-center">
         <div class="modal-content"
-            style="width: 90%; max-width: 650px; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid #e4e4e7; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+            style="width: 100%; max-width: 650px; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid #e4e4e7; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
 
             <!-- 1. หัว Modal: สีขาวคลีน ตัวหนังสือดำคม ไอคอนเทาสุภาพ -->
-            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e4e4e7 !important;">
+            <div class="modal-header bg-white py-3 px-3 px-sm-4 border-bottom" style="border-color: #e4e4e7 !important;">
                 <h5 class="modal-title fs-6 fw-semibold" id="modalCropImageLabel" style="color: #09090b;">
                     <i class="fas fa-camera me-2" style="color: #71717a;"></i>อัปโหลดและปรับขนาดรูปโปรไฟล์ (1:1)
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body p-4 bg-white">
+            <div class="modal-body p-3 p-sm-4 bg-white">
 
                 <!-- 2. กล่องลากวางรูป (Dropzone Area): เส้นประเทาอ่อน สุภาพตา รองรับ drag & drop -->
                 <div id="dropzoneArea" class="text-center p-4 border border-2 border-dashed rounded-3"
@@ -33,7 +58,7 @@
 
                 <!-- ส่วนที่ 2: หน้าจอตัดรูป (Cropper Area จะแสดงเมื่อได้รูปแล้ว) -->
                 <div id="cropperArea" style="display: none;">
-                    <div class="d-flex justify-content-center align-items-center bg-dark rounded overflow-hidden"
+                    <div class="d-flex justify-content-center align-items-center bg-dark rounded overflow-hidden cropper-stage-box"
                         style="max-height: 420px; min-height: 280px;">
                         <img id="cropImageSource" src="" alt="Source Image"
                             style="max-width: 100%; display: block;">
@@ -70,7 +95,7 @@
             </div>
 
             <!-- 3. ท้าย Modal: ยกเลิกสีเทาสุภาพ + ใช้รูปนี้สีเขียวมรกต -->
-            <div class="modal-footer bg-white border-top py-2 px-4" style="border-color: #e4e4e7 !important;">
+            <div class="modal-footer bg-white border-top py-2 px-3 px-sm-4" style="border-color: #e4e4e7 !important;">
                 <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal"
                     style="border-radius: 8px; color: #3f3f46;">ยกเลิก</button>
                 <button type="button" class="btn text-white px-4" id="btnCropApply"
@@ -89,7 +114,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content bg-transparent border-0 shadow-none">
             <div class="modal-header border-0 pb-0 justify-content-end">
-                <button type="button" class="btn-close btn-close-white shadow" data-bs-dismiss="modal"
+                <button type="button" class="btn-close btn-close-white shadow btn-view-img-close" data-bs-dismiss="modal"
                     aria-label="Close"></button>
             </div>
             <div class="modal-body text-center p-2">
@@ -111,15 +136,15 @@
      ========================================================= -->
 <div class="modal fade" id="modalEditProject" tabindex="-1" aria-labelledby="modalEditProjectLabel"
     aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content rounded-4 border-0 shadow">
-            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
+            <div class="modal-header bg-white py-3 px-3 px-sm-4 border-bottom" style="border-color: #e2e8f0 !important;">
                 <h5 class="modal-title fs-6 fw-bold text-dark" id="modalEditProjectLabel">
                     <i class="fas fa-edit me-2 text-secondary"></i>แก้ไขข้อมูลกลุ่มโครงงานทั้งหมด
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body p-3 p-sm-4">
                 <input type="hidden" id="editProjectIndex">
 
                 <!-- โครงสร้างแบบ Wide 2-Column Split Layout (ซ้าย: ข้อมูลโครงงาน / ขวา: บุคคลที่เกี่ยวข้อง) -->
@@ -142,8 +167,8 @@
                                 <label for="editProjectType" class="form-label fw-medium">ประเภทวิชา <span
                                         class="text-danger">*</span></label>
                                 <select class="form-select custom-select-smooth" id="editProjectType" required>
-                                    <option value="project">โครงงาน (498)</option>
-                                    <option value="coop">สหกิจศึกษา (497)</option>
+                                    <option value="project">การเรียนรู้อิสระ</option>
+                                    <option value="coop">สหกิจศึกษา</option>
                                 </select>
                             </div>
                             <div class="col-12 col-sm-6">
@@ -185,7 +210,7 @@
 
                             <!-- สถานที่ฝึกงาน / บริษัท (สำหรับสหกิจ) -->
                             <div class="col-12" id="editProjectCompanyContainer">
-                                <label for="editProjectCompany" class="form-label fw-medium">สถานที่ฝึกงาน / สหกิจ
+                                <label for="editProjectCompany" class="form-label fw-medium">สถานที่ฝึกงาน / สหกิจศึกษา
                                     (ถ้ามี)</label>
                                 <input type="text" class="form-control" id="editProjectCompany"
                                     placeholder="เช่น บริษัท เอบีซี จำกัด">
@@ -221,15 +246,16 @@
                         </div>
 
                         <!-- เพิ่มสมาชิกใหม่เข้ากลุ่ม -->
-                        <div class="d-flex align-items-center gap-2 mb-4">
-                            <div class="flex-grow-1">
+                        <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 mb-4">
+                            <div class="flex-grow-1 min-w-0">
                                 <select id="selectAddProjectMember" class="custom-select-smooth"
                                     title="เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม">
                                     <option value="">เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม</option>
                                 </select>
                             </div>
                             <button type="button"
-                                class="btn btn-sm btn-outline-primary rounded-3 shadow-sm text-nowrap flex-shrink-0"
+                                class="btn btn-sm btn-outline-primary rounded-3 shadow-sm text-nowrap flex-shrink-0 w-100 w-sm-auto"
+                                style="min-height: 38px;"
                                 onclick="addSelectedProjectMember()">
                                 <i class="fas fa-plus me-1"></i>เพิ่มเข้ากลุ่ม
                             </button>
@@ -311,7 +337,7 @@
 
                             <!-- ที่ปรึกษาพิเศษ -->
                             <div class="col-12">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                     <label class="form-label fw-medium mb-0">อาจารย์ที่ปรึกษาพิเศษ</label>
                                     <button type="button"
                                         class="btn btn-sm btn-outline-primary shadow-sm text-nowrap"
@@ -329,7 +355,7 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer bg-white border-top px-4 py-3" style="border-color: #e2e8f0 !important;">
+            <div class="modal-footer bg-white border-top px-3 px-sm-4 py-3" style="border-color: #e2e8f0 !important;">
                 <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">ยกเลิก</button>
                 <button type="button" class="btn btn-success px-4 shadow-sm" onclick="saveEditProject()">
                     <i class="fas fa-save me-1"></i> บันทึกการแก้ไข
@@ -344,15 +370,15 @@
      ========================================================= -->
 <div class="modal fade" id="modalEditStudent" tabindex="-1" aria-labelledby="modalEditStudentLabel"
     aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
         <div class="modal-content rounded-4 border-0 shadow">
-            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e2e8f0 !important;">
+            <div class="modal-header bg-white py-3 px-3 px-sm-4 border-bottom" style="border-color: #e2e8f0 !important;">
                 <h5 class="modal-title fs-6 fw-bold text-dark" id="modalEditStudentLabel">
                     <i class="fas fa-user-edit me-2 text-secondary"></i>แก้ไขข้อมูลนักศึกษาทั้งหมด
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body p-3 p-sm-4">
                 <input type="hidden" id="editStudentOriginalId">
 
                 <div class="row g-3">
@@ -415,7 +441,7 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer bg-white border-top px-4 py-3" style="border-color: #e2e8f0 !important;">
+            <div class="modal-footer bg-white border-top px-3 px-sm-4 py-3" style="border-color: #e2e8f0 !important;">
                 <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">ยกเลิก</button>
                 <button type="button" class="btn btn-success px-4 shadow-sm" onclick="saveEditStudent()">
                     <i class="fas fa-save me-1"></i> บันทึกการแก้ไข
@@ -431,10 +457,10 @@
      ========================================================= -->
 <div class="modal fade" id="modalEditProfile" tabindex="-1" aria-labelledby="modalEditProfileLabel"
     aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down mx-auto" style="max-width: 520px;">
         <div class="modal-content rounded-4 border-0 shadow overflow-hidden">
             <!-- หัว Modal -->
-            <div class="modal-header bg-white py-3 px-4 border-bottom" style="border-color: #e4e4e7 !important;">
+            <div class="modal-header bg-white py-3 px-3 px-sm-4 border-bottom" style="border-color: #e4e4e7 !important;">
                 <h5 class="modal-title fs-6 fw-bold text-dark d-flex align-items-center" id="modalEditProfileLabel">
                     <i class="fas fa-user-cog me-2 text-primary"></i>ตั้งค่าบัญชีผู้ใช้งาน
                 </h5>
@@ -445,7 +471,7 @@
             <form action="{{ url('/auth/profile/update') }}" method="POST" enctype="multipart/form-data"
                 id="formEditProfile">
                 @csrf
-                <div class="modal-body p-4 bg-white">
+                <div class="modal-body p-3 p-sm-4 bg-white">
                     <!-- ส่วนที่ 1: รูปโปรไฟล์ (Circular Avatar + Camera Upload Button) -->
                     <div class="text-center mb-3">
                         <div class="position-relative d-inline-block">
@@ -483,7 +509,7 @@
                             </div>
                             <button type="button" id="btnEditProfileTriggerUpload"
                                 class="btn btn-primary btn-sm rounded-circle position-absolute bottom-0 end-0 shadow d-flex align-items-center justify-content-center"
-                                style="width: 32px; height: 32px; cursor: pointer; border: 2px solid #ffffff;"
+                                style="width: 36px; height: 36px; cursor: pointer; border: 2px solid #ffffff;"
                                 title="เปลี่ยนรูปโปรไฟล์">
                                 <i class="fas fa-camera text-white" style="font-size: 13px;"></i>
                             </button>
@@ -598,7 +624,7 @@
                         {{-- • ออกแบบรองรับการแสดงผลทุกหน้าจอ (Responsive: มือถือ ไอแพด คอมพิวเตอร์) --}}
                         @if (session('role') === 'student')
                             <div class="col-12">
-                                <div class="p-2.5 p-sm-3 rounded-3 border bg-light d-flex align-items-center justify-content-between gap-3"
+                                <div class="p-2 p-sm-3 rounded-3 border bg-light d-flex align-items-center justify-content-between gap-3"
                                     style="border-color: #e2e8f0 !important;">
                                     <div class="d-flex align-items-center gap-2.5">
                                         <div class="rounded-circle bg-success-subtle text-success d-flex align-items-center justify-content-center"
@@ -646,7 +672,7 @@
                                                 class="form-label small fw-medium text-secondary mb-1">รหัสผ่านใหม่</label>
                                             <div class="input-group">
                                                 <input type="password" class="form-control" id="profileNewPass"
-                                                    name="password" placeholder="8 ตัวขึ้นไป (ตัวเลข + อักขระพิเศษ)"
+                                                    name="password" placeholder="อย่างน้อย 8 ตัวอักษร"
                                                     minlength="8" autocomplete="new-password">
                                                 <button type="button"
                                                     class="btn btn-outline-secondary btn-toggle-pass"
@@ -696,7 +722,7 @@
                 </div>
 
                 <!-- ท้าย Modal -->
-                <div class="modal-footer bg-light border-top py-2 px-4" style="border-color: #e4e4e7 !important;">
+                <div class="modal-footer bg-light border-top py-2 px-3 px-sm-4" style="border-color: #e4e4e7 !important;">
                     <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal"
                         style="border-radius: 8px; color: #3f3f46;">ยกเลิก</button>
                     <button type="submit" class="btn btn-primary px-4 shadow-sm"

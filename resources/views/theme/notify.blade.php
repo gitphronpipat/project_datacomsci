@@ -111,10 +111,26 @@ $activeIcon = $result && isset($customIcons[$result]) ? $customIcons[$result] : 
 
     /* รองรับโทรศัพท์มือถือและ iPad ทุกขนาดหน้าจอ (Rule 6) */
     @media (max-width: 768px) {
+        .iziToast-wrapper-topCenter {
+            top: 64px !important;
+            padding: 0 12px !important;
+        }
         .iziToast {
             min-width: 240px !important;
             max-width: 88vw !important;  /* ย่อขยายตามหน้าจออัตโนมัติ */
             margin: 8px auto !important;
+        }
+        .iziToast > .iziToast-close {
+            width: 34px !important;
+            height: 34px !important;
+            top: 6px !important;
+            right: 6px !important;
+        }
+        .iziToast > .iziToast-body {
+            padding-right: 38px !important;
+        }
+        .iziToast > .iziToast-body .iziToast-message {
+            font-size: 13px !important;
         }
     }
 </style>
@@ -137,7 +153,7 @@ $activeIcon = $result && isset($customIcons[$result]) ? $customIcons[$result] : 
             iziToast[type]({
                 title: title,
                 message: msg,
-                position: 'topRight',          // ตำแหน่ง: topRight, topLeft, topCenter, bottomRight, bottomLeft, bottomCenter
+                position: window.innerWidth <= 768 ? 'topCenter' : 'topRight', // ตำแหน่ง: topCenter บนมือถือเพื่อไม่บัง Navbar
                 timeout: 4000,                 // เวลาแสดงผล (มิลลิวินาที) 4 วินาที
                 transitionIn: 'fadeInDown',    // แอนิเมชันตอนโผล่: bounceInLeft, bounceInRight, fadeInDown, fadeInUp
                 transitionOut: 'fadeOutUp',    // แอนิเมชันตอนหาย: fadeOut, fadeOutUp, fadeOutDown

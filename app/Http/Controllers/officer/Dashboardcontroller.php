@@ -28,7 +28,7 @@ class Dashboardcontroller extends Controller
         $officerDuty = $officer->officer_duty ?? session('officer_duty') ?? 'project';
         $isCoopOfficer = ($officerDuty === 'coop');
         $allowedType = $isCoopOfficer ? 'coop' : 'project';
-        $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'โครงงานทั่วไป';
+        $dutyLabel = $isCoopOfficer ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ';
 
         // [บล็อก 1: ดึงปีการศึกษาและรายชื่ออาจารย์สำหรับตัวกรอง]
         // • ก่อนหน้า: ได้รับประเภทโครงงานในความรับผิดชอบ ($allowedType)

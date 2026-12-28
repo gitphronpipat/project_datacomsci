@@ -129,6 +129,31 @@
             grid-template-columns: 1.15fr 1.15fr 1.8fr 0.85fr;
         }
     }
+
+    .admin-ov-card .table-responsive {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 575.98px) {
+        .ov-tab-switcher {
+            display: flex;
+            width: 100%;
+            border-radius: 12px;
+        }
+        .ov-tab-btn {
+            flex: 1 1 auto;
+            text-align: center;
+            padding: 6px 8px;
+        }
+        .ov-year-compact {
+            width: 100%;
+        }
+        .ov-year-compact .custom-select-smooth,
+        .ov-year-compact .custom-select-wrapper {
+            max-width: none !important;
+            width: 100% !important;
+        }
+    }
 </style>
 
 <div class="container-fluid">
@@ -155,7 +180,7 @@
                     <span class="stat-card-title d-block">บุคลากรในระบบ</span>
                     <h3 class="fw-bold text-dark mb-0">
                         {{ number_format($teacherCount + $officerCount + $adminCount) }} <span
-                            class="fs-6 fw-normal text-muted">คน</span></h3>
+                            class="fs-6 fw-normal stat-card-unit">คน</span></h3>
                 </div>
                 <div class="admin-ov-icon" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
                     <i class="fas fa-users-cog"></i>
@@ -166,11 +191,7 @@
                     <span class="stat-badge-label"><i class="fas fa-chalkboard-teacher me-1"></i>อาจารย์</span>
                     <span class="stat-badge-val">{{ number_format($teacherCount) }}</span>
                 </span>
-                <span class="badge stat-pill-info">
-                    <span class="stat-badge-label"><i class="fas fa-user-shield me-1"></i>เจ้าหน้าที่</span>
-                    <span class="stat-badge-val">{{ number_format($officerCount) }}</span>
-                </span>
-                <span class="badge stat-pill-secondary{{ $officerCount > 0 ? '' : ' stat-badge-span-2' }}">
+                <span class="badge stat-pill-secondary">
                     <span class="stat-badge-label"><i class="fas fa-user-cog me-1"></i>แอดมิน</span>
                     <span class="stat-badge-val">{{ number_format($adminCount) }}</span>
                 </span>
@@ -180,11 +201,11 @@
                         <span class="stat-badge-val">{{ number_format($officerNoneCount) }}</span>
                     </span>
                     <span class="badge stat-pill-primary">
-                        <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>เจ้าหน้าที่โครงงาน</span>
+                        <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>เจ้าหน้าที่การเรียนรู้อิสระ</span>
                         <span class="stat-badge-val">{{ number_format($officerProjectCount) }}</span>
                     </span>
-                    <span class="badge stat-pill-success">
-                        <span class="stat-badge-label"><i class="fas fa-building me-1"></i>เจ้าหน้าที่สหกิจ</span>
+                    <span class="badge stat-pill-success stat-badge-span-2">
+                        <span class="stat-badge-label"><i class="fas fa-building me-1"></i>เจ้าหน้าที่สหกิจศึกษา</span>
                         <span class="stat-badge-val">{{ number_format($officerCoopCount) }}</span>
                     </span>
                 @endif
@@ -197,7 +218,7 @@
                 <div>
                     <span class="stat-card-title d-block">นักศึกษาทั้งหมด (ทุกปี)</span>
                     <h3 class="fw-bold text-dark mb-0">{{ number_format($studentTotal) }} <span
-                            class="fs-6 fw-normal text-muted">คน</span></h3>
+                            class="fs-6 fw-normal stat-card-unit">คน</span></h3>
                 </div>
                 <div class="admin-ov-icon" style="background: rgba(14, 165, 233, 0.12); color: #0284c7;">
                     <i class="fas fa-user-graduate"></i>
@@ -227,13 +248,13 @@
             </div>
         </div>
 
-        {{-- การ์ด 3: โครงงานทั้งหมดสะสม (การ์ดเดียว แบ่ง 2 ฝั่งด้วยเส้นกลาง: โครงงาน 498 | สหกิจ 497) --}}
+        {{-- การ์ด 3: โครงงานทั้งหมดสะสม (การ์ดเดียว แบ่ง 2 ฝั่งด้วยเส้นกลาง: การเรียนรู้อิสระ | สหกิจศึกษา) --}}
         <div class="admin-ov-card p-3 h-100 d-flex flex-column">
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="stat-card-title d-block">โครงงานทั้งหมด (ทุกปี)</span>
                     <h3 class="fw-bold text-dark mb-0">{{ number_format($projectTotal) }} <span
-                            class="fs-6 fw-normal text-muted">กลุ่ม</span></h3>
+                            class="fs-6 fw-normal stat-card-unit">กลุ่ม</span></h3>
                 </div>
                 <div class="admin-ov-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
                     <i class="fas fa-project-diagram"></i>
@@ -241,11 +262,11 @@
             </div>
 
             <div class="row g-2 flex-grow-1 align-items-stretch pt-2 border-top" style="border-color: #f1f5f9 !important;">
-                {{-- ฝั่งซ้าย: โครงงานทั่วไป (498) --}}
+                {{-- ฝั่งซ้าย: การเรียนรู้อิสระ --}}
                 <div class="col-12 col-sm-6 pe-sm-2 ov-split-divider d-flex flex-column">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="fw-bold text-primary" style="font-size: 12px;">
-                            <i class="fas fa-project-diagram me-1"></i>โครงงาน (498)
+                            <i class="fas fa-project-diagram me-1"></i>การเรียนรู้อิสระ
                         </span>
                         <span class="fw-bold text-dark" style="font-size: 12.5px;">
                             {{ number_format($projectOnlyStats['total'] ?? $projectCourseCount) }}
@@ -283,11 +304,11 @@
                     </div>
                 </div>
 
-                {{-- ฝั่งขวา: สหกิจศึกษา (497) --}}
+                {{-- ฝั่งขวา: สหกิจศึกษา --}}
                 <div class="col-12 col-sm-6 ps-sm-2 d-flex flex-column">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="fw-bold text-success" style="font-size: 12px;">
-                            <i class="fas fa-building me-1"></i>สหกิจ (497)
+                            <i class="fas fa-building me-1"></i>สหกิจศึกษา
                         </span>
                         <span class="fw-bold text-dark" style="font-size: 12.5px;">
                             {{ number_format($coopOnlyStats['total'] ?? $coopCourseCount) }}
@@ -299,7 +320,7 @@
                             <span class="stat-badge-val">{{ number_format($coopOnlyStats['wait'] ?? 0) }}</span>
                         </span>
                         <span class="badge stat-pill-teal">
-                            <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบสหกิจ</span>
+                            <span class="stat-badge-label"><i class="fas fa-calendar-check me-1"></i>รอสอบสหกิจศึกษา</span>
                             <span class="stat-badge-val">{{ number_format($coopOnlyStats['waiting_exam_coop'] ?? 0) }}</span>
                         </span>
                         <span class="badge stat-pill-success">
@@ -327,7 +348,7 @@
                     <h3
                         class="fw-bold {{ $docSubmitted + $docForwarded > 0 ? 'text-warning' : 'text-dark' }} mb-0">
                         {{ number_format($docSubmitted + $docForwarded) }} <span
-                            class="fs-6 fw-normal text-muted">เล่ม</span>
+                            class="fs-6 fw-normal stat-card-unit">เล่ม</span>
                     </h3>
                 </div>
                 <div class="admin-ov-icon" style="background: rgba(245, 158, 11, 0.14); color: #d97706;">
@@ -378,7 +399,7 @@
                             <tr>
                                 <th class="ps-3">ปี</th>
                                 <th class="text-center">รวม</th>
-                                <th class="text-center">โครงงาน/สหกิจ</th>
+                                <th class="text-center">การเรียนรู้อิสระ/สหกิจศึกษา</th>
                                 <th class="text-center">ทำอยู่</th>
                                 <th class="text-center">รอสอบ 50%</th>
                                 <th class="text-center">ผ่าน 50%</th>
@@ -428,7 +449,7 @@
         <div class="col-12 col-xl-5">
             <div class="admin-ov-card overflow-hidden h-100 d-flex flex-column">
                 <div class="p-3 border-bottom d-flex flex-column gap-2">
-                    <div class="d-flex align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                         <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 13.5px; line-height: 1.55; min-width: 0;">
                             <i class="fas fa-users text-primary me-1"></i><span id="staffCardTitleText">{{ $activeStaffTab === 'officer' ? 'ข้อมูลโครงงานของเจ้าหน้าที่' : ($activeStaffTab === 'external' ? 'ที่ปรึกษาบุคคลภายนอก' : 'ข้อมูลโครงงานของอาจารย์') }}</span>
                         </h6>

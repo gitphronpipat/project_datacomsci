@@ -22,7 +22,7 @@
             <form action="{{ url('pc-csmju/admin/create') }}" method="POST" enctype="multipart/form-data" id="adminAddForm">
                 @csrf
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"style="border: 1px solid #e2e8f0 !important;">
-                    <div class="card-body p-4 p-md-5">
+                    <div class="card-body p-3 p-md-5">
 
                         <div class="row g-4">
                             <!-- คอลัมน์ซ้าย: รูปโปรไฟล์ (Avatar Upload & Preview) -->
@@ -114,7 +114,7 @@
                                                 หน้าที่รับผิดชอบ <span class="text-danger">*</span>
                                             </label>
                                             <select name="officer_duty" id="officer_duty" class="custom-select-smooth">
-                                                <option value="project" {{ old('officer_duty', 'project') === 'project' ? 'selected' : '' }}>โครงงาน (ดูแลโครงงานทั่วไป)</option>
+                                                <option value="project" {{ old('officer_duty', 'project') === 'project' ? 'selected' : '' }}>การเรียนรู้อิสระ (ดูแลการเรียนรู้อิสระ)</option>
                                                 <option value="coop" {{ old('officer_duty') === 'coop' ? 'selected' : '' }}>สหกิจศึกษา (ดูแลสหกิจศึกษา)</option>
                                                 <option value="none" {{ old('officer_duty') === 'none' ? 'selected' : '' }}>ไม่มีสิทธิ์ (เจ้าหน้าที่ทั่วไป ไม่มีสิทธิ์จัดการเอกสาร)</option>
                                             </select>

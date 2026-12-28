@@ -212,7 +212,7 @@
                         code: 'coop_missing_company',
                         severity: 'warning',
                         badge: '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-0.5"><i class="fas fa-building me-1"></i>ไม่ระบุสถานที่ฝึกงาน</span>',
-                        desc: 'เป็นวิชาสหกิจศึกษา (วท 497) แต่ยังไม่ได้ระบุชื่อบริษัทหรือสถานที่ฝึกงาน'
+                        desc: 'เป็นวิชาสหกิจศึกษา แต่ยังไม่ได้ระบุชื่อบริษัทหรือสถานที่ฝึกงาน'
                     });
                 }
             }
@@ -324,7 +324,7 @@
                                 project_idx: pIdx,
                                 project_no: projNo,
                                 project_type: p.type,
-                                project_type_label: isCoop ? 'สหกิจศึกษา (497)' : 'โครงงาน (498)',
+                                project_type_label: isCoop ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ',
                                 title: projTitle,
                                 issues: warnIssues
                             });
@@ -335,7 +335,7 @@
                                 project_idx: pIdx,
                                 project_no: projNo,
                                 project_type: p.type,
-                                project_type_label: isCoop ? 'สหกิจศึกษา (497)' : 'โครงงาน (498)',
+                                project_type_label: isCoop ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ',
                                 title: projTitle,
                                 issues: critIssues
                             });
@@ -375,7 +375,7 @@
                     if (hist.action_category === 'active_will_cancel') {
                         histDesc = 'มีโครงงานเดิมค้างอยู่ (' + oldTitles + ') — หากนำเข้า โครงงานเดิมจะถูกปรับเป็นยกเลิก และย้ายนักศึกษาไปโครงงานใหม่ (ปลดชื่อออกจากโครงงานเดิม)';
                     } else if (hist.action_category === 'completed_keep') {
-                        histDesc = 'เคยผ่านโครงงาน/สหกิจเดิมแล้ว (' + oldTitles + ') — เพิ่มเข้าโครงงานใหม่โดยไม่กระทบโครงงานเดิม';
+                        histDesc = 'เคยผ่านการเรียนรู้อิสระ/สหกิจศึกษาเดิมแล้ว (' + oldTitles + ') — เพิ่มเข้าโครงงานใหม่โดยไม่กระทบโครงงานเดิม';
                     } else {
                         histDesc = 'ย้ายจากโครงงานเดิม (' + oldTitles + ') มาเข้าโครงงานใหม่นี้ (โครงงานเดิมจะบันทึกว่าถูกปลดออก)';
                     }
@@ -406,7 +406,7 @@
                 const critIssues = studentIssues.filter(function (i) { return i.severity === 'critical'; });
                 const groupLabel = (s.status_student === 'no_project' || !s.project_no)
                     ? 'ยังไม่มีกลุ่ม'
-                    : (s.type === 'coop' ? 'สหกิจ (497)' : 'โครงงาน (498)');
+                    : (s.type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ');
 
                 if (warnIssues.length > 0) {
                     studentCount++;

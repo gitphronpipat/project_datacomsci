@@ -19,10 +19,32 @@
         height: auto !important;
         font-weight: 500;
     }
+    @media (max-width: 575.98px) {
+        .alert-i-con {
+            margin-bottom: 1.25rem !important;
+        }
+        #modalLogout .modal-body,
+        #modalDel .modal-body,
+        #modalConfirmAction .modal-body,
+        #modalConfirmSaveData .modal-body {
+            padding: 1.25rem 1rem 1.5rem !important;
+        }
+        .alert-btn {
+            gap: 0.6rem !important;
+        }
+        .alert-btn .btn {
+            flex: 1 1 0;
+            min-width: 0;
+            white-space: normal;
+            min-height: 44px;
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+    }
 </style>
 <!-- 1. Modal ยืนยันออกจากระบบ -->
 <div class="modal fade" id="modalLogout" tabindex="-1" aria-labelledby="modalLogoutLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-dialog modal-dialog-centered mx-auto" style="max-width: 420px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <div class="modal-body text-center p-4 pt-4 pb-5">
                 <div class="alert-i-con">
@@ -52,7 +74,7 @@
 
 <!-- 2. Modal ยืนยันการลบข้อมูล (เชื่อมกับ deleteinfotable.js อัตโนมัติ) -->
 <div class="modal fade" id="modalDel" tabindex="-1" aria-labelledby="modalDelLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-dialog modal-dialog-centered mx-auto" style="max-width: 420px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <div class="modal-body text-center p-4 pt-4 pb-5">
                 <div class="alert-i-con">
@@ -64,8 +86,8 @@
                 <h4 class="fw-bold text-dark mb-3 fs-5" id="modalDelLabel">
                     ยืนยันการลบข้อมูล?
                 </h4>
-                <p class="text-muted small" style="margin-bottom: 2rem !important">
-                    ต้องการลบข้อมูล <strong class="text-danger" id="del_name"></strong> ใช่หรือไม่
+                <p class="text-muted small text-break" style="margin-bottom: 2rem !important">
+                    ต้องการลบข้อมูล <strong class="text-danger text-break" id="del_name"></strong> ใช่หรือไม่
                 </p>
                 <div class="d-flex justify-content-center alert-btn">
                     <button type="button" class="btn btn-light border rounded-3 px-4 py-2" data-bs-dismiss="modal">
@@ -82,7 +104,7 @@
 
 <!-- 3. Modal กลางยืนยันการกระทำสำคัญ / เปิด-ปิดสถานะ (Action Confirmation Modal) -->
 <div class="modal fade" id="modalConfirmAction" tabindex="-1" aria-labelledby="modalConfirmActionLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 420px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <div class="modal-body text-center p-4 pt-4 pb-5">
                 <div class="alert-i-con">
@@ -95,7 +117,7 @@
                 <h4 class="fw-bold text-dark mb-3 fs-5" id="modalConfirmActionLabel">
                     ยืนยันการทำรายการ?
                 </h4>
-                <p class="text-muted small" style="margin-bottom: 2rem !important" id="confirmActionMessage">
+                <p class="text-muted small text-break" style="margin-bottom: 2rem !important" id="confirmActionMessage">
                     คุณต้องการดำเนินการใช่หรือไม่
                 </p>
                 <div class="d-flex justify-content-center alert-btn">
@@ -113,7 +135,7 @@
 
 <!-- 4. Modal กลางยืนยันการบันทึกข้อมูลนำเข้าสู่ระบบ (Data Import Confirmation Modal) -->
 <div class="modal fade" id="modalConfirmSaveData" tabindex="-1" aria-labelledby="modalConfirmSaveDataLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 440px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <div class="modal-body text-center p-4 pt-4 pb-5">
                 <div class="alert-i-con">
@@ -126,7 +148,7 @@
                 <h4 class="fw-bold text-dark mb-2 fs-5" id="modalConfirmSaveDataLabel">
                     ยืนยันการบันทึกข้อมูล?
                 </h4>
-                <div class="text-muted small mb-4" id="confirmSaveDataMessage" style="margin-bottom: 2rem !important">
+                <div class="text-muted small mb-4 text-break" id="confirmSaveDataMessage" style="margin-bottom: 2rem !important">
                     <!-- ข้อความและคำเตือนจำนวนข้อผิดพลาดจะถูกเติมผ่าน JavaScript -->
                 </div>
                 <div class="d-flex justify-content-center alert-btn">

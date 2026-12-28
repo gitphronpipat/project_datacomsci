@@ -10,6 +10,8 @@
         display: flex;
         flex-direction: column;
         height: calc(100vh - 85px);
+        height: calc(100dvh - 85px);
+        min-height: 500px;
         background: #f8fafc;
         border-radius: 12px;
         border: 1px solid #e2e8f0;
@@ -23,19 +25,20 @@
         left: 0;
         width: 100vw;
         height: 100vh;
-        z-index: 1040;
+        height: 100dvh;
+        z-index: 1045 !important;
         border-radius: 0;
         border: none;
     }
 
-    /* ปุ่มแสดงผลเต็มหน้าจอ (Solid Darken Hover) */
+    /* ปุ่มแสดงผลเต็มหน้าจอ (Soft Tint Darken Hover) */
     .btn-fullscreen {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #475569;
-        color: #ffffff;
-        border: 1px solid #475569;
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #cbd5e1;
         padding: 0 14px;
         border-radius: 8px;
         height: 32px;
@@ -44,9 +47,66 @@
         transition: all 0.2s ease;
     }
     .btn-fullscreen:hover {
-        background: #334155;
-        border-color: #334155;
-        color: #ffffff;
+        background: #e2e8f0;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    /* ปุ่มมาตรฐานระบบแบบ Muted-Classic Solid + ตัวอักษรขาว + Darken Hover สำหรับแถบหัวข้อและ Modal */
+    .editor-header-bar .btn-outline-primary:not(:disabled) {
+        background-color: #2b63d4 !important;
+        border: 1.5px solid #2b63d4 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .editor-header-bar .btn-outline-primary:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .editor-header-bar .btn-outline-primary:hover:not(:disabled) {
+        background-color: #1f55c9 !important;
+        border-color: #1f55c9 !important;
+        color: #ffffff !important;
+    }
+    .editor-header-bar .btn-outline-primary:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .editor-header-bar .btn-outline-success:not(:disabled) {
+        background-color: #239460 !important;
+        border: 1.5px solid #239460 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .editor-header-bar .btn-outline-success:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .editor-header-bar .btn-outline-success:hover:not(:disabled) {
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+        color: #ffffff !important;
+    }
+    .editor-header-bar .btn-outline-success:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    /* ปุ่มยืนยันหลักภายใน Modal (โทน Muted-Classic + Darken Hover) */
+    #modalSelectThisVersion .btn-primary {
+        background-color: #2b63d4 !important;
+        border-color: #2b63d4 !important;
+        color: #ffffff !important;
+    }
+    #modalSelectThisVersion .btn-primary:hover:not(:disabled) {
+        background-color: #1f55c9 !important;
+        border-color: #1f55c9 !important;
+    }
+    #modalSaveVersion .btn-success {
+        background-color: #239460 !important;
+        border-color: #239460 !important;
+        color: #ffffff !important;
+    }
+    #modalSaveVersion .btn-success:hover:not(:disabled) {
+        background-color: #198754 !important;
+        border-color: #198754 !important;
     }
 
     .editor-header-bar {
@@ -65,6 +125,7 @@
         flex: 1;
         width: 100%;
         height: 100%;
+        min-height: 0;
         position: relative;
         background: #f1f5f9;
     }
@@ -130,6 +191,37 @@
         background: #cbd5e1;
         border-radius: 9999px;
     }
+
+    @media (max-width: 767.98px) {
+        .editor-container {
+            height: calc(100vh - 150px);
+            height: calc(100dvh - 150px);
+            min-height: 450px;
+        }
+        .editor-header-bar {
+            padding: 8px 10px;
+            gap: 8px;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .editor-header-bar > div {
+            width: 100%;
+        }
+        .editor-header-bar .filter-input-group {
+            width: 100%;
+            max-width: 100%;
+        }
+        .dropdown-version-menu {
+            min-width: 240px;
+            max-width: calc(100vw - 32px);
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        #modalSaveVersion .modal-footer .btn {
+            flex: 1 1 auto;
+        }
+    }
 </style>
 
 <section class="py-2">
@@ -183,7 +275,7 @@
                 </div>
 
                 {{-- ฝั่งขวา: ปุ่มบันทึกเอกสาร หรือ ปุ่มเลือกใช้งานเวอร์ชัน --}}
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
                     @if(!empty($isReadOnly))
                         {{-- ป้ายโหมดดูอย่างเดียว --}}
                         <div class="status-readonly-indicator d-none d-sm-inline-flex">
@@ -193,7 +285,7 @@
 
                         {{-- ปุ่มเลือกนำเวอร์ชันนี้มาใช้งานเป็นแม่แบบหลัก (ทรงมาตรฐานระบบ) --}}
                         <button type="button" 
-                                class="btn btn-sm btn-primary rounded-3 px-3.5 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
+                                class="btn btn-sm btn-outline-primary rounded-3 px-3.5 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5 fw-medium"
                                 style="font-size: 13px;" onclick="confirmSelectThisVersion('{{ $selectedVersion }}')">
                             <i class="fas fa-check-circle"></i>
                             <span>เลือกใช้งานเวอร์ชัน v{{ $selectedVersion }} นี้</span>
@@ -206,14 +298,14 @@
                         </div>
 
                         {{-- ปุ่มสั่งเซฟเข้าดิสก์ทันที (ทรงมาตรฐานระบบ) --}}
-                        <button type="button" class="btn btn-sm btn-primary rounded-3 px-3 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5"
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-3 px-3 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 13px;" onclick="triggerCollaboraSave()" id="btnQuickSave">
                             <i class="fas fa-save"></i>
                             <span id="saveBtnText">บันทึกเอกสาร</span>
                         </button>
 
                         {{-- ปุ่มบันทึกเวอร์ชันใหม่ (ทรงมาตรฐานระบบ) --}}
-                        <button type="button" class="btn btn-sm btn-success rounded-3 px-3.5 py-1.5 shadow-sm d-inline-flex align-items-center gap-1.5 fw-medium"
+                        <button type="button" class="btn btn-sm btn-outline-success rounded-3 px-3.5 py-1.5 shadow-2xs d-inline-flex align-items-center gap-1.5 fw-medium"
                                 style="font-size: 13px;" onclick="openSaveVersionModal()">
                             <i class="fas fa-bookmark"></i>
                             <span>บันทึกเวอร์ชันใหม่</span>
@@ -250,7 +342,7 @@
 {{-- Modal ยืนยันการเลือกใช้งานเวอร์ชันนี้ (อิงสไตล์ theme/alertmodal.blade.php) --}}
 @if(!empty($isReadOnly))
 <div class="modal fade" id="modalSelectThisVersion" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 420px;">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; overflow: hidden;">
             <form method="POST" action="{{ url('/pc-csmju/admin/infoword/select-version/' . $selectedVersion) }}">
                 @csrf
@@ -284,7 +376,7 @@
 
 {{-- Modal บันทึกเวอร์ชันใหม่ (Save Version Snapshot) --}}
 <div class="modal fade" id="modalSaveVersion" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 460px;">
         <div class="modal-content border-0 shadow rounded-4">
             <div class="modal-header border-0 pb-0 pt-4 px-4">
                 <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 16px;">
@@ -313,7 +405,7 @@
                               placeholder="เช่น ปรับแก้หน้าปก, อัปเดตรายชื่ออาจารย์, ปรับระยะขอบบทที่ 1..." style="font-size: 13px;"></textarea>
                 </div>
             </div>
-            <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
+            <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2 flex-wrap">
                 <button type="button" class="btn btn-sm btn-light border rounded-3 px-3 py-1.5" data-bs-dismiss="modal" style="font-size: 13px;">
                     ยกเลิก
                 </button>
@@ -458,11 +550,21 @@
             if (data.success) {
                 window.location.href = data.redirectUrl || '{{ url("/pc-csmju/admin/infoword") }}';
             } else {
-                alert(data.message || 'เกิดข้อผิดพลาดในการบันทึกเวอร์ชัน');
+                const msg = data.message || 'เกิดข้อผิดพลาดในการบันทึกเวอร์ชัน';
+                if (typeof window.showNotify === 'function') {
+                    window.showNotify('error', 'บันทึกเวอร์ชันไม่สำเร็จ', msg);
+                } else {
+                    alert(msg);
+                }
             }
         })
         .catch(function(err) {
-            alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์เพื่อบันทึกเวอร์ชันได้');
+            const msg = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์เพื่อบันทึกเวอร์ชันได้';
+            if (typeof window.showNotify === 'function') {
+                window.showNotify('error', 'เชื่อมต่อไม่สำเร็จ', msg);
+            } else {
+                alert(msg);
+            }
         });
     }
 
@@ -493,4 +595,13 @@
         }
         document.body.style.overflow = isFull ? 'hidden' : '';
     }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            const wrapper = document.querySelector('.editor-container');
+            if (wrapper && wrapper.classList.contains('is-fullscreen')) {
+                toggleFullscreen();
+            }
+        }
+    });
 </script>

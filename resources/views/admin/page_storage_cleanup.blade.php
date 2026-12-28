@@ -42,6 +42,12 @@
     @media (max-width: 768px) {
         .sc-stat-card { padding: 0.95rem; }
     }
+    @media (max-width: 575.98px) {
+        .sc-schedule-bar .filter-input-group,
+        .sc-schedule-bar .btn {
+            width: 100%;
+        }
+    }
 </style>
 
 @php
@@ -427,7 +433,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td>
+                                <td style="white-space: normal; min-width: 200px;">
                                     <div class="fw-semibold" style="color: #0f172a;">ไฟล์ Log หลังบ้าน (laravel.log)</div>
                                     <div style="font-size: 12px; color: #64748b;">เคลียร์ข้อความสะสมในไฟล์ให้เหลือ 0 B โดยคงตัวไฟล์ไว้</div>
                                 </td>
@@ -435,13 +441,13 @@
                                 <td class="text-center" id="cacheLogUpdated">{{ $cSum['laravel_log']['updated_at'] ?? '-' }}</td>
                                 <td class="text-end fw-semibold" style="color: #dc2626;" id="cacheLogSize">{{ $cSum['laravel_log']['size_text'] ?? '0 B' }}</td>
                                 <td class="text-center">
-                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="openConfirmModal('cache', 'laravel_log')">
+                                    <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" onclick="openConfirmModal('cache', 'laravel_log')">
                                         <i class="fas fa-eraser me-1"></i> ล้าง Log
                                     </button>
                                 </td>
                             </tr>
                             <tr>
-                                <td>
+                                <td style="white-space: normal; min-width: 200px;">
                                     <div class="fw-semibold" style="color: #0f172a;">Compiled Views &amp; App Cache</div>
                                     <div style="font-size: 12px; color: #64748b;">ไฟล์แคชหน้าเว็บชั่วคราว (ระบบจะสร้างใหม่ให้อัตโนมัติ)</div>
                                 </td>
@@ -449,7 +455,7 @@
                                 <td class="text-center" id="cacheFrameworkFiles">{{ $fwFiles }} ไฟล์</td>
                                 <td class="text-end fw-semibold" style="color: #2563eb;" id="cacheFrameworkSize">{{ $fwSizeText }}</td>
                                 <td class="text-center">
-                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="openConfirmModal('cache', 'framework_cache')">
+                                    <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" onclick="openConfirmModal('cache', 'framework_cache')">
                                         <i class="fas fa-broom me-1"></i> ล้างแคช
                                     </button>
                                 </td>

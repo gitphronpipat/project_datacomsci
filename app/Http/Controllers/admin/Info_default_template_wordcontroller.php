@@ -105,7 +105,7 @@ class Info_default_template_wordcontroller extends Controller
             abort(404, 'ไม่พบไฟล์แม่แบบเอกสาร');
         }
 
-        $collaboraInternalUrl = env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980');
+        $collaboraInternalUrl = config('collabora.internal_url');
         $masterName = basename($this->masterTemplatePath);
 
         try {

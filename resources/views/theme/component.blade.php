@@ -73,6 +73,7 @@
             margin-bottom: -1.5px;
             display: inline-flex;
             align-items: center;
+            flex-shrink: 0;
             white-space: nowrap;
             text-decoration: none;
         }
@@ -107,6 +108,11 @@
         /* =========================================================
            1. โครงสร้างพื้นฐานของหน้าเว็บ (Base Layout & Typography)
            ========================================================= */
+        /* ป้องกันหน้าเว็บเลื่อนแนวนอนโดยไม่ทำลาย sticky-top บน Navbar */
+        html, body {
+            overflow-x: clip;
+        }
+
         /* ตัวครอบหลักของทั้งเว็บ: ฟอนต์ Sarabun, สีตัวหนังสือหลัก, สีพื้นหลังเว็บ และระยะห่างบรรทัด */
         body {
             font-family: 'Sarabun', sans-serif;
@@ -155,20 +161,12 @@
         #main {
             margin-left: 240px;
             padding: 1.5rem;
+            transition: margin-left 0.25s ease;
         }
 
-        /* ปรับแต่งสำหรับหน้าจอมือถือและแท็บเล็ต (กว้างไม่เกิน 768px) */
-        @media (max-width: 768px) {
-            #main {
-                margin-left: 0;
-                /* ไม่ต้องเว้นระยะซ้าย เพราะเมนูจะซ่อนหรือพับ */
-                padding: 1rem;
-                /* ลดช่องว่างขอบจอให้พอดีกับหน้าจอมือถือ */
-            }
-
-            body {
-                font-size: 15px;
-                /* ลดขนาดตัวอักษรลงเล็กน้อยเพื่อให้อ่านง่ายบนมือถือ */
+        @media (min-width: 992px) {
+            body.sidebar-collapsed #main {
+                margin-left: 65px;
             }
         }
 
@@ -181,6 +179,35 @@
             border-radius: 12px;
             box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
             padding: 1.5rem 2rem;
+        }
+
+        /* ปรับแต่งสำหรับหน้าจอมือถือและแท็บเล็ต (กว้างไม่เกิน 991.98px) */
+        @media (max-width: 991.98px) {
+            #main {
+                margin-left: 0 !important;
+                padding: 1rem;
+            }
+
+            .page-card {
+                padding: 1rem;
+                border-radius: 10px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                font-size: 15px;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            #main {
+                padding: 0.75rem;
+            }
+
+            .page-card {
+                padding: 0.85rem;
+            }
         }
 
         /* =========================================================
@@ -205,6 +232,13 @@
         /* สีข้อความรอง / ข้อความจาง (เช่น คำอธิบายย่อยใต้หัวข้อหน้า) */
         .text-muted {
             color: #16248c !important;
+        }
+
+        /* หน่วยตัวเลขบนการ์ดสรุปสถิติ (คน / กลุ่ม / เล่ม / ปี พ.ศ.) สีเทาตามธีม #64748b */
+        .stat-card-unit {
+            color: #64748b !important;
+            font-weight: 400 !important;
+            letter-spacing: 0;
         }
 
         /* ข้อความตัวอย่างในช่องพิมพ์ (Placeholder) ทุกช่อง */
@@ -272,7 +306,8 @@
 
         /* ปุ่มขอบบางสีเทา (Outline Button เช่น ปุ่ม 'กลับหน้ารายการ', ปุ่มรูปลูกตาดูรหัสผ่าน) */
         .btn-outline-secondary {
-            color: #c0bcf1;
+            color: #475569;
+            border-color: #cbd5e1;
         }
 
         /* สีปุ่มขอบบางเมื่อเอาเมาส์ไปชี้ (Hover) */
@@ -497,11 +532,16 @@
             background: #5b6e75 !important;
             border-color: #5b6e75 !important;
             text-align: center !important;
-            width: 110px !important;
-            padding: 8px 0px !important;
-            height: 40px !important;
+            min-width: 110px;
+            width: auto !important;
+            padding: 8px 14px !important;
+            min-height: 40px !important;
             border-radius: 8px !important;
             font-weight: 600 !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
         }
 
         .btn-back-page:hover {
@@ -853,21 +893,31 @@
             min-width: 100% !important;
             width: max-content !important;
         }
-        @media (max-width: 767.98px) {
+        @media (max-width: 768px) {
             .filter-input-group {
                 width: 100% !important;
-                min-width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
             }
             .filter-input-group .custom-select-wrapper {
-                width: 100% !important;
+                width: auto !important;
                 flex: 1 1 auto !important;
+                min-width: 0 !important;
             }
             .filter-input-group .custom-select-trigger {
                 width: 100% !important;
+                min-width: 0 !important;
+            }
+            .filter-input-group .custom-select-trigger .current-text {
+                min-width: 0 !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                white-space: nowrap !important;
             }
             .filter-input-group .custom-select-menu {
                 width: 100% !important;
                 min-width: 100% !important;
+                max-width: 100% !important;
             }
         }
 
@@ -1168,8 +1218,77 @@
         .gap-1\.5 { gap: 0.375rem !important; }
         .gap-2\.5 { gap: 0.625rem !important; }
         .me-0\.5 { margin-right: 0.25rem !important; }
+        .me-1\.5 { margin-right: 0.375rem !important; }
+        .mt-0\.5 { margin-top: 0.125rem !important; }
+        .mt-1\.5 { margin-top: 0.375rem !important; }
+        .mb-0\.5 { margin-bottom: 0.125rem !important; }
+        .mb-2\.5 { margin-bottom: 0.625rem !important; }
+        .p-2\.5 { padding: 0.625rem !important; }
+        .px-1\.5 { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
         .px-2\.5 { padding-left: 0.625rem !important; padding-right: 0.625rem !important; }
+        .px-3\.5 { padding-left: 0.875rem !important; padding-right: 0.875rem !important; }
+        .py-0\.5 { padding-top: 0.125rem !important; padding-bottom: 0.125rem !important; }
         .py-1\.5 { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
+        .py-2\.5 { padding-top: 0.625rem !important; padding-bottom: 0.625rem !important; }
+
+        /* ป้องกันข้อความใน custom-select-trigger ทั่วไปล้นกรอบ */
+        .custom-select-trigger .current-text {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* ป้องกัน .table-responsive ที่ครอบ DataTables wrapper ไว้ด้านนอกตัด Dropdown และเลื่อน Toolbar หนี */
+        .table-responsive:has(> .dataTables_wrapper) {
+            overflow: visible !important;
+        }
+
+        @media (max-width: 768px) {
+            .table .btn-warning,
+            .table .btn-danger,
+            .table .btn-info,
+            .table .btn-tranfrom,
+            .table .btn-transform {
+                width: 38px !important;
+                height: 38px !important;
+            }
+            .table .btn-group {
+                gap: 8px !important;
+            }
+            .filter-btn {
+                min-height: 36px;
+            }
+            .step-tabs .step-btn {
+                min-height: 42px;
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            input.form-control,
+            textarea.form-control,
+            select.form-select {
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .page-heading h3 {
+                font-size: 1.2rem;
+                gap: 6px;
+            }
+            .stat-card-clean .card-body {
+                padding: 0.85rem !important;
+            }
+            .col-6 .stat-badge-grid {
+                grid-template-columns: 1fr;
+            }
+            .modal-dialog {
+                margin-left: auto;
+                margin-right: auto;
+                width: calc(100% - 1rem);
+            }
+        }
     </style>
 
 

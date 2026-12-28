@@ -409,9 +409,9 @@ class Collaboracontroller extends Controller
         ];
         $accessToken = 'std_' . rtrim(strtr(base64_encode(json_encode($tokenPayload, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
 
-        $wopiHost = env('WOPI_HOST', 'http://host.docker.internal:8000');
+        $wopiHost = config('collabora.wopi_host');
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
-        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
+        $collaboraUrl = config('collabora.url');
 
         // ดึงข้อมูลโครงงานเพื่อตรวจสอบสถานะขั้นตอนปัจจุบัน (wait / passed_50 / success)
         $project = !empty($docInfo['project_id'])
@@ -628,8 +628,8 @@ class Collaboracontroller extends Controller
             $hostOrigin = $decoded['o'];
         } elseif ($request->header('Origin')) {
             $hostOrigin = $request->header('Origin');
-        } elseif (env('APP_URL')) {
-            $hostOrigin = rtrim(env('APP_URL'), '/');
+        } elseif (config('app.url')) {
+            $hostOrigin = rtrim(config('app.url'), '/');
         }
 
         // [บล็อก 4.1: กำหนดสิทธิ์การเปิดเอกสาร (เปิดแก้ไขได้สำหรับอาจารย์/เจ้าหน้าที่/แอดมิน)]
@@ -1047,7 +1047,7 @@ class Collaboracontroller extends Controller
      */
     public function fontsJson()
     {
-        $wopiHost = env('WOPI_HOST', 'http://host.docker.internal:8000');
+        $wopiHost = config('collabora.wopi_host');
         $fontNames = [
             'THSarabunNew.ttf',
             'THSarabunNew Bold.ttf',
@@ -1311,7 +1311,7 @@ class Collaboracontroller extends Controller
         if ($srcExt === 'odt') {
             $convertedOk = false;
             try {
-                $collaboraInternalUrl = env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980');
+                $collaboraInternalUrl = config('collabora.internal_url');
                 $convResp = \Illuminate\Support\Facades\Http::withoutVerifying()
                     ->timeout(60)
                     ->attach('data', file_get_contents($targetPath), basename($targetPath))
@@ -3184,11 +3184,12 @@ class Collaboracontroller extends Controller
                 if (Schema::hasTable('boxnotifications')) {
                     $actorId = session('id');
                     $actorRole = $isOfficerUser ? session('role') : 'teacher';
+                    $cancelNotifType = $isOfficerUser ? 'officer_cancel_revision' : 'cancel_revision';
                     \App\Http\Controllers\Boxnotificationcontroller::send(
                         $actorId,
                         $actorRole,
                         $doc->project_id,
-                        'cancel_revision',
+                        $cancelNotifType,
                         null,
                         null,
                         null,
@@ -3204,7 +3205,7 @@ class Collaboracontroller extends Controller
                                 $stdUser->id,
                                 'student',
                                 $doc->project_id,
-                                'cancel_revision',
+                                $cancelNotifType,
                                 null,
                                 null,
                                 null,

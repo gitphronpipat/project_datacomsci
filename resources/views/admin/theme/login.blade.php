@@ -21,13 +21,14 @@
         body {
             font-family: 'Sarabun', sans-serif !important;
             min-height: 100vh !important;
+            min-height: 100dvh !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
             background: linear-gradient(135deg, #e4ebf3 0%, #cbd8e6 50%, #bac9da 100%) !important;
             padding: 24px 16px !important;
             position: relative !important;
-            overflow-x: hidden !important;
+            overflow-x: clip !important;
             color: #334155 !important;
             line-height: 1.5 !important;
         }
@@ -300,6 +301,13 @@
             .btn-login {
                 max-width: 100%;
                 border-radius: 12px;
+            }
+            .input-group-custom input {
+                font-size: 16px;
+            }
+            .toggle-password {
+                padding: 10px;
+                right: 8px;
             }
         }
     </style>

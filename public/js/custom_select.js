@@ -144,7 +144,7 @@
             `);
 
             // สร้างแผงตัวเลือกที่สไลด์ลงมา (Dropdown Menu)
-            const $menu = $('<ul class="custom-select-menu list-unstyled m-0 p-1" style="max-height: 280px; overflow-y: auto;"></ul>');
+            const $menu = $('<ul class="custom-select-menu list-unstyled m-0 p-1" style="max-height: min(280px, 45vh); max-width: calc(100vw - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;"></ul>');
 
             // วนลูปสร้างตัวเลือกทุก option แบบเรียบง่าย ไม่มีแถบแยก
             $select.find('option').each(function () {
@@ -191,6 +191,20 @@
                 e.preventDefault();
                 e.stopPropagation();
                 $('.custom-select-wrapper').not($wrapper).removeClass('open');
+
+                $wrapper.removeClass('drop-up align-right');
+                if (!$wrapper.hasClass('open') && $trigger[0]) {
+                    const rect = $trigger[0].getBoundingClientRect();
+                    const estHeight = Math.min(280, window.innerHeight * 0.45);
+                    const spaceBelow = window.innerHeight - rect.bottom;
+                    if (spaceBelow < estHeight && rect.top > spaceBelow) {
+                        $wrapper.addClass('drop-up');
+                    }
+                    if (rect.left + Math.max(rect.width, 220) > window.innerWidth - 12) {
+                        $wrapper.addClass('align-right');
+                    }
+                }
+
                 $wrapper.toggleClass('open');
             });
 
@@ -209,10 +223,36 @@
     window.syncCustomSelect = syncCustomSelect;
 
     $(document).ready(function () {
+        if (!document.getElementById('custom-select-mobile-helpers')) {
+            $('head').append(`
+                <style id="custom-select-mobile-helpers">
+                    .custom-select-wrapper.drop-up .custom-select-menu {
+                        top: auto !important;
+                        bottom: calc(100% + 6px) !important;
+                    }
+                    .custom-select-wrapper.align-right .custom-select-menu {
+                        left: auto !important;
+                        right: 0 !important;
+                    }
+                    @media (pointer: coarse) {
+                        .custom-select-option {
+                            min-height: 42px;
+                            padding: 9px 12px !important;
+                        }
+                    }
+                </style>
+            `);
+        }
+
         initCustomSelectSmooth();
 
-        // ปิดเมนูอัตโนมัติเมื่อคลิกนอกพื้นที่ หรือกดปุ่ม Escape
+        // ปิดเมนูอัตโนมัติเมื่อคลิกหรือแตะนอกพื้นที่ (รวม iOS Safari) หรือกดปุ่ม Escape
         $(document).on('click', () => $('.custom-select-wrapper').removeClass('open'));
+        $(document).on('touchstart', function (e) {
+            if (!$(e.target).closest('.custom-select-wrapper').length) {
+                $('.custom-select-wrapper').removeClass('open');
+            }
+        });
         $(document).on('keydown', (e) => { if (e.key === 'Escape') $('.custom-select-wrapper').removeClass('open'); });
 
         // ตรวจจับและแปลง Dropdown ในทุก Modal อัตโนมัติเมื่อเปิดขึ้นมา (Auto-init for all Modals)

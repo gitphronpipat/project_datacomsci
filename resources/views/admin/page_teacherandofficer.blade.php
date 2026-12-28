@@ -66,7 +66,7 @@
             <form action="{{ url('admin') }}" method="post">
                 @csrf
                 <div class="card shadow-sm">
-                    <div class="card-body px-4">
+                    <div class="card-body px-2 px-md-4">
                         <div class="table-responsive">
                             <table class="table table-bordered table-striped table-hover align-middle dataTable">
                                 <thead class="table-light">
@@ -140,7 +140,7 @@
                                                         <div>{{ $isTeacherAdmin ? 'เจ้าหน้าที่ (แอดมิน)' : 'เจ้าหน้าที่' }}</div>
                                                         @if ($duty === 'project')
                                                             <span class="badge-duty-proj">
-                                                                <i class="fas fa-project-diagram"></i>โครงงานทั่วไป
+                                                                <i class="fas fa-project-diagram"></i>การเรียนรู้อิสระ
                                                             </span>
                                                         @elseif ($duty === 'coop')
                                                             <span class="badge-duty-coop">

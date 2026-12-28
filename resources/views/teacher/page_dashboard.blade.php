@@ -216,6 +216,30 @@
         border-color: #0284c7 !important;
         box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22) !important;
     }
+
+    @media (max-width: 767.98px) {
+        .teacher-card-header {
+            padding: 0.9rem 0.9rem 0 0.9rem;
+        }
+        .teacher-card-header .unified-search-box {
+            width: 100% !important;
+        }
+        .teacher-card-header .filter-input-group {
+            flex: 1 1 calc(50% - 4px);
+            min-width: 145px;
+        }
+        .teacher-card-header .filter-input-group .custom-select-smooth,
+        .teacher-card-header .filter-input-group .custom-select-wrapper {
+            max-width: none !important;
+            width: 100% !important;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .teacher-card-header .filter-input-group {
+            flex: 1 1 100%;
+        }
+    }
 </style>
 
 <div class="container-fluid">
@@ -235,7 +259,7 @@
     </div>
 
     {{-- การ์ดสรุปสถิติภาพรวม 3 การ์ดใหญ่ (คงดีไซน์เดียวกันทั้งโหมดภาพรวมและโหมดกรองรายอาจารย์) --}}
-    <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mb-4">
         {{-- การ์ด 1: โครงงานทั้งหมด / โครงงานที่ดูแล และประเภทวิชา (+ บทบาทเมื่อกรองรายอาจารย์) --}}
         <div class="col">
             <div class="stat-card d-flex flex-column align-items-stretch justify-content-start h-100">
@@ -246,7 +270,7 @@
                             ({{ ($selectedYear ?? 'all') === 'all' ? 'ทุกปี' : 'ปี ' . $selectedYear }})
                         </span>
                         <h3 class="fw-bold text-dark mb-0">{{ number_format($totalOngoing) }} <span
-                                class="fs-6 fw-normal text-muted">กลุ่ม</span></h3>
+                                class="fs-6 fw-normal stat-card-unit">กลุ่ม</span></h3>
                     </div>
                     <div class="stat-icon-wrap" style="background: rgba(14, 165, 233, 0.12); color: #0284c7;">
                         <i class="fas fa-layer-group"></i>
@@ -254,11 +278,11 @@
                 </div>
                 <div class="stat-badge-grid">
                     <span class="badge stat-pill-primary">
-                        <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>โครงงาน (498)</span>
+                        <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>การเรียนรู้อิสระ</span>
                         <span class="stat-badge-val">{{ number_format($normalProjectCount ?? 0) }}</span>
                     </span>
                     <span class="badge stat-pill-success">
-                        <span class="stat-badge-label"><i class="fas fa-building me-1"></i>สหกิจ (497)</span>
+                        <span class="stat-badge-label"><i class="fas fa-building me-1"></i>สหกิจศึกษา</span>
                         <span class="stat-badge-val">{{ number_format($coopCount ?? 0) }}</span>
                     </span>
                     @if (true)
@@ -286,7 +310,7 @@
                     <div>
                         <span class="stat-card-title d-block">สถานะโครงงาน</span>
                         <h3 class="fw-bold text-dark mb-0">{{ number_format($totalOngoing) }} <span
-                                class="fs-6 fw-normal text-muted">กลุ่ม</span></h3>
+                                class="fs-6 fw-normal stat-card-unit">กลุ่ม</span></h3>
                     </div>
                     <div class="stat-icon-wrap" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
                         <i class="fas fa-tasks"></i>
@@ -335,7 +359,7 @@
                         </span>
                         <h3 class="fw-bold text-dark mb-0">
                             {{ number_format($waitingMyReviewCount ?? 0) }}
-                            <span class="fs-6 fw-normal text-muted">เล่ม</span>
+                            <span class="fs-6 fw-normal stat-card-unit">เล่ม</span>
                         </h3>
                     </div>
                     <div class="stat-icon-wrap" style="background: rgba(245, 158, 11, 0.14); color: #d97706;">
@@ -443,10 +467,10 @@
                         <i class="fas fa-layer-group"></i>
                     </span>
                     <select id="selectInfoProjectType" class="custom-select-smooth" title="เลือกประเภทวิชา"
-                        style="max-width: 145px; text-overflow: ellipsis;">
+                        style="max-width: 185px; text-overflow: ellipsis;">
                         <option value="all">ทุกประเภท ({{ $totalOngoing }})</option>
-                        <option value="project">โครงงาน 498 ({{ $normalProjectCount ?? 0 }})</option>
-                        <option value="coop">สหกิจ 497 ({{ $coopCount ?? 0 }})</option>
+                        <option value="project">การเรียนรู้อิสระ ({{ $normalProjectCount ?? 0 }})</option>
+                        <option value="coop">สหกิจศึกษา ({{ $coopCount ?? 0 }})</option>
                     </select>
                 </div>
 
@@ -543,7 +567,7 @@
                                         <span class="badge bg-light text-secondary border px-2.5 py-1 rounded-pill"
                                             style="font-size: 11px;">
                                             ปี {{ $p->project_year }} •
-                                            {{ $p->type === 'coop' ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}
+                                            {{ $p->type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }}
                                         </span>
 
                                         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -757,7 +781,7 @@
                                             $stExamLabel = 'สอบผ่านสมบูรณ์ 100%';
                                             $stExamCls = 'turtle-pill-done';
                                         } elseif ($stProject === 'waiting_exam_100') {
-                                            $stExamLabel = $isCoop ? 'รอสอบสหกิจ' : 'รอสอบ 100%';
+                                            $stExamLabel = $isCoop ? 'รอสอบสหกิจศึกษา' : 'รอสอบ 100%';
                                             $stExamCls = 'turtle-pill-exam100';
                                         } elseif ($stProject === 'passed_50') {
                                             $stExamLabel = 'สอบ 50% ผ่านแล้ว';
@@ -808,7 +832,7 @@
                                                 @elseif ($isWaitExam50Pill)
                                                     📅 รอสอบ 50%
                                                 @elseif ($isWaitExam100Pill)
-                                                    📅 {{ $isCoop ? 'รอสอบสหกิจ' : 'รอสอบ 100%' }}
+                                                    📅 {{ $isCoop ? 'รอสอบสหกิจศึกษา' : 'รอสอบ 100%' }}
                                                 @elseif(!$hasDoc)
                                                     <span style="filter: grayscale(100%);">🐢</span> ยังไม่เริ่มร่าง
                                                 @elseif($currentStepIndex === 1)
@@ -969,7 +993,7 @@
                                                     class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-0.5 rounded-pill"
                                                     style="font-size: 11px;">
                                                     <i class="fas fa-calendar-check me-1"></i>
-                                                    {{ $p->type === 'coop' ? 'รอสอบสหกิจ' : ($p->status_project === 'wait' ? 'รอสอบ 50%' : 'รอสอบ 100%') }}
+                                                    {{ $p->type === 'coop' ? 'รอสอบสหกิจศึกษา' : ($p->status_project === 'wait' ? 'รอสอบ 50%' : 'รอสอบ 100%') }}
                                                 </span>
                                             @elseif($doc->status === 'forwarded_to_officer')
                                                 <span
@@ -1150,7 +1174,7 @@
                                             </span>
                                         @elseif($p->document->status === 'waiting_exam')
                                             @php
-                                                $btnExamText = $p->type === 'coop' ? 'รอสอบสหกิจ' : ($p->status_project === 'wait' ? 'รอสอบ 50%' : 'รอสอบ 100%');
+                                                $btnExamText = $p->type === 'coop' ? 'รอสอบสหกิจศึกษา' : ($p->status_project === 'wait' ? 'รอสอบ 50%' : 'รอสอบ 100%');
                                             @endphp
                                             <a href="{{ route('teacher.collabora', ['id' => $p->id]) }}"
                                                 class="btn btn-sm btn-doc-exam w-100 rounded-3 fw-medium py-1.5 shadow-2xs d-inline-flex align-items-center justify-content-center gap-2"

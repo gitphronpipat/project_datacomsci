@@ -22,7 +22,7 @@
             <form action="{{ url('pc-csmju/admin/update/' . $admin->id) }}" method="POST" enctype="multipart/form-data" id="adminEditForm">
                 @csrf
                 <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4"style="border: 1px solid #e2e8f0 !important;">
-                    <div class="card-body p-4 p-md-5">
+                    <div class="card-body p-3 p-md-5">
 
                         <div class="row g-4">
                             <!-- คอลัมน์ซ้าย: รูปโปรไฟล์ (Avatar Upload & Preview) -->
@@ -131,7 +131,7 @@
                                             </label>
                                             @php $currentDuty = old('officer_duty', $admin->officer_duty ?? 'none'); @endphp
                                             <select name="officer_duty" id="officer_duty" class="custom-select-smooth">
-                                                <option value="project" {{ $currentDuty === 'project' ? 'selected' : '' }}>โครงงาน (ดูแลโครงงานทั่วไป)</option>
+                                                <option value="project" {{ $currentDuty === 'project' ? 'selected' : '' }}>การเรียนรู้อิสระ (ดูแลการเรียนรู้อิสระ)</option>
                                                 <option value="coop" {{ $currentDuty === 'coop' ? 'selected' : '' }}>สหกิจศึกษา (ดูแลสหกิจศึกษา)</option>
                                                 <option value="none" {{ $currentDuty === 'none' ? 'selected' : '' }}>ไม่มีสิทธิ์ (เจ้าหน้าที่ทั่วไป ไม่มีสิทธิ์จัดการเอกสาร)</option>
                                             </select>

@@ -226,7 +226,35 @@
             font-size: 1.65rem;
         }
         .hero-search-wrapper {
-            padding: 2.5rem 1rem 2rem 1rem;
+            padding: 2rem 1rem 1.75rem 1rem;
+        }
+        .hero-search-input {
+            font-size: 16px;
+        }
+        .pagination {
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .hero-title {
+            font-size: 1.45rem;
+        }
+        .hero-search-box {
+            padding: 0.3rem 0.35rem 0.3rem 0.75rem;
+        }
+        .hero-search-box button {
+            padding-left: 1rem !important;
+            padding-right: 1rem !important;
+        }
+        .home-sort-wrap {
+            width: 100%;
+        }
+        .home-sort-wrap > div {
+            flex: 1 1 auto;
+            min-width: 0 !important;
         }
     }
 </style>
@@ -303,7 +331,7 @@
                         </span>
                         <select name="type" class="custom-select-smooth w-100" onchange="this.form.submit()">
                             <option value="all" {{ $typeFilter === 'all' ? 'selected' : '' }}>ทุกประเภทโครงงาน</option>
-                            <option value="project" {{ $typeFilter === 'project' ? 'selected' : '' }}>โครงงาน</option>
+                            <option value="project" {{ $typeFilter === 'project' ? 'selected' : '' }}>การเรียนรู้อิสระ</option>
                             <option value="coop" {{ $typeFilter === 'coop' ? 'selected' : '' }}>สหกิจศึกษา</option>
                         </select>
                     </div>
@@ -366,7 +394,7 @@
         </h5>
 
         <!-- ตัวเลือกเรียงลำดับ -->
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 home-sort-wrap">
             <span class="text-muted small text-nowrap" style="font-size: 0.8rem;">เรียงตาม:</span>
             <div style="min-width: 175px;">
                 <select name="sort" class="custom-select-smooth" onchange="location.href = updateQueryString('sort', this.value)">
@@ -455,10 +483,10 @@
                         <!-- แถวล่าง: Tag ด้านซ้าย + ปุ่มดาวน์โหลดรูปเล่ม PDF ด้านขวา -->
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
                             <div class="d-flex flex-wrap gap-2">
-                                <span class="project-tag-pill">{{ $isCoop ? 'สหกิจ 497' : 'โครงงาน 498' }}</span>
+                                <span class="project-tag-pill">{{ $isCoop ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }}</span>
                                 <span class="project-tag-pill">ปี {{ $yearVal }}</span>
                             </div>
-                            <a href="#" class="btn-download-pdf" onclick="alert('ดาวน์โหลดเอกสารรูปเล่มโครงงานฉบับสมบูรณ์'); return false;">
+                            <a href="#" class="btn-download-pdf" onclick="if(typeof window.showNotify==='function'){window.showNotify('info','ดาวน์โหลดเอกสารรูปเล่มโครงงานฉบับสมบูรณ์','ระบบกำลังเตรียมไฟล์รูปเล่ม');}else{alert('ดาวน์โหลดเอกสารรูปเล่มโครงงานฉบับสมบูรณ์');} return false;">
                                 <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
                                 <span>ดาวน์โหลดรูปเล่ม (PDF)</span>
                             </a>
@@ -518,7 +546,7 @@
                 </p>
             </div>
 
-            <div class="col-6 col-md-3">
+            <div class="col-12 col-sm-6 col-md-3">
                 <h6 class="fw-bold text-dark small text-uppercase mb-2">เว็บไซต์ที่เกี่ยวข้อง</h6>
                 <ul class="list-unstyled text-muted small d-flex flex-column gap-1 mb-0">
                     <li><a href="https://csmju.jowave.com" target="_blank" class="text-secondary text-decoration-none hover-primary">สาขาวิชาวิทยาการคอมพิวเตอร์</a></li>
@@ -527,7 +555,7 @@
                 </ul>
             </div>
 
-            <div class="col-6 col-md-3">
+            <div class="col-12 col-sm-6 col-md-3">
                 <h6 class="fw-bold text-dark small text-uppercase mb-2">ที่อยู่</h6>
                 <p class="text-muted small mb-0 leading-relaxed">
                     สาขาวิชาวิทยาการคอมพิวเตอร์<br>

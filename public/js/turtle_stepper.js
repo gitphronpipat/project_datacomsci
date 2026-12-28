@@ -214,7 +214,7 @@
                         <span class="turtle-pop-pill turtle-pill-idle">นักศึกษายังไม่ส่งตรวจ</span>
                     </div>`;
             } else {
-                const examWaitLabel = isCoop ? 'รอสอบสหกิจ' : 'รอสอบ 100%';
+                const examWaitLabel = isCoop ? 'รอสอบสหกิจศึกษา' : 'รอสอบ 100%';
                 headerTitle = `${headerTitle} (${(stProj === 'waiting_exam_100' || docSt === 'waiting_exam') ? examWaitLabel : 'กำลังตรวจเอกสาร'})`;
                 bodyHtml = `
                     <div class="turtle-pop-section">
@@ -228,7 +228,7 @@
                             <span class="turtle-pop-pill ${data.officer_cls || 'turtle-pill-idle'}">${escapeHtml(data.officer_label || '-')}</span>
                         </div>
                         <div class="turtle-pop-row">
-                            <span class="turtle-pop-name">${isCoop ? 'สอบสหกิจเสร็จ' : 'สอบ 100% เสร็จ'}</span>
+                            <span class="turtle-pop-name">${isCoop ? 'สอบสหกิจศึกษาเสร็จ' : 'สอบ 100% เสร็จ'}</span>
                             <span class="turtle-pop-pill ${data.exam_cls || 'turtle-pill-idle'}">${escapeHtml(data.exam_label || '-')}</span>
                         </div>
                     </div>`;
@@ -332,7 +332,13 @@
     document.addEventListener('DOMContentLoaded', function () {
         injectStyles();
 
+        let lastTouchTime = 0;
+        document.addEventListener('touchstart', function () {
+            lastTouchTime = Date.now();
+        }, { passive: true });
+
         document.addEventListener('mouseover', function (e) {
+            if (Date.now() - lastTouchTime < 700) return;
             const target = e.target.closest(CIRCLE_SELECTOR);
             if (target) {
                 showPopover(target);
@@ -340,6 +346,7 @@
         });
 
         document.addEventListener('mouseout', function (e) {
+            if (Date.now() - lastTouchTime < 700) return;
             const target = e.target.closest(CIRCLE_SELECTOR);
             if (target && (!e.relatedTarget || !target.contains(e.relatedTarget))) {
                 scheduleHide();

@@ -41,6 +41,9 @@
             .card-pagination-nav {
                 display: inline-flex;
                 align-items: center;
+                flex-wrap: wrap;
+                justify-content: center;
+                max-width: 100%;
                 gap: 6px;
                 user-select: none;
             }
@@ -121,6 +124,9 @@
             .card-pagination-compact {
                 display: inline-flex;
                 align-items: center;
+                flex-wrap: wrap;
+                justify-content: center;
+                max-width: 100%;
                 gap: 8px;
                 user-select: none;
             }
@@ -160,7 +166,19 @@
                 }
                 .card-pagination-compact {
                     width: 100%;
+                    flex-direction: column;
                     justify-content: center;
+                    gap: 6px;
+                }
+                .card-page-btn {
+                    min-width: 34px;
+                    height: 36px;
+                    padding: 0 8px;
+                    font-size: 13px;
+                }
+                .card-page-btn.btn-prev,
+                .card-page-btn.btn-next {
+                    padding: 0 10px;
                 }
             }
         </style>
@@ -323,9 +341,10 @@
                 <button type="button" class="card-page-btn btn-prev ${prevDisabled ? 'disabled' : ''}" 
                         data-page="${this.currentPage - 1}" 
                         ${prevDisabled ? 'disabled' : ''} 
+                        aria-label="ก่อนหน้า"
                         title="ย้อนกลับไปหน้าก่อนหน้า">
                     <i class="fas fa-chevron-left" style="font-size: 10.5px;"></i>
-                    <span>ก่อนหน้า</span>
+                    <span class="d-none d-sm-inline">ก่อนหน้า</span>
                 </button>
         `;
 
@@ -380,8 +399,9 @@
                 <button type="button" class="card-page-btn btn-next ${nextDisabled ? 'disabled' : ''}" 
                         data-page="${this.currentPage + 1}" 
                         ${nextDisabled ? 'disabled' : ''} 
+                        aria-label="ถัดไป"
                         title="ไปยังหน้าถัดไป">
-                    <span>ถัดไป</span>
+                    <span class="d-none d-sm-inline">ถัดไป</span>
                     <i class="fas fa-chevron-right" style="font-size: 10.5px;"></i>
                 </button>
             </div>

@@ -18,7 +18,11 @@ $(document).ready(function () {
 
         // 1. ปรับสถานะปุ่มแท็บ
         $('.step-btn').removeClass('active');
-        $('.step-btn[data-step="' + step + '"]').addClass('active');
+        const $activeBtn = $('.step-btn[data-step="' + step + '"]');
+        $activeBtn.addClass('active');
+        if ($activeBtn.length && $activeBtn[0].scrollIntoView && window.innerWidth < 992) {
+            $activeBtn[0].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
 
         // 2. สลับแสดงกล่องเนื้อหา
         $('.step-pane').removeClass('active').hide();

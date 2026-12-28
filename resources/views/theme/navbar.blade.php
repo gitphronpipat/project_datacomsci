@@ -81,6 +81,7 @@
         top: calc(100% + 8px);
         right: 0;
         min-width: 235px;
+        max-width: calc(100vw - 20px);
         background: #ffffff;
         border: 1px solid rgba(0, 0, 0, 0.08);
         border-radius: 12px;
@@ -327,9 +328,78 @@
     .btn-nav-login:active {
         transform: translateY(0);
     }
+
+    /* =========================================================
+       Responsive Navbar สำหรับมือถือ (360px–430px) และ iPad (768px)
+       ========================================================= */
+    .navbar-toggle-box {
+        width: 70px;
+        height: 60px;
+        flex-shrink: 0;
+    }
+
+    .app-navbar-brand {
+        margin-left: 20px;
+        letter-spacing: 0.16em;
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: #0f172a;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 991.98px) {
+        .navbar-toggle-box {
+            width: 52px;
+        }
+        .app-navbar-brand {
+            margin-left: 6px;
+            letter-spacing: 0.04em;
+            font-size: 0.9rem;
+        }
+    }
+
+    @media (max-width: 767.98px) {
+        .navbar-toggle-box {
+            width: 48px;
+        }
+        .user-profile-trigger {
+            padding: 0.25rem 0.5rem 0.25rem 0.3rem;
+            gap: 4px;
+        }
+        .user-profile-item {
+            min-height: 44px;
+            padding: 10px 12px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .app-navbar-brand {
+            margin-left: 2px;
+            letter-spacing: 0.01em;
+            font-size: 0.85rem;
+            padding-left: 0.25rem !important;
+        }
+        .btn-return-workspace,
+        .btn-nav-login {
+            padding: 6px 10px;
+            font-size: 12.5px;
+            gap: 4px;
+        }
+        .impersonate-badge-nav {
+            padding: 3px 4px 3px 8px;
+            gap: 6px;
+        }
+        .impersonate-btn-return {
+            padding: 4px 9px;
+            font-size: 11.5px;
+        }
+    }
 </style>
 
-<nav class="navbar navbar-expand bg-white p-0 pe-4 border-bottom border-slate-200/70 sticky-top"
+<nav class="navbar navbar-expand bg-white p-0 pe-2 pe-md-4 border-bottom border-slate-200/70 sticky-top app-top-navbar"
     style="height: 60px; border-bottom: 1px solid #f1f5f9;">
     <div class="container-fluid p-0 d-flex align-items-center h-100">
         @php
@@ -345,24 +415,23 @@
             };
         @endphp
 
-        <!-- กล่องสำหรับปุ่ม toggle sidebar: กว้าง 70px (ซ่อนในหน้าแรกสาธารณะ) -->
+        <!-- กล่องสำหรับปุ่ม toggle sidebar: กว้าง 70px บน Desktop, 48px บนมือถือ -->
         @if (!$isHomePage)
-            <div class="d-flex align-items-center justify-content-center"
-                style="width: 70px; height: 60px; flex-shrink: 0;">
+            <div class="d-flex align-items-center justify-content-center navbar-toggle-box">
                 <button class="btn btn-link border-0 p-0 d-flex align-items-center justify-content-center" type="button"
-                    id="sidebarToggleBtn" title="พับ/ขยายเมนู"
-                    style="width: 38px; height: 38px; border-radius: 8px; color: #475569; text-decoration: none; transition: background 0.15s ease;">
+                    id="sidebarToggleBtn" title="พับ/ขยายเมนู" aria-label="เปิดปิดเมนู"
+                    style="width: 40px; height: 40px; border-radius: 8px; color: #475569; text-decoration: none; transition: background 0.15s ease;">
                     <i class="fas fa-bars" id="toggleIcon"></i>
                 </button>
             </div>
         @else
-            <div class="ps-3 ps-md-4"></div>
+            <div class="ps-2 ps-md-4"></div>
         @endif
 
-        <!-- โลโก้ LUMIÈRE -->
-        <a class="navbar-brand me-auto ps-2" href="{{ url('/') }}"
-            style=" margin-left: 20px; letter-spacing: 0.16em; font-weight: 600; font-size: 0.95rem; color: #0f172a;">
-            ฐานข้อมูลโครงงานและจัดทำรูปเล่ม
+        <!-- โลโก้ / ชื่อระบบ -->
+        <a class="navbar-brand me-auto ps-2 app-navbar-brand" href="{{ url('/') }}">
+            <span class="d-none d-sm-inline">ฐานข้อมูลโครงงานและจัดทำรูปเล่ม</span>
+            <span class="d-inline d-sm-none">CS-DocProject</span>
         </a>
 
         @php
@@ -379,14 +448,15 @@
         @endphp
 
         <!-- ส่วนผู้ใช้งาน (Smooth Custom Dropdown สวยและสมูตแบบเดียวกับ custom_select) -->
-        <div class="ms-auto d-flex align-items-center pe-2 gap-2">
+        <div class="ms-auto d-flex align-items-center pe-1 pe-md-2 gap-1 gap-sm-2 flex-shrink-0">
             @if ($isLoggedIn)
                 {{-- ถ้าอยู่ในหน้าแรกสาธารณะ: แสดงปุ่ม "กลับเข้าสู่การจัดทำเอกสาร" สไตล์เดียวกับปุ่มสลับกลับสู่แอดมิน --}}
                 @if ($isHomePage)
                     <a href="{{ $backToDashboardUrl }}" class="btn-return-workspace"
                         title="กลับไปยังหน้าจัดการเอกสารและโครงงาน">
                         <i class="fas fa-file-signature"></i>
-                        <span>กลับเข้าสู่การจัดทำเอกสาร</span>
+                        <span class="d-none d-sm-inline">กลับเข้าสู่การจัดทำเอกสาร</span>
+                        <span class="d-inline d-sm-none">จัดการเอกสาร</span>
                     </a>
                 @endif
 
@@ -406,7 +476,7 @@
                     <!-- ก้อนแสดงสถานะการสวมสิทธิ์ใน Navbar (Responsive รองรับทั้งมือถือ แท็บเล็ต เดสก์ท็อป) -->
                     <div class="impersonate-badge-nav">
                         <span class="impersonate-live-dot" title="กำลังใช้งานในโหมดสวมสิทธิ์"></span>
-                        <span class="impersonate-text d-none d-md-inline-flex">
+                        <span class="impersonate-text d-none d-lg-inline-flex">
                             <span>สวมสิทธิ์:</span>
                             <span class="impersonate-name" title="{{ session('name') }}">{{ session('name') }}</span>
                             <span class="impersonate-role-pill">{{ $currentRoleLabel }}</span>
@@ -414,7 +484,8 @@
                         <a href="{{ route('admin.stop_impersonate') }}" class="impersonate-btn-return"
                             title="สลับกลับสู่บัญชีแอดมิน (เดิม: {{ $adminOrig['name'] ?? 'Admin' }})">
                             <i class="fas fa-sign-out-alt"></i>
-                            <span>กลับสู่แอดมิน</span>
+                            <span class="d-none d-sm-inline">กลับสู่แอดมิน</span>
+                            <span class="d-inline d-sm-none">กลับแอดมิน</span>
                         </a>
                     </div>
                 @else
@@ -457,7 +528,7 @@
                                 <i class="fa-solid fa-user"></i>
                             @endif
                         </div>
-                        <span class="fw-semibold text-slate-800 text-truncate" style="max-width: 140px;">
+                        <span class="fw-semibold text-slate-800 text-truncate d-none d-md-inline" style="max-width: 140px;">
                             {{ session('name') ?? (session('username') ?? 'Admin') }}
                         </span>
                         <i class="fas fa-chevron-down user-profile-arrow ms-1"></i>
@@ -498,7 +569,7 @@
                             {{-- ทำงาน: แสดงปุ่ม "ฐานข้อมูล" เฉพาะผู้ดูแลระบบ (Admin) เปิดไปยัง http://localhost:8082/ ในแท็บใหม่ --}}
                             {{-- ถัดไป: แสดงปุ่ม "แก้ไขบัญชีผู้ใช้" เพื่อเปิด Modal แก้ไขข้อมูลส่วนตัว --}}
                             @if (session('role') === 'admin' && !session()->has('impersonator_admin'))
-                                <a class="user-profile-item" href="{{ env('DB_ADMIN_URL', 'http://localhost:8082/') }}"
+                                <a class="user-profile-item" href="{{ config('services.db_admin_url') }}"
                                     target="_blank" rel="noopener noreferrer">
                                     <i class="fas fa-database text-primary" style="width: 18px;"></i>
                                     <span>ฐานข้อมูล</span>
@@ -542,37 +613,79 @@
             @endif
         </div>
     </div>
-    </div>
 </nav>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // 1. ระบบพับ/ขยาย Sidebar
+        // 1. ระบบพับ/ขยาย Sidebar (Desktop >= 992px) และ Off-Canvas Drawer (Mobile/iPad < 992px)
         const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        const closeBtn = document.getElementById('sidebarCloseBtn');
         const toggleBtn = document.getElementById('sidebarToggleBtn');
-        const toggleIcon = document.getElementById('toggleIcon');
-        const mainContent = document.getElementById('main');
+        const isDesktop = () => window.innerWidth >= 992;
+
+        function applyDesktopState() {
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isDesktop()) {
+                if (sidebar) sidebar.classList.toggle('collapsed', isCollapsed);
+                document.body.classList.toggle('sidebar-collapsed', isCollapsed);
+            } else {
+                document.body.classList.remove('sidebar-collapsed');
+            }
+        }
+
+        function openMobileDrawer() {
+            if (!sidebar) return;
+            sidebar.classList.add('mobile-open');
+            if (backdrop) backdrop.classList.add('show');
+            document.body.classList.add('sidebar-drawer-open');
+        }
+
+        function closeMobileDrawer() {
+            if (sidebar) sidebar.classList.remove('mobile-open');
+            if (backdrop) backdrop.classList.remove('show');
+            document.body.classList.remove('sidebar-drawer-open');
+        }
 
         if (sidebar && toggleBtn) {
-            function updateIcon(isCollapsed) {
-                toggleIcon.className = isCollapsed ? 'fas fa-bars' : 'fas fa-bars';
-            }
-
-            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-            if (isCollapsed) {
-                sidebar.classList.add('collapsed');
-                if (mainContent) mainContent.style.marginLeft = '65px';
-            }
-            updateIcon(isCollapsed);
+            applyDesktopState();
 
             toggleBtn.addEventListener('click', function() {
-                sidebar.classList.toggle('collapsed');
-                const collapsed = sidebar.classList.contains('collapsed');
-                localStorage.setItem('sidebarCollapsed', collapsed);
-                if (mainContent) {
-                    mainContent.style.marginLeft = collapsed ? '65px' : '240px';
+                if (isDesktop()) {
+                    sidebar.classList.toggle('collapsed');
+                    const collapsed = sidebar.classList.contains('collapsed');
+                    localStorage.setItem('sidebarCollapsed', collapsed);
+                    document.body.classList.toggle('sidebar-collapsed', collapsed);
+                } else {
+                    const notifyWrapper = document.getElementById('notifyWrapper');
+                    const userWrapper = document.getElementById('userProfileWrapper');
+                    if (notifyWrapper) notifyWrapper.classList.remove('open');
+                    if (userWrapper) userWrapper.classList.remove('open');
+
+                    if (sidebar.classList.contains('mobile-open')) {
+                        closeMobileDrawer();
+                    } else {
+                        openMobileDrawer();
+                    }
                 }
-                updateIcon(collapsed);
+            });
+
+            if (backdrop) {
+                backdrop.addEventListener('click', closeMobileDrawer);
+            }
+            if (closeBtn) {
+                closeBtn.addEventListener('click', closeMobileDrawer);
+            }
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && sidebar.classList.contains('mobile-open')) {
+                    closeMobileDrawer();
+                }
+            });
+            window.addEventListener('resize', function() {
+                if (isDesktop() && sidebar.classList.contains('mobile-open')) {
+                    closeMobileDrawer();
+                }
+                applyDesktopState();
             });
         }
 

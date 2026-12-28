@@ -150,8 +150,8 @@ class Default_template_wordcontroller extends Controller
         ];
         $accessToken = 'std_' . rtrim(strtr(base64_encode(json_encode($tokenPayload, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
 
-        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
-        $wopiHost = env('WOPI_HOST', 'http://host.docker.internal:8000');
+        $collaboraUrl = config('collabora.url');
+        $wopiHost = config('collabora.wopi_host');
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
 
         $permission = $isReadOnly ? 'readonly' : 'edit';

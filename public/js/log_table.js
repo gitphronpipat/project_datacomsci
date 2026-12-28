@@ -108,7 +108,7 @@ $(document).ready(function () {
             "<'col-sm-12 col-md-6 text-end'f>" + // บนขวา: ช่องค้นหา (Search)
             ">" +
             "<'row'" +
-            "<'col-sm-12'tr>" +                 // กลาง: ตัวตาราง (Table)
+            "<'col-sm-12'<'table-responsive'tr>>" + // กลาง: ตัวตาราง (Table)
             ">" +
             "<'row mt-3 align-items-center'" +
             "<'col-sm-12 col-md-5'i>" +        // ล่างซ้าย: ข้อมูลจำนวนแถว (Info)
@@ -118,6 +118,7 @@ $(document).ready(function () {
         initComplete: function () {
             const api = this.api();
             const $wrapper = $(api.table().container());
+            $wrapper.parent('.table-responsive').css('overflow', 'visible');
 
             // นำตัวกรองจาก #logTableFilters ย้ายเข้ามาไว้ใน Toolbar แถวเดียวกับการ์ดตาราง
             if (window.setupSingleRowToolbar) {
@@ -159,7 +160,7 @@ $(document).ready(function () {
 
                 $filterBox = $(`
                     <div class="column-filter-box">
-                        <div class="d-flex align-items-center justify-content-between mb-2 pb-2 border-bottom border-light-subtle">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2 pb-2 border-bottom border-light-subtle">
                             <span class="small fw-bold text-secondary">
                                 <i class="fas fa-sliders text-primary me-1"></i> ติ๊กเลือกคอลัมน์ที่ต้องการให้คำค้นหาทำงาน:
                             </span>

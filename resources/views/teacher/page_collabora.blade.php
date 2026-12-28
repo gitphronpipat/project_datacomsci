@@ -37,7 +37,8 @@
         bottom: 0 !important;
         width: 100vw !important;
         height: 100vh !important;
-        z-index: 99999 !important;
+        height: 100dvh !important;
+        z-index: 1045 !important;
         border-radius: 0 !important;
         margin: 0 !important;
         border: none !important;
@@ -46,9 +47,9 @@
 
     .teacher-doc-wrapper.is-fullscreen .teacher-doc-header {
         padding: 5px 16px !important;
-        height: 48px !important;
-        min-height: 48px !important;
-        max-height: 48px !important;
+        min-height: 44px !important;
+        height: auto !important;
+        max-height: none !important;
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
@@ -57,7 +58,9 @@
     }
 
     .teacher-doc-wrapper.is-fullscreen .editor-viewport {
-        height: calc(100vh - 48px) !important;
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: 0 !important;
     }
 
     /* ฝั่งซ้ายในโหมดเต็มจอ */
@@ -107,16 +110,16 @@
         margin: 0 !important;
     }
 
-    /* คืนทรงเดิมของปุ่มเต็มจอ/ย่อขนาด (Solid Darken Hover) */
+    /* ปุ่มเต็มจอ/ย่อขนาด */
     .teacher-doc-wrapper.is-fullscreen .btn-fullscreen {
         height: 28px !important;
         line-height: 26px !important;
         padding: 0 11px !important;
         font-size: 12px !important;
         border-radius: 6px !important;
-        background: #475569 !important;
-        color: #ffffff !important;
-        border: 1px solid #475569 !important;
+        background: #ffffff !important;
+        color: #334155 !important;
+        border: 1px solid #cbd5e1 !important;
         font-weight: 500 !important;
         display: inline-flex !important;
         align-items: center !important;
@@ -127,9 +130,9 @@
     }
 
     .teacher-doc-wrapper.is-fullscreen .btn-fullscreen:hover {
-        background: #334155 !important;
-        border-color: #334155 !important;
-        color: #ffffff !important;
+        background: #e2e8f0 !important;
+        border-color: #94a3b8 !important;
+        color: #0f172a !important;
     }
 
     /* คอนเทนเนอร์ Iframe และแถบเครื่องมือฝั่งขวา */
@@ -137,6 +140,7 @@
         position: relative;
         width: 100%;
         height: calc(100vh - 190px);
+        height: calc(100dvh - 190px);
         min-height: 580px;
         background: #f1f5f9;
         display: flex;
@@ -185,14 +189,14 @@
         box-sizing: border-box;
     }
 
-    /* ปุ่มขยายเต็มจอ (ทรงเดิมแบบหน้าของนักศึกษา: ขอบมน 8px) */
+    /* ปุ่มขยายเต็มจอ (Soft Tint Darken Hover) */
     .btn-fullscreen {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: #475569;
-        color: #ffffff;
-        border: 1px solid #475569;
+        background: #ffffff;
+        color: #334155;
+        border: 1px solid #cbd5e1;
         padding: 0 14px;
         border-radius: 8px;
         font-size: 13px;
@@ -204,9 +208,115 @@
     }
 
     .btn-fullscreen:hover {
-        background: #334155;
-        border-color: #334155;
-        color: #ffffff;
+        background: #e2e8f0;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+
+    /* ปุ่มมาตรฐานระบบแบบ Muted-Classic Solid + ตัวอักษรขาว + Darken Hover สำหรับแถบหัวข้อและ Modal */
+    .header-actions .btn-outline-primary:not(:disabled) {
+        background-color: #2b63d4 !important;
+        border: 1.5px solid #2b63d4 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-primary:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-primary:hover:not(:disabled) {
+        background-color: #1f55c9 !important;
+        border-color: #1f55c9 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-primary:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .header-actions .btn-outline-success:not(:disabled) {
+        background-color: #239460 !important;
+        border: 1.5px solid #239460 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-success:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-success:hover:not(:disabled) {
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-success:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .header-actions .btn-outline-danger:not(:disabled),
+    #modalTeacherApprovals .btn-outline-danger:not(:disabled) {
+        background-color: #df4b59 !important;
+        border: 1.5px solid #df4b59 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-danger:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-danger:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-danger:hover:not(:disabled),
+    #modalTeacherApprovals .btn-outline-danger:hover:not(:disabled) {
+        background-color: #c93644 !important;
+        border-color: #c93644 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-danger:hover:not(:disabled) i,
+    #modalTeacherApprovals .btn-outline-danger:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    .header-actions .btn-outline-secondary:not(:disabled) {
+        background-color: #78828e !important;
+        border: 1.5px solid #78828e !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    .header-actions .btn-outline-secondary:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-secondary:hover:not(:disabled) {
+        background-color: #636d79 !important;
+        border-color: #636d79 !important;
+        color: #ffffff !important;
+    }
+    .header-actions .btn-outline-secondary:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    #modalTeacherApprovals .btn-outline-warning:not(:disabled) {
+        background-color: #e09124 !important;
+        border: 1.5px solid #e09124 !important;
+        color: #ffffff !important;
+        font-weight: 500;
+    }
+    #modalTeacherApprovals .btn-outline-warning:not(:disabled) i {
+        color: #ffffff !important;
+    }
+    #modalTeacherApprovals .btn-outline-warning:hover:not(:disabled) {
+        background-color: #c97d16 !important;
+        border-color: #c97d16 !important;
+        color: #ffffff !important;
+    }
+    #modalTeacherApprovals .btn-outline-warning:hover:not(:disabled) i {
+        color: #ffffff !important;
+    }
+
+    /* ปุ่มยืนยันหลักภายใน Modal (โทน Muted-Classic + Darken Hover) */
+    #modalTeacherApprovals .btn-success {
+        background-color: #239460 !important;
+        border-color: #239460 !important;
+        color: #ffffff !important;
+    }
+    #modalTeacherApprovals .btn-success:hover:not(:disabled) {
+        background-color: #198754 !important;
+        border-color: #198754 !important;
     }
 
     .student-avatar-mini {
@@ -285,18 +395,57 @@
         border: 1px solid #fde68a;
     }
 
+    @media (max-width: 991.98px) {
+        .teacher-doc-wrapper.is-fullscreen .teacher-doc-header {
+            flex-wrap: wrap !important;
+            padding: 6px 12px !important;
+        }
+        .teacher-doc-wrapper.is-fullscreen .header-actions {
+            flex-wrap: wrap !important;
+            width: 100%;
+        }
+    }
+
     @media (max-width: 768px) {
         .landing-select-card {
             padding: 2rem 1rem;
             margin: 1rem auto;
         }
         .teacher-doc-header {
+            padding: 10px 12px;
             flex-direction: column;
-            align-items: flex-start;
+            align-items: stretch;
+            gap: 8px;
+        }
+        .teacher-doc-header .doc-title-text {
+            white-space: normal;
+            word-break: break-word;
+        }
+        .teacher-doc-header .header-actions {
+            width: 100%;
+            gap: 6px !important;
+        }
+        .teacher-doc-header .header-actions .badge,
+        .teacher-doc-header .header-actions .btn {
+            height: auto;
+            min-height: 32px;
+            white-space: normal;
+            text-align: left;
+            padding-top: 5px;
+            padding-bottom: 5px;
         }
         .editor-viewport {
-            height: calc(100vh - 240px);
+            height: calc(100vh - 220px);
+            height: calc(100dvh - 220px);
             min-height: 450px;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        #modalTeacherApprovals .modal-footer > div,
+        #modalTeacherApprovals .modal-footer .btn {
+            width: 100%;
+            justify-content: center;
         }
     }
 
@@ -346,7 +495,7 @@
                                 } elseif ($docStatus === 'forwarded_to_officer') {
                                     $statusLabel = 'ส่งต่อเจ้าหน้าที่แล้ว';
                                 } elseif ($docStatus === 'waiting_exam') {
-                                    $statusLabel = ($tp->type === 'coop') ? 'รอสอบสหกิจ' : (($tp->status_project === 'wait') ? 'รอสอบ 50%' : 'รอสอบ 100%');
+                                    $statusLabel = ($tp->type === 'coop') ? 'รอสอบสหกิจศึกษา' : (($tp->status_project === 'wait') ? 'รอสอบ 50%' : 'รอสอบ 100%');
                                 } elseif ($docStatus === 'draft') {
                                     $tpRev = !empty($tp->document->revision_requests) ? json_decode($tp->document->revision_requests, true) : [];
                                     $tpIsOfficerRev = (is_array($tpRev) && !empty($tpRev['officer']) && empty($tpRev['officer']['resolved']));
@@ -417,7 +566,7 @@
                     <div class="card bg-light border-0 text-start p-3 p-md-4 rounded-3 mx-auto mb-4" style="max-width: 620px;">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="badge bg-white text-secondary border">ปีการศึกษา {{ $project->project_year }}</span>
-                            <span class="small text-muted">ประเภท: {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'โครงงานทั่วไป' }}</span>
+                            <span class="small text-muted">ประเภท: {{ $project->type === 'coop' ? 'สหกิจศึกษา' : 'การเรียนรู้อิสระ' }}</span>
                         </div>
 
                         <h6 class="fw-bold text-dark mb-1">{{ $project->title_th ?: 'ยังไม่ได้ระบุชื่อโครงงานภาษาไทย' }}</h6>
@@ -540,7 +689,7 @@
                                 <span class="badge bg-warning text-dark border border-warning px-3 py-1.5 rounded-pill" style="font-size: 12px;">
                                     <i class="fas fa-history text-danger me-1"></i> ประวัติเวอร์ชัน {{ $viewVersion }} (ดูย้อนหลัง)
                                 </span>
-                                <a href="{{ route('teacher.collabora', ['id' => $project->id ?? null]) }}" class="btn btn-sm btn-primary rounded-pill px-2.5 py-1 text-decoration-none shadow-2xs" style="font-size: 11px;">
+                                <a href="{{ route('teacher.collabora', ['id' => $project->id ?? null]) }}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 text-decoration-none shadow-2xs" style="font-size: 11px;">
                                     <i class="fas fa-arrow-left me-1"></i> กลับสู่เวอร์ชันล่าสุด (v{{ $currentVersion ?? 1 }})
                                 </a>
                             @elseif($docStatus === 'submitted' || (!empty($canTeacherReviewDraft) && empty($hasCurrentTeacherApproved)))
@@ -549,8 +698,8 @@
                                         <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งเล่ม 100% ตรวจ
                                     </span>
                                 @elseif($project->type === 'coop')
-                                    <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษาส่งตรวจเล่มสหกิจเมื่อ {{ $submittedFormatted ?? '-' }}">
-                                        <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งเล่มสหกิจตรวจ
+                                    <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษาส่งตรวจเล่มสหกิจศึกษาเมื่อ {{ $submittedFormatted ?? '-' }}">
+                                        <i class="fas fa-check-circle me-1"></i> นักศึกษาส่งเล่มสหกิจศึกษาตรวจ
                                     </span>
                                 @elseif(($currentVersion ?? 1) > 1)
                                     <span class="badge bg-success-subtle text-success border border-success px-3 py-1.5 rounded-pill" style="font-size: 12px;" title="นักศึกษาส่งตรวจเอกสารที่แก้ไขแล้วเมื่อ {{ $submittedFormatted ?? '-' }}">
@@ -613,7 +762,7 @@
                             {{-- ปุ่มรวม: แสดงสถานะและกดอนุมัติเล่มของคณะกรรมการ (ประธานและกรรมการ) --}}
                             <button type="button" 
                                     id="btnShowTeacherApprovals"
-                                    class="btn btn-sm {{ (!empty($isAllTeachersApproved) || in_array($docStatus, ['forwarded_to_officer', 'waiting_exam'])) ? 'btn-success' : (!empty($hasCurrentTeacherApproved) ? 'btn-success' : (!empty($hasCurrentTeacherRequestedRevision) && $docStatus === 'draft' ? 'btn-danger' : 'btn-primary')) }} rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-sm"
+                                    class="btn btn-sm {{ (!empty($isAllTeachersApproved) || in_array($docStatus, ['forwarded_to_officer', 'waiting_exam'])) ? 'btn-outline-success' : (!empty($hasCurrentTeacherApproved) ? 'btn-outline-success' : (!empty($hasCurrentTeacherRequestedRevision) && $docStatus === 'draft' ? 'btn-outline-danger' : 'btn-outline-primary')) }} rounded-3 px-3 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-2xs"
                                     style="height: 32px; font-size: 12.5px;"
                                     data-bs-toggle="modal" 
                                     data-bs-target="#modalTeacherApprovals"
@@ -643,7 +792,7 @@
                         @if(!empty($project->id))
                             <a href="{{ route('teacher.document.pdf', ['id' => $project->id]) }}"
                                target="_blank"
-                               class="btn btn-sm btn-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-sm"
+                               class="btn btn-sm btn-outline-danger rounded-3 px-2.5 d-inline-flex align-items-center justify-content-center gap-1.5 shadow-2xs"
                                style="height: 32px; font-size: 12.5px;"
                                title="เปิดดูเอกสารเป็นไฟล์ PDF (แท็บใหม่)">
                                 <i class="bi bi-file-earmark-pdf-fill"></i>
@@ -686,7 +835,7 @@
 @if(!empty($isDocumentCreated) && isset($project))
 <!-- Modal แสดงรายละเอียดการอนุมัติของประธานและกรรมการ (Teacher Approvals Modal) -->
 <div class="modal fade" id="modalTeacherApprovals" tabindex="-1" aria-labelledby="modalTeacherApprovalsLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mx-auto" style="max-width: 480px;">
         <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-light py-3 px-4 border-bottom">
                 <div class="d-flex align-items-center gap-2">
@@ -708,7 +857,7 @@
             <div class="modal-body p-3 p-md-4">
                 <!-- สรุปสถานะด้านบน -->
                 @if(!empty($isAllTeachersApproved))
-                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-success-subtle text-success border border-success">
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-success-subtle text-success border border-success">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fas fa-check-circle fs-4 text-success"></i>
                             <div>
@@ -721,7 +870,7 @@
                         </span>
                     </div>
                 @elseif(!empty($isReturnedByOfficer))
-                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-warning-subtle text-warning-emphasis border border-warning">
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-warning-subtle text-warning-emphasis border border-warning">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fas fa-user-shield fs-4 text-primary"></i>
                             <div>
@@ -734,7 +883,7 @@
                         </span>
                     </div>
                 @elseif(!empty($hasCurrentTeacherRequestedRevision) && ($docStatus ?? 'none') === 'draft')
-                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-danger-subtle text-danger border border-danger">
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-danger-subtle text-danger border border-danger">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fas fa-undo-alt fs-4 text-danger"></i>
                             <div>
@@ -747,7 +896,7 @@
                         </span>
                     </div>
                 @else
-                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between bg-warning-subtle text-warning-emphasis border border-warning">
+                    <div class="p-3 rounded-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2 bg-warning-subtle text-warning-emphasis border border-warning">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fas fa-clock fs-4 text-warning"></i>
                             <div>
@@ -766,7 +915,7 @@
                 <div class="list-group rounded-3 border mb-2">
                     @if(isset($teacherApprovalList) && is_array($teacherApprovalList))
                         @foreach($teacherApprovalList as $adv)
-                            <div class="list-group-item d-flex align-items-center justify-content-between p-2.5 px-3 bg-white border-bottom">
+                            <div class="list-group-item d-flex align-items-center justify-content-between flex-wrap gap-2 p-2.5 px-3 bg-white border-bottom">
                                 <div class="d-flex align-items-center gap-2.5">
                                     @if(!empty($adv['avatar']))
                                         <img src="{{ $adv['avatar'] }}" alt="{{ $adv['name'] }}" class="rounded-circle border" style="width: 36px; height: 36px; object-fit: cover;">
@@ -812,13 +961,13 @@
                 </div>
             </div>
 
-            <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-between align-items-center">
+            <div class="modal-footer bg-light border-top py-2.5 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 {{-- [ฝั่งซ้ายล่าง: ใช้เงื่อนไข $canTeacherReturnRevision ชุดเดียวกับปุ่มบน Header (ใช้ X ด้านบนปิดแทนปุ่มปิดหน้าต่าง)] --}}
                 <div>
                     @if(!empty($canTeacherReturnRevision))
                         <button type="button" 
                                 id="btnToggleTeacherRevision"
-                                class="btn btn-sm btn-danger rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                class="btn btn-sm btn-outline-danger rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 12.5px;"
                                 onclick="confirmTeacherRevision()"
                                 title="ส่งเล่มโครงงานให้นักศึกษาแก้ไขเอกสาร">
@@ -828,7 +977,7 @@
                     @elseif($isAdvisorInProject && !empty($hasCurrentTeacherRequestedRevision) && ($docStatus ?? 'none') === 'draft')
                         <button type="button"
                                 id="btnCancelTeacherRevision"
-                                class="btn btn-sm btn-warning text-dark rounded-3 px-3 shadow-sm d-inline-flex align-items-center gap-1.5"
+                                class="btn btn-sm btn-outline-warning rounded-3 px-3 shadow-2xs d-inline-flex align-items-center gap-1.5"
                                 style="font-size: 12.5px;"
                                 onclick="confirmCancelTeacherRevision()"
                                 title="ยกเลิกคำสั่งส่งให้นักศึกษาแก้ไขเอกสาร">
@@ -843,7 +992,7 @@
                     @if($isAdvisorInProject)
                         <button type="button" 
                                 id="btnToggleTeacherApproval"
-                                class="btn btn-sm {{ !empty($hasCurrentTeacherApproved) ? 'btn-danger' : 'btn-success' }} rounded-3 px-4 shadow-sm"
+                                class="btn btn-sm {{ !empty($hasCurrentTeacherApproved) ? 'btn-outline-danger' : 'btn-success' }} rounded-3 px-4 shadow-sm"
                                 style="font-size: 13px;"
                                 onclick="toggleTeacherApproval()"
                                 title="{{ !empty($hasCurrentTeacherApproved) ? 'คลิกเพื่อยกเลิกการอนุมัติของคุณ' : 'คลิกเพื่อยืนยันอนุมัติเล่มโครงงานนี้' }}">

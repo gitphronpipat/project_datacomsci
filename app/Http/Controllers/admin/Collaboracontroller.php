@@ -244,9 +244,9 @@ class Collaboracontroller extends Controller
         $accessToken = 'tch_' . rtrim(strtr(base64_encode(json_encode($tokenPayload, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
 
         $docKey = bin2hex($relativeFilePath);
-        $wopiHost = env('WOPI_HOST', 'http://host.docker.internal:8000');
+        $wopiHost = config('collabora.wopi_host');
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
-        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
+        $collaboraUrl = config('collabora.url');
 
         $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission={$perm}&lang=th-TH";
 
@@ -296,11 +296,11 @@ class Collaboracontroller extends Controller
             if ($isWaitingExam) {
                 $currentStage = 'coop_exam';
                 $currentStageLabel = 'รอสอบสหกิจศึกษา';
-                $approveBtnLabel = 'อนุมัติผลการสอบสหกิจ';
+                $approveBtnLabel = 'อนุมัติผลการสอบสหกิจศึกษา';
             } else {
                 $currentStage = 'coop_final';
                 $currentStageLabel = 'ตรวจเอกสารสหกิจศึกษา (ก่อนสอบ)';
-                $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบสหกิจ)';
+                $approveBtnLabel = 'อนุมัติเอกสาร (อนุญาตสอบสหกิจศึกษา)';
             }
             $canApprove = true; // Admin มีสิทธิ์กดอนุมัติได้ตลอดเวลา
         } else {
@@ -580,7 +580,7 @@ class Collaboracontroller extends Controller
                 $officerObj = DB::table('admins')->where('role', 'officer')->first();
             }
         }
-        $officerDisplayName = $officerObj ? $officerObj->name : ($isCoop ? 'เจ้าหน้าที่สหกิจศึกษา' : 'เจ้าหน้าที่โครงงานทั่วไป');
+        $officerDisplayName = $officerObj ? $officerObj->name : ($isCoop ? 'เจ้าหน้าที่สหกิจศึกษา' : 'เจ้าหน้าที่การเรียนรู้อิสระ');
         $officerApprovedText = "เจ้าหน้าที่: {$officerDisplayName} (อนุมัติในนามโดย Admin: {$adminName})";
 
         // กรณีที่ 1: แอดมินระบุชัดเจนว่าต้องการอนุมัติผ่าน 50% (เฉพาะโปรเจกต์ทั่วไป)
@@ -1863,7 +1863,7 @@ class Collaboracontroller extends Controller
             abort(404, 'ยังไม่มีไฟล์เอกสารสำหรับแสดงตัวอย่าง PDF');
         }
 
-        $collaboraInternalUrl = rtrim(env('COLLABORA_INTERNAL_URL', 'http://127.0.0.1:9980'), '/');
+        $collaboraInternalUrl = config('collabora.internal_url');
 
         try {
             $response = Http::withoutVerifying()

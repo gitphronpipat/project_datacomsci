@@ -207,9 +207,9 @@ class Collaboracontroller extends Controller
         $accessToken = 'tch_' . rtrim(strtr(base64_encode(json_encode($tokenPayload, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
 
         $docKey = bin2hex($relativeFilePath);
-        $wopiHost = env('WOPI_HOST', 'http://host.docker.internal:8000');
+        $wopiHost = config('collabora.wopi_host');
         $wopiSrc = urlencode("{$wopiHost}/wopi/files/{$docKey}");
-        $collaboraUrl = env('COLLABORA_URL', 'http://127.0.0.1:9980');
+        $collaboraUrl = config('collabora.url');
 
         // ส่ง permission=edit เพื่อให้อาจารย์ตรวจและแก้ไขเนื้อหาในเล่มได้ (หรือ readonly หากเปิดดู snapshot ประวัติย้อนหลัง)
         $actionUrl = "{$collaboraUrl}/browser/dist/cool.html?WOPISrc={$wopiSrc}&access_token={$accessToken}&permission={$perm}&lang=th-TH";

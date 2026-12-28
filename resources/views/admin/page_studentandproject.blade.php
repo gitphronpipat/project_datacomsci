@@ -295,7 +295,7 @@
                                 </div>
                             </div>
                             <div class="stat-metric-value" id="cardTotalStudents">
-                                {{ number_format($currentStat['total_students']) }} คน</div>
+                                {{ number_format($currentStat['total_students']) }} <span class="fs-6 fw-normal stat-card-unit">คน</span></div>
                             <div class="stat-badge-grid" id="cardStudentBatches">
                                 @forelse ($currentStat['student_batches'] as $batch => $count)
                                     <span class="badge stat-pill-primary{{ count($currentStat['student_batches']) === 1 ? ' stat-badge-span-2' : '' }}">
@@ -321,7 +321,7 @@
                                 </div>
                             </div>
                             <div class="stat-metric-value" id="cardStudentDoingCount">
-                                {{ number_format($currentStat['student_doing'] ?? 0) }} คนกำลังทำ</div>
+                                {{ number_format($currentStat['student_doing'] ?? 0) }} <span class="fs-6 fw-normal stat-card-unit">คนกำลังทำ</span></div>
                             <div class="stat-badge-grid">
                                 <span class="badge stat-pill-warning" id="badgeStudentDoingStatus">
                                     <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>กำลังทำ</span>
@@ -359,14 +359,14 @@
                                 </div>
                             </div>
                             <div class="stat-metric-value" id="cardTotalProjects">
-                                {{ number_format($currentStat['total_projects']) }} กลุ่ม</div>
+                                {{ number_format($currentStat['total_projects']) }} <span class="fs-6 fw-normal stat-card-unit">กลุ่ม</span></div>
                             <div class="stat-badge-grid">
                                 <span class="badge stat-pill-primary" id="badgeProjCourse">
-                                    <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>โครงงาน 498</span>
+                                    <span class="stat-badge-label"><i class="fas fa-project-diagram me-1"></i>การเรียนรู้อิสระ</span>
                                     <span class="stat-badge-val">{{ $currentStat['project_course'] }}</span>
                                 </span>
                                 <span class="badge stat-pill-success" id="badgeCoopCourse">
-                                    <span class="stat-badge-label"><i class="fas fa-building me-1"></i>สหกิจ 497</span>
+                                    <span class="stat-badge-label"><i class="fas fa-building me-1"></i>สหกิจศึกษา</span>
                                     <span class="stat-badge-val">{{ $currentStat['coop_course'] }}</span>
                                 </span>
                             </div>
@@ -385,7 +385,7 @@
                                 </div>
                             </div>
                             <div class="stat-metric-value" id="cardWaitProjects">
-                                {{ number_format($currentStat['status_wait']) }} กลุ่มดำเนินการ</div>
+                                {{ number_format($currentStat['status_wait']) }} <span class="fs-6 fw-normal stat-card-unit">กลุ่มดำเนินการ</span></div>
                             <div class="stat-badge-grid">
                                 <span class="badge stat-pill-warning" id="badgeWaitStatus">
                                     <span class="stat-badge-label"><i class="fas fa-clock me-1"></i>ดำเนินการ</span>
@@ -430,9 +430,7 @@
                                     <i class="fas fa-calendar-alt"></i>
                                 </div>
                             </div>
-                            <div class="stat-metric-value" id="cardCurrentYearDisplay">ปี พ.ศ.
-                                {{ $selectedYear ?? '-' }}
-                            </div>
+                            <div class="stat-metric-value" id="cardCurrentYearDisplay">@if(!empty($selectedYear))<span class="fs-6 fw-normal stat-card-unit">ปี พ.ศ.</span> {{ $selectedYear }}@else-@endif</div>
                             <div class="stat-badge-grid">
                                 <span class="badge stat-pill-info stat-badge-span-2" id="cardYearBadge">
                                     <span class="stat-badge-label"><i class="fas fa-calendar-alt me-1"></i>ข้อมูลปี {{ $selectedYear ?? '-' }}{{ ($selectedYear && $selectedYear == $latestYear) ? ' (ล่าสุด)' : '' }}</span>
@@ -444,7 +442,7 @@
             </div>
 
             <div class="card shadow-sm">
-                <div class="card-body px-3 px-md-4">
+                <div class="card-body px-2 px-md-4">
                     <div class="step-content">
                         <!-- Step 1: ตารางข้อมูลกลุ่มโครงงาน (Project Information) -->
                         <div class="step-pane active" data-step="1">
@@ -478,8 +476,8 @@
                                     <select id="selectFilterProjectGroupType" class="custom-select-smooth"
                                         title="เลือกประเภทวิชา">
                                         <option value="">ทุกประเภทโครงงาน</option>
-                                        <option value="project">โครงงาน (498)</option>
-                                        <option value="coop">สหกิจศึกษา (497)</option>
+                                        <option value="project">การเรียนรู้อิสระ</option>
+                                        <option value="coop">สหกิจศึกษา</option>
                                     </select>
                                 </div>
 
@@ -608,14 +606,14 @@
                                                                     style="background-color: #f0fdf4; color: #166534; border: 1px solid #dcfce7; font-weight: 500; font-size: 0.75rem;"
                                                                     title="สหกิจศึกษา">
                                                                     <i class="fas fa-building me-1"
-                                                                        style="color: #16a34a;"></i>สหกิจ (497)
+                                                                        style="color: #16a34a;"></i>สหกิจศึกษา
                                                                 </span>
                                                             @else
                                                                 <span class="badge"
                                                                     style="background-color: #eff6ff; color: #1e40af; border: 1px solid #dbeafe; font-weight: 500; font-size: 0.75rem;"
-                                                                    title="โครงงาน">
+                                                                    title="การเรียนรู้อิสระ">
                                                                     <i class="fas fa-project-diagram me-1"
-                                                                        style="color: #2563eb;"></i>โครงงาน (498)
+                                                                        style="color: #2563eb;"></i>การเรียนรู้อิสระ
                                                                 </span>
                                                             @endif
 
