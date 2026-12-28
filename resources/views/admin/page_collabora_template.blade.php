@@ -394,15 +394,14 @@
                     </label>
                     <input type="text" id="inputVersionDocName" class="form-control rounded-3"
                            value="{{ $docTitle ?? '' }}"
-                           placeholder="เช่น โครงงานวิจัย_2569_ฉบับปรับปรุง (เว้นว่างเพื่อตั้งชื่ออัตโนมัติ)"
                            style="font-size: 13px;">
                 </div>
                 <div class="mb-3">
                     <label for="inputVersionNote" class="form-label small fw-semibold text-dark">
                         บันทึกช่วยจำ / สิ่งที่แก้ไขในรอบนี้ (Changelog):
                     </label>
-                    <textarea id="inputVersionNote" class="form-control rounded-3" rows="3" 
-                              placeholder="เช่น ปรับแก้หน้าปก, อัปเดตรายชื่ออาจารย์, ปรับระยะขอบบทที่ 1..." style="font-size: 13px;"></textarea>
+                    <textarea id="inputVersionNote" class="form-control rounded-3" rows="3"
+                              style="font-size: 13px;"></textarea>
                 </div>
             </div>
             <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2 flex-wrap">

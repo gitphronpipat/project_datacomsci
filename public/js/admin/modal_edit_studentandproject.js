@@ -293,7 +293,7 @@
                         ${teacherOptions}
                         ${officerOptions}
                     </select>
-                    <input type="text" class="form-control special-advisor-name" value="${data.name || ''}" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ... หรือชื่อบุคคลภายนอก" oninput="onSpecialAdvisorNameInput(this)">
+                    <input type="text" class="form-control special-advisor-name" value="${data.name || ''}" oninput="onSpecialAdvisorNameInput(this)">
                     <input type="hidden" class="special-advisor-id" value="${data.admin_id || ''}">
                     <input type="hidden" class="special-advisor-role" value="${data.role || 'external'}">
                 </div>

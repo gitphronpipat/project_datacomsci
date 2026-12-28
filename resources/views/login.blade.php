@@ -4,9 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เข้าสู่ระบบ — ระบบฐานข้อมูลโครงงาน CS-DocProject MJU</title>
+    <meta name="description" content="เข้าสู่ระบบฐานข้อมูลโครงงานและจัดทำรูปเล่ม สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้ (CS-DocProject)">
 
-    {{-- นำเข้าไลบรารีกลาง (Bootstrap 5, Font Awesome, Bootstrap Icons, ฟอนต์ Sarabun, eyepass.js) --}}
-    @include('theme.component')
+    {{-- นำเข้าไลบรารีกลางโหมดเบาสำหรับหน้า Auth (คง Bootstrap JS สำหรับ Modal ลืมรหัสผ่าน และ Bootstrap Icons) --}}
+    @include('theme.component', ['minimal' => true, 'needBootstrapJs' => true, 'needBootstrapIcons' => true])
 
     <style>
         :root {
@@ -331,7 +332,7 @@
 
 <body>
 
-    <div class="login-card">
+    <main class="login-card">
 
         <!-- ── Left Visual Panel: ฝั่งซ้ายแสดงข้อมูลระบบและแบรนด์ ── -->
         <div class="panel-visual">
@@ -373,8 +374,7 @@
                                id="username" 
                                name="username" 
                                class="form-control" 
-                               autocomplete="username" 
-                               placeholder="Username / Email / รหัสนักศึกษา"
+                               autocomplete="username"
                                value="{{ old('username', Cookie::get('user_remember_username')) }}"
                                required 
                                autofocus>
@@ -390,8 +390,7 @@
                                id="password" 
                                name="password" 
                                class="form-control has-toggle" 
-                               autocomplete="current-password" 
-                               placeholder="กรอกรหัสผ่านของคุณ"
+                               autocomplete="current-password"
                                value="{{ old('password', Cookie::get('user_remember_password')) }}"
                                required>
                         <button type="button" 
@@ -436,7 +435,7 @@
 
         </div>
 
-    </div>
+    </main>
 
     {{-- ========================================================================= --}}
     {{-- Modal ขั้นตอนที่ 1: ยืนยันการลืมรหัสผ่าน (#modalForgotPasswordStep1) --}}
@@ -467,7 +466,6 @@
                             <input type="text" 
                                    id="inputForgotIdentifier" 
                                    class="form-control rounded-3 ps-5 py-2" 
-                                   placeholder="เช่น 6604101356" 
                                    style="font-size: 13.5px;"
                                    onkeydown="if(event.key === 'Enter'){ event.preventDefault(); submitForgotPasswordStep1(); }">
                         </div>
@@ -478,7 +476,7 @@
                     <div class="alert alert-primary bg-primary-subtle border-0 rounded-3 p-2.5 mb-0 d-flex align-items-start gap-2">
                         <i class="bi bi-shield-check text-primary fs-5 mt-0.5"></i>
                         <span class="small text-secondary" style="font-size: 11.5px; line-height: 1.4;">
-                            เพื่อความปลอดภัย ลิงก์ตั้งรหัสผ่านใหม่จะมีระยะเวลาใช้งาน 7 วัน และใช้งานได้เพียงครั้งเดียวเท่านั้น
+                            เพื่อความปลอดภัย ลิงก์ตั้งรหัสผ่านใหม่จะมีระยะเวลาใช้งาน 3 วัน และใช้งานได้เพียงครั้งเดียวเท่านั้น
                         </span>
                     </div>
                 </div>
@@ -525,7 +523,7 @@
 
                     <p class="text-muted small mt-3 mb-1" style="font-size: 12px; line-height: 1.5;">
                         กรุณาตรวจสอบกล่องจดหมายของคุณ (รวมถึงโฟลเดอร์ <strong>จดหมายขยะ / Spam</strong>)<br>
-                        <span class="text-secondary" style="font-size: 11px;">*ลิงก์มีอายุการใช้งาน 7 วัน และสามารถใช้งานได้เพียงครั้งเดียว</span>
+                        <span class="text-secondary" style="font-size: 11px;">*ลิงก์มีอายุการใช้งาน 3 วัน และสามารถใช้งานได้เพียงครั้งเดียว</span>
                     </p>
                 </div>
                 <div class="modal-footer bg-light border-top py-2.5 px-4 d-flex justify-content-center">
@@ -592,57 +590,56 @@
             btnConfirm.disabled = true;
             btnConfirm.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>กำลังค้นหาในฐานข้อมูล...';
 
-            $.ajax({
-                url: '{{ route("forgot.password.check") }}',
-                type: 'POST',
+            fetch('{{ route("forgot.password.check") }}', {
+                method: 'POST',
                 headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 },
-                data: {
+                body: JSON.stringify({
                     identifier: val
-                },
-                success: function(res) {
-                    btnConfirm.disabled = false;
-                    btnConfirm.innerHTML = origBtnText;
+                })
+            })
+            .then(async function(response) {
+                const res = await response.json().catch(function() { return {}; });
+                btnConfirm.disabled = false;
+                btnConfirm.innerHTML = origBtnText;
 
-                    if (res.success) {
-                        // ปิด Modal 1
-                        const modalEl1 = document.getElementById('modalForgotPasswordStep1');
-                        const modalInstance1 = bootstrap.Modal.getInstance(modalEl1);
-                        if (modalInstance1) modalInstance1.hide();
+                if (response.ok && res.success) {
+                    // ปิด Modal 1
+                    const modalEl1 = document.getElementById('modalForgotPasswordStep1');
+                    const modalInstance1 = bootstrap.Modal.getInstance(modalEl1);
+                    if (modalInstance1) modalInstance1.hide();
 
-                        // นำอีเมลและชื่อที่ดึงได้จากตาราง student ไปแสดงใน Modal 2
-                        const emailDisplayEl = document.getElementById('targetEmailDisplay');
-                        if (emailDisplayEl) {
-                            emailDisplayEl.innerText = res.email;
-                        }
-
-                        const studentNameEl = document.getElementById('targetStudentName');
-                        if (studentNameEl) {
-                            studentNameEl.innerText = `${res.name} (${res.student_id || val})`;
-                        }
-
-                        // เปิด Modal 2 แจ้งผล
-                        const modal2El = document.getElementById('modalForgotPasswordStep2');
-                        const modal2 = bootstrap.Modal.getOrCreateInstance(modal2El);
-                        modal2.show();
-                    } else {
-                        if (errText) errText.innerText = res.message || 'เกิดข้อผิดพลาดในการตรวจสอบข้อมูล';
-                        if (errDiv) errDiv.classList.remove('d-none');
+                    // นำอีเมลและชื่อที่ดึงได้จากตารางมาแสดงใน Modal 2
+                    const emailDisplayEl = document.getElementById('targetEmailDisplay');
+                    if (emailDisplayEl) {
+                        emailDisplayEl.innerText = res.email || '';
                     }
-                },
-                error: function(xhr) {
-                    btnConfirm.disabled = false;
-                    btnConfirm.innerHTML = origBtnText;
 
-                    const msg = (xhr.responseJSON && xhr.responseJSON.message) 
-                        ? xhr.responseJSON.message 
-                        : 'ไม่พบข้อมูลในตาราง student กรุณาตรวจสอบรหัสนักศึกษาอีกครั้ง';
+                    const studentNameEl = document.getElementById('targetStudentName');
+                    if (studentNameEl) {
+                        studentNameEl.innerText = `${res.name} (${res.student_id || val})`;
+                    }
 
+                    // เปิด Modal 2 แจ้งผล
+                    const modal2El = document.getElementById('modalForgotPasswordStep2');
+                    const modal2 = bootstrap.Modal.getOrCreateInstance(modal2El);
+                    modal2.show();
+                } else {
+                    const msg = res.message || 'ไม่พบข้อมูลในระบบ กรุณาตรวจสอบข้อมูลอีกครั้ง';
                     if (errText) errText.innerText = msg;
                     if (errDiv) errDiv.classList.remove('d-none');
                     if (inputForgot) inputForgot.focus();
                 }
+            })
+            .catch(function() {
+                btnConfirm.disabled = false;
+                btnConfirm.innerHTML = origBtnText;
+                if (errText) errText.innerText = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง';
+                if (errDiv) errDiv.classList.remove('d-none');
+                if (inputForgot) inputForgot.focus();
             });
         }
     </script>

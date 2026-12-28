@@ -423,7 +423,7 @@
                         <input type="text" id="inputTeacherProjectSearch"
                             class="form-control form-control-sm border-0 shadow-none bg-transparent ps-4 pe-3 h-100"
                             value="{{ request('search', '') }}"
-                            placeholder="พิมพ์คำค้นหา..." style="font-size: 13.5px; padding-left: 27px !important;">
+                            aria-label="ค้นหาโครงงาน" style="font-size: 13.5px; padding-left: 27px !important;">
                         <button type="button" id="btnClearTeacherSearch"
                             class="btn btn-link position-absolute top-50 translate-middle-y end-0 p-0 pe-2 d-none"
                             style="border: none; text-decoration: none; z-index: 4; color: #64748b;" title="ล้างคำค้นหา"

@@ -87,7 +87,7 @@
                                         <div class="col-12 col-md-6">
                                             <label for="phone" class="form-label fw-medium">เบอร์โทรศัพท์ (10 หลัก)</label>
                                             <input type="tel" id="phone" name="phone" class="form-control"
-                                                maxlength="10" inputmode="numeric" placeholder="เช่น 0812345678"
+                                                maxlength="10" inputmode="numeric"
                                                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
                                                 value="{{ old('phone') }}">
                                             <div class="d-flex justify-content-between align-items-center mt-1">
@@ -153,7 +153,6 @@
                                             <label for="password" class="form-label fw-medium">รหัสผ่าน <span class="text-danger">*</span></label>
                                             <div class="input-group">
                                                 <input type="password" id="password" name="password" class="form-control"
-                                                       placeholder="8 ตัวขึ้นไป พร้อมตัวเลขและอักขระพิเศษ"
                                                        minlength="8" maxlength="50" required autocomplete="new-password">
                                                 <button class="btn btn-outline-secondary" type="button"
                                                         onclick="togglePasswordVisibility('password', 'eyeIcon1')"

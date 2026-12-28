@@ -670,7 +670,7 @@ function addNewSpecialAdvisorRow(data) {
                             ${officerOptions}
                         </optgroup>
                     </select>
-                    <input type="text" name="new_special_advisor_name[]" class="form-control form-control-sm new-special-advisor-name" value="${data.name || ''}" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ... หรือชื่อบุคคลภายนอก" oninput="onNewSpecialAdvisorNameInput(this)">
+                    <input type="text" name="new_special_advisor_name[]" class="form-control form-control-sm new-special-advisor-name" value="${data.name || ''}" oninput="onNewSpecialAdvisorNameInput(this)">
                     <input type="hidden" name="new_special_advisor_id[]" class="new-special-advisor-id" value="${data.admin_id || ''}">
                     <input type="hidden" name="new_special_advisor_role[]" class="new-special-advisor-role" value="${data.role || 'external'}">
                 </div>
@@ -998,7 +998,7 @@ function addNewSpecialAdvisorRowToContainer(containerSelector, noticeSelector) {
                             ${officerOptions}
                         </optgroup>
                     </select>
-                    <input type="text" name="new_special_advisor_name[]" class="form-control form-control-sm new-special-advisor-name" placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ... หรือชื่อบุคคลภายนอก" oninput="onNewSpecialAdvisorNameInput(this)">
+                    <input type="text" name="new_special_advisor_name[]" class="form-control form-control-sm new-special-advisor-name" oninput="onNewSpecialAdvisorNameInput(this)">
                     <input type="hidden" name="new_special_advisor_id[]" class="new-special-advisor-id" value="">
                     <input type="hidden" name="new_special_advisor_role[]" class="new-special-advisor-role" value="external">
                 </div>

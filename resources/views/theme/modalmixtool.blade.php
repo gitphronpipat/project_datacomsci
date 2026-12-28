@@ -173,8 +173,7 @@
                             </div>
                             <div class="col-12 col-sm-6">
                                 <label for="editProjectNo" class="form-label fw-medium">ลำดับกลุ่มโครงงาน</label>
-                                <input type="text" class="form-control" id="editProjectNo"
-                                    placeholder="เช่น 1, 2, 3">
+                                <input type="text" class="form-control" id="editProjectNo">
                             </div>
 
                             <!-- สถานะโครงงาน -->
@@ -196,7 +195,7 @@
                             <div class="col-12">
                                 <label for="editProjectTitleTh" class="form-label fw-medium">ชื่อโครงงาน
                                     (ภาษาไทย)</label>
-                                <textarea class="form-control" id="editProjectTitleTh" rows="2" placeholder="ชื่อโครงงานภาษาไทย"
+                                <textarea class="form-control" id="editProjectTitleTh" rows="2"
                                     style="resize: vertical;"></textarea>
                             </div>
 
@@ -204,7 +203,7 @@
                             <div class="col-12">
                                 <label for="editProjectTitleEn" class="form-label fw-medium">ชื่อโครงงาน
                                     (ภาษาอังกฤษ)</label>
-                                <textarea class="form-control" id="editProjectTitleEn" rows="2" placeholder="Project Title in English"
+                                <textarea class="form-control" id="editProjectTitleEn" rows="2"
                                     style="resize: vertical;"></textarea>
                             </div>
 
@@ -212,15 +211,13 @@
                             <div class="col-12" id="editProjectCompanyContainer">
                                 <label for="editProjectCompany" class="form-label fw-medium">สถานที่ฝึกงาน / สหกิจศึกษา
                                     (ถ้ามี)</label>
-                                <input type="text" class="form-control" id="editProjectCompany"
-                                    placeholder="เช่น บริษัท เอบีซี จำกัด">
+                                <input type="text" class="form-control" id="editProjectCompany">
                             </div>
 
                             <!-- หมายเหตุ -->
                             <div class="col-12">
                                 <label for="editProjectRemark" class="form-label fw-medium">หมายเหตุ</label>
-                                <input type="text" class="form-control" id="editProjectRemark"
-                                    placeholder="หมายเหตุเพิ่มเติม">
+                                <input type="text" class="form-control" id="editProjectRemark">
                             </div>
                         </div>
                     </div>
@@ -289,8 +286,7 @@
                                             @endforeach
                                         @endif
                                     </select>
-                                    <input type="text" class="form-control" id="editProjectAdvisorPresident"
-                                        placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ.ดร. ...">
+                                    <input type="text" class="form-control" id="editProjectAdvisorPresident">
                                     <input type="hidden" id="editProjectAdvisorPresidentId">
                                 </div>
                             </div>
@@ -310,8 +306,7 @@
                                             @endforeach
                                         @endif
                                     </select>
-                                    <input type="text" class="form-control" id="editProjectAdvisorCommittee1"
-                                        placeholder="หรือพิมพ์ชื่อระบุเอง เช่น อ. ...">
+                                    <input type="text" class="form-control" id="editProjectAdvisorCommittee1">
                                     <input type="hidden" id="editProjectAdvisorCommittee1Id">
                                 </div>
                             </div>
@@ -329,8 +324,7 @@
                                             @endforeach
                                         @endif
                                     </select>
-                                    <input type="text" class="form-control" id="editProjectAdvisorCommittee2"
-                                        placeholder="หรือพิมพ์ชื่อระบุเอง เช่น ผศ. ...">
+                                    <input type="text" class="form-control" id="editProjectAdvisorCommittee2">
                                     <input type="hidden" id="editProjectAdvisorCommittee2Id">
                                 </div>
                             </div>
@@ -386,24 +380,21 @@
                     <div class="col-12 col-md-6">
                         <label for="editStudentId" class="form-label fw-medium">รหัสนักศึกษา <span
                                 class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="editStudentId" maxlength="15"
-                            placeholder="เช่น 6604101306" required>
+                        <input type="text" class="form-control" id="editStudentId" maxlength="15" required>
                     </div>
 
                     <!-- ชื่อเล่น -->
                     <div class="col-12 col-md-6">
                         <label for="editStudentNickname" class="form-label fw-medium">ชื่อเล่น
                             (ถ้ามี)</label>
-                        <input type="text" class="form-control" id="editStudentNickname"
-                            placeholder="เช่น วาก, บอล, นนท์">
+                        <input type="text" class="form-control" id="editStudentNickname">
                     </div>
 
                     <!-- ชื่อ-นามสกุล -->
                     <div class="col-12">
                         <label for="editStudentName" class="form-label fw-medium">ชื่อ-นามสกุล
                             <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="editStudentName"
-                            placeholder="เช่น นายสมชาย ใจดี" required>
+                        <input type="text" class="form-control" id="editStudentName" required>
                     </div>
 
                     <!-- สถานะนักศึกษา -->
@@ -422,22 +413,19 @@
                     <!-- อีเมล -->
                     <div class="col-12 col-md-6">
                         <label for="editStudentEmail" class="form-label fw-medium">อีเมล</label>
-                        <input type="email" class="form-control" id="editStudentEmail"
-                            placeholder="เช่น student@mju.ac.th">
+                        <input type="email" class="form-control" id="editStudentEmail">
                     </div>
 
                     <!-- เบอร์โทรศัพท์ -->
                     <div class="col-12 col-md-6">
                         <label for="editStudentPhone" class="form-label fw-medium">เบอร์โทรศัพท์</label>
-                        <input type="tel" class="form-control" id="editStudentPhone"
-                            placeholder="เช่น 081-234-5678">
+                        <input type="tel" class="form-control" id="editStudentPhone">
                     </div>
 
                     <!-- หมายเหตุ -->
                     <div class="col-12 col-md-6">
                         <label for="editStudentRemark" class="form-label fw-medium">หมายเหตุ</label>
-                        <input type="text" class="form-control" id="editStudentRemark"
-                            placeholder="หมายเหตุเพิ่มเติม">
+                        <input type="text" class="form-control" id="editStudentRemark">
                     </div>
                 </div>
             </div>
@@ -558,8 +546,7 @@
                                         class="text-danger">*</span>
                                 </label>
                                 <input type="text" class="form-control" id="profileUsernameInput" name="username"
-                                    value="{{ session('username') }}" required maxlength="50"
-                                    placeholder="ชื่อผู้ใช้งานสำหรับเข้าสู่ระบบ">
+                                    value="{{ session('username') }}" required maxlength="50">
                                 <span class="text-muted" style="font-size: 11px;">
                                     <i class="fas fa-info-circle me-1"></i>สามารถตั้งชื่อผู้ใช้ใหม่ได้
                                     (ห้ามซ้ำกับผู้อื่น)
@@ -579,7 +566,7 @@
                                 }
                             @endphp
                             <input type="tel" class="form-control" id="profilePhoneInput" name="phone"
-                                value="{{ $cleanPhone }}" placeholder="เช่น 0812345678" maxlength="10"
+                                value="{{ $cleanPhone }}" maxlength="10"
                                 inputmode="numeric"
                                 oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)">
                         </div>
@@ -602,8 +589,7 @@
                                 <input type="email"
                                     class="form-control @if (session('profile_error') && session('result') === 'duplicate' && str_contains(session('message') ?? '', 'อีเมล')) is-invalid @endif"
                                     id="profileEmailInput" name="email"
-                                    value="{{ session('profile_error') ? old('email', session('email')) : session('email') }}"
-                                    placeholder="เช่น example@mju.ac.th">
+                                    value="{{ session('profile_error') ? old('email', session('email')) : session('email') }}">
                                 <div id="profileEmailFeedback">
                                     @if (session('profile_error') && session('result') === 'duplicate' && str_contains(session('message') ?? '', 'อีเมล'))
                                         <div class="invalid-feedback d-block fw-semibold mt-1"
@@ -672,7 +658,7 @@
                                                 class="form-label small fw-medium text-secondary mb-1">รหัสผ่านใหม่</label>
                                             <div class="input-group">
                                                 <input type="password" class="form-control" id="profileNewPass"
-                                                    name="password" placeholder="อย่างน้อย 8 ตัวอักษร"
+                                                    name="password"
                                                     minlength="8" autocomplete="new-password">
                                                 <button type="button"
                                                     class="btn btn-outline-secondary btn-toggle-pass"
@@ -686,7 +672,7 @@
                                                 class="form-label small fw-medium text-secondary mb-1">ยืนยันรหัสผ่านใหม่</label>
                                             <div class="input-group">
                                                 <input type="password" class="form-control" id="profileConfirmPass"
-                                                    name="password_confirmation" placeholder="ยืนยันรหัสผ่านอีกครั้ง"
+                                                    name="password_confirmation"
                                                     minlength="8" autocomplete="new-password">
                                                 <button type="button"
                                                     class="btn btn-outline-secondary btn-toggle-pass"

@@ -282,8 +282,8 @@
                 <input type="text" 
                        name="q" 
                        value="{{ $search }}" 
-                       class="hero-search-input" 
-                       placeholder="ค้นหาชื่อโครงงาน, คำสำคัญ, ผู้จัดทำ, หรืออาจารย์ที่ปรึกษา...">
+                       class="hero-search-input"
+                       aria-label="ค้นหาโครงงาน">
                 <button type="submit" class="btn btn-primary rounded-3 px-4 py-2 fw-medium shadow-sm flex-shrink-0" style="background-color: #2563eb; border-color: #2563eb;">
                     ค้นหา
                 </button>

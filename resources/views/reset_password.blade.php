@@ -4,9 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ตั้งรหัสผ่านใหม่ — CS-DocProject</title>
+    <meta name="description" content="ตั้งรหัสผ่านใหม่สำหรับระบบฐานข้อมูลโครงงานและจัดทำรูปเล่ม CS-DocProject มหาวิทยาลัยแม่โจ้">
 
-    {{-- นำเข้าไลบรารีกลาง (Bootstrap 5, Font Awesome, Bootstrap Icons, ฟอนต์ Sarabun, eyepass.js) --}}
-    @include('theme.component')
+    {{-- นำเข้าไลบรารีกลางโหมดเบาสำหรับหน้า Auth --}}
+    @include('theme.component', ['minimal' => true, 'needBootstrapIcons' => true])
 
     <style>
         :root {
@@ -389,7 +390,7 @@
 
 <body>
 
-    <div class="reset-card">
+    <main class="reset-card">
 
         <!-- ── Left Visual Panel: ฝั่งซ้ายแสดงข้อมูลความปลอดภัย ── -->
         <div class="panel-visual">
@@ -457,11 +458,10 @@
                                id="new_password"
                                name="password"
                                class="form-control-custom has-toggle"
-                               placeholder="ความยาวอย่างน้อย 8 ตัวอักษร"
                                minlength="8"
                                required
                                autocomplete="new-password">
-                        <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('new_password', this)">
+                        <button type="button" class="btn-toggle-pw" onclick="toggleResetPasswordVisibility('new_password', this)">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
@@ -492,10 +492,9 @@
                                id="password_confirmation"
                                name="password_confirmation"
                                class="form-control-custom has-toggle"
-                               placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
                                required
                                autocomplete="new-password">
-                        <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('password_confirmation', this)">
+                        <button type="button" class="btn-toggle-pw" onclick="toggleResetPasswordVisibility('password_confirmation', this)">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
@@ -516,12 +515,12 @@
 
         </div>
 
-    </div>
+    </main>
 
     <!-- สคริปต์ตรวจสอบรหัสผ่านและการแสดงผล -->
     <script>
-        // ฟังก์ชันสลับการมองเห็นรหัสผ่าน (ใช้ร่วมกับไอคอน Bootstrap Icons)
-        function togglePasswordVisibility(fieldId, btnEl) {
+        // ฟังก์ชันสลับการมองเห็นรหัสผ่าน (ตั้งชื่อเฉพาะเพื่อไม่ให้ชนกับ eyepass.js)
+        function toggleResetPasswordVisibility(fieldId, btnEl) {
             const field = document.getElementById(fieldId);
             if (!field) return;
 
@@ -597,7 +596,7 @@
             if (p1.length < 8) {
                 e.preventDefault();
                 if (typeof window.showNotify === 'function') {
-                    window.showNotify('warning', 'รหัสผ่านสั้นเกินไป', 'กรุณากำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร');
+                    window.showNotify('warning', 'กรุณากำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร', 'รหัสผ่านสั้นเกินไป');
                 } else if (typeof iziToast !== 'undefined') {
                     iziToast.warning({
                         title: 'รหัสผ่านสั้นเกินไป',
@@ -614,7 +613,7 @@
             if (!/[0-9]/.test(p1) || !/[\W_]/.test(p1)) {
                 e.preventDefault();
                 if (typeof window.showNotify === 'function') {
-                    window.showNotify('warning', 'เงื่อนไขความปลอดภัยไม่ครบ', 'รหัสผ่านต้องมีทั้งตัวเลข (0-9) และอักขระพิเศษ (เช่น @, #, $, !)');
+                    window.showNotify('warning', 'รหัสผ่านต้องมีทั้งตัวเลข (0-9) และอักขระพิเศษ (เช่น @, #, $, !)', 'เงื่อนไขความปลอดภัยไม่ครบ');
                 } else if (typeof iziToast !== 'undefined') {
                     iziToast.warning({
                         title: 'เงื่อนไขความปลอดภัยไม่ครบ',
@@ -631,7 +630,7 @@
             if (p1 !== p2) {
                 e.preventDefault();
                 if (typeof window.showNotify === 'function') {
-                    window.showNotify('error', 'รหัสผ่านไม่ตรงกัน', 'กรุณากรอกรหัสผ่านใหม่และการยืนยันให้ตรงกัน');
+                    window.showNotify('error', 'กรุณากรอกรหัสผ่านใหม่และการยืนยันให้ตรงกัน', 'รหัสผ่านไม่ตรงกัน');
                 } else if (typeof iziToast !== 'undefined') {
                     iziToast.error({
                         title: 'รหัสผ่านไม่ตรงกัน',

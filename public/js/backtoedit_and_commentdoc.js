@@ -389,7 +389,7 @@
                         <!-- กล่องฟอร์มตอบกลับ (ซ่อนอยู่) -->
                         <div class="mt-2 pt-2 border-top d-none" id="replyBox_${c.id}">
                             <div class="input-group input-group-sm">
-                                <input type="text" class="form-control" id="replyInput_${c.id}" placeholder="พิมพ์ข้อความตอบกลับ... (กด Enter เพื่อส่ง)" style="font-size: 11.5px; border-radius: 8px 0 0 8px;" onkeydown="if(event.key === 'Enter') { event.preventDefault(); window.CommentDoc.submitReply('${c.id}'); }">
+                                <input type="text" class="form-control" id="replyInput_${c.id}" style="font-size: 11.5px; border-radius: 8px 0 0 8px;" onkeydown="if(event.key === 'Enter') { event.preventDefault(); window.CommentDoc.submitReply('${c.id}'); }">
                                 <button class="btn btn-primary px-3" type="button" onclick="window.CommentDoc.submitReply('${c.id}')" style="font-size: 11.5px; border-radius: 0 8px 8px 0;">
                                     <i class="fas fa-paper-plane"></i>
                                 </button>

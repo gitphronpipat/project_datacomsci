@@ -1509,7 +1509,7 @@
                                 style="left: 10px; font-size: 12px;"></i>
                             <input type="text" id="inputCollaboraGuideSearch" autocomplete="off"
                                 class="form-control form-control-sm border-0 shadow-none bg-transparent ps-4 pe-4 h-100"
-                                placeholder="ค้นหาหัวข้อคู่มือ เช่น ลบไม่หาย, สารบัญ, รูปภาพ, คีย์ลัด..."
+                                aria-label="ค้นหาหัวข้อคู่มือ"
                                 style="font-size: 13.5px; padding-left: 28px !important;">
                             <button type="button" id="btnClearCollaboraGuideSearch"
                                 class="btn btn-link position-absolute top-50 translate-middle-y end-0 p-0 pe-2 d-none"

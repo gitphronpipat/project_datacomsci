@@ -1,40 +1,64 @@
+    @php
+        $isMinimal = !empty($minimal);
+        $loadBootstrapJs = !$isMinimal || !empty($needBootstrapJs);
+        $loadBootstrapIcons = !$isMinimal || !empty($needBootstrapIcons);
+    @endphp
+
+    {{-- Preconnect ไปยัง CDN หลักเพื่อลดความหน่วงบนเครือข่ายมือถือ --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+
     {{-- ฟอนต์ Sarabun --}}
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     {{-- Font Awesome 6 --}}
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    {{-- Bootstrap Icons --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    @if ($loadBootstrapIcons)
+        {{-- Bootstrap Icons --}}
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    @endif
     {{-- Bootstrap 5 CSS --}}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    {{-- DataTables + Bootstrap5 CSS --}}
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    {{-- iziToast CSS สำหรับแจ้งเตือนมุมจอ (notify.blade.php) --}}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/izitoast@1.4.0/dist/css/iziToast.min.css">
 
-    {{-- jQuery (ต้องมาก่อน Bootstrap JS และ DataTables) --}}
-    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-    {{-- Bootstrap 5 JS --}}
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/js/bootstrap.bundle.min.js"></script>
-    {{-- DataTables JS --}}
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-    {{-- DataTables + Bootstrap5 JS --}}
-    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
-    
+    @if (!$isMinimal)
+        {{-- DataTables + Bootstrap5 CSS --}}
+        <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
 
-    {{-- Cropper.js สำหรับตัดรูปโปรไฟล์ (Image Crop) --}}
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+        {{-- jQuery (ต้องมาก่อน Bootstrap JS และ DataTables) --}}
+        <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+        {{-- Bootstrap 5 JS --}}
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+        {{-- DataTables JS --}}
+        <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+        {{-- DataTables + Bootstrap5 JS --}}
+        <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
-    {{-- iziToast สำหรับแจ้งเตือนมุมจอ (notify.blade.php) --}}
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/izitoast/dist/css/iziToast.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/izitoast/dist/js/iziToast.min.js"></script>
+        {{-- Cropper.js สำหรับตัดรูปโปรไฟล์ (Image Crop) --}}
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 
-    {{-- Script ของระบบ (แยกตามโมดูลอย่างเป็นระเบียบ) --}}
-    <script src="{{ asset('js/table.js') }}"></script>
-    <script src="{{ asset('js/deleteinfotable.js') }}"></script>
-    <script src="{{ asset('js/cropper.js') }}"></script>
-    <script src="{{ asset('js/custom_select.js') }}"></script>
-    <script src="{{ asset('js/eyepass.js') }}"></script>
-    <script src="{{ asset('js/steppage.js') }}"></script>
+        {{-- iziToast JS --}}
+        <script src="https://cdn.jsdelivr.net/npm/izitoast@1.4.0/dist/js/iziToast.min.js"></script>
+
+        {{-- Script ของระบบ (แยกตามโมดูลอย่างเป็นระเบียบ) --}}
+        <script src="{{ asset('js/table.js') }}"></script>
+        <script src="{{ asset('js/deleteinfotable.js') }}"></script>
+        <script src="{{ asset('js/cropper.js') }}"></script>
+        <script src="{{ asset('js/custom_select.js') }}"></script>
+        <script src="{{ asset('js/eyepass.js') }}"></script>
+        <script src="{{ asset('js/steppage.js') }}"></script>
+    @else
+        {{-- โหมดเบาสำหรับหน้า Auth (Login / Reset Password) เพื่อลดสคริปต์บล็อกการแสดงผลบนมือถือ --}}
+        @if ($loadBootstrapJs)
+            <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script>
+        @endif
+        <script src="https://cdn.jsdelivr.net/npm/izitoast@1.4.0/dist/js/iziToast.min.js" defer></script>
+        <script src="{{ asset('js/eyepass.js') }}" defer></script>
+    @endif
 
 
     <style>

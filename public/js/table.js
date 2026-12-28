@@ -606,7 +606,7 @@ $(document).ready(function () {
             `,
             lengthMenu: "แสดง _MENU_ แถว",
             search: "ค้นหา:",
-            searchPlaceholder: "พิมพ์เพื่อค้นหา...",
+            searchPlaceholder: "",
             paginate: {
                 previous: '<i class="fas fa-chevron-left me-1"></i> ก่อนหน้า',
                 next: 'ถัดไป <i class="fas fa-chevron-right ms-1"></i>',

@@ -405,7 +405,7 @@
                             <div class="preview-search-wrapper position-relative" style="width: 250px;">
                                 <i class="fas fa-search position-absolute top-50 translate-middle-y text-muted" style="left: 14px; font-size: 13px;"></i>
                                 <input type="text" id="inputPreviewSearch" class="form-control form-control-sm ps-5 pe-4 rounded-3 shadow-none"
-                                       placeholder="ค้นหาในตารางนี้..." style="height: 38px; font-size: 13.5px; border-color: #cbd5e1; background-color: #ffffff;">
+                                       aria-label="ค้นหาในตาราง" style="height: 38px; font-size: 13.5px; border-color: #cbd5e1; background-color: #ffffff;">
                                 <button type="button" id="btnClearPreviewSearch" class="btn btn-link position-absolute top-50 translate-middle-y end-0 text-muted p-0 pe-3 d-none"
                                         style="border: none; text-decoration: none;" title="ล้างคำค้นหา">
                                     <i class="fas fa-times-circle"></i>
@@ -673,7 +673,7 @@
                                                 <label for="student_id" class="form-label fw-medium">รหัสนักศึกษา
                                                     <span class="text-danger">*</span></label>
                                                 <input type="text" id="student_id" name="student_id"
-                                                    class="form-control" placeholder="เช่น 6604101306" maxlength="15"
+                                                    class="form-control" maxlength="15"
                                                     value="{{ old('student_id') }}" required>
                                                 <div class="d-flex justify-content-between align-items-center mt-1">
                                                     
@@ -686,7 +686,7 @@
                                                 <label for="name" class="form-label fw-medium">ชื่อ-นามสกุล <span
                                                         class="text-danger">*</span></label>
                                                 <input type="text" id="name" name="name"
-                                                    class="form-control" placeholder="เช่น นายสมชาย ใจดี"
+                                                    class="form-control"
                                                     maxlength="50" value="{{ old('name') }}" required>
                                                 <div class="d-flex justify-content-between align-items-center mt-1">
                                                     <div class="form-text small text-muted"></div>
@@ -698,7 +698,7 @@
                                             <div class="col-12 col-md-6">
                                                 <label for="nickname" class="form-label fw-medium">ชื่อเล่น</label>
                                                 <input type="text" id="nickname" name="nickname"
-                                                    class="form-control" placeholder="เช่น กาย, บอส, แนน"
+                                                    class="form-control"
                                                     maxlength="30" value="{{ old('nickname') }}">
                                                 <div class="d-flex justify-content-between align-items-center mt-1">
                                                     <div class="form-text small text-muted"></div>
@@ -710,7 +710,7 @@
                                             <div class="col-12 col-md-6">
                                                 <label for="email" class="form-label fw-medium">อีเมล</label>
                                                 <input type="email" id="email" name="email"
-                                                    class="form-control" placeholder="เช่น somchai@mju.ac.th"
+                                                    class="form-control"
                                                     maxlength="50" value="{{ old('email') }}">
                                                 <div class="d-flex justify-content-between align-items-center mt-1">
                                                     <div class="form-text small text-muted"></div>
@@ -723,7 +723,7 @@
                                                 <label for="phone"
                                                     class="form-label fw-medium">เบอร์โทรศัพท์ (10 หลัก)</label>
                                                 <input type="tel" id="phone" name="phone"
-                                                    class="form-control" placeholder="เช่น 0812345678"
+                                                    class="form-control"
                                                     maxlength="10" inputmode="numeric"
                                                     oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
                                                     value="{{ old('phone') }}">
@@ -759,7 +759,7 @@
                                             <div class="col-12">
                                                 <label for="remark" class="form-label fw-medium">หมายเหตุ</label>
                                                 <textarea id="remark" name="remark" class="form-control" rows="2"
-                                                    placeholder="ระบุหมายเหตุเพิ่มเติมของนักศึกษา (ถ้ามี)" maxlength="255">{{ old('remark') }}</textarea>
+                                                    maxlength="255">{{ old('remark') }}</textarea>
                                                 <div class="d-flex justify-content-between align-items-center mt-1">
                                                     <div class="form-text small text-muted"></div>
                                                     <div class="form-text small text-muted ms-auto text-end"
@@ -941,22 +941,22 @@
 
                                                 <div class="col-12 col-md-6">
                                                     <label for="new_project_title_th" class="form-label fw-medium">ชื่อโครงงาน (ภาษาไทย) <span class="text-danger">*</span></label>
-                                                    <input type="text" id="new_project_title_th" name="new_project_title_th" class="form-control" placeholder="เช่น ระบบจัดการคลังสินค้าอัจฉริยะ" maxlength="255">
+                                                    <input type="text" id="new_project_title_th" name="new_project_title_th" class="form-control" maxlength="255">
                                                 </div>
 
                                                 <div class="col-12 col-md-6">
                                                     <label for="new_project_title_en" class="form-label fw-medium">ชื่อโครงงาน (ภาษาอังกฤษ)</label>
-                                                    <input type="text" id="new_project_title_en" name="new_project_title_en" class="form-control" placeholder="เช่น Smart Inventory Management System" maxlength="255">
+                                                    <input type="text" id="new_project_title_en" name="new_project_title_en" class="form-control" maxlength="255">
                                                 </div>
 
                                                 <div class="col-12 d-none" id="boxNewCompany">
                                                     <label for="new_company_name" class="form-label fw-medium">ชื่อสถานประกอบการ / บริษัท (สหกิจศึกษา)</label>
-                                                    <input type="text" id="new_company_name" name="new_company_name" class="form-control" placeholder="เช่น บริษัท เอไอ โซลูชั่น จำกัด" maxlength="255">
+                                                    <input type="text" id="new_company_name" name="new_company_name" class="form-control" maxlength="255">
                                                 </div>
 
                                                 <div class="col-12">
                                                     <label for="new_project_remark" class="form-label fw-medium">หมายเหตุโครงงาน</label>
-                                                    <textarea id="new_project_remark" name="new_project_remark" class="form-control" rows="2" placeholder="ระบุหมายเหตุเพิ่มเติมเกี่ยวกับกลุ่มโครงงานนี้ (ถ้ามี)"></textarea>
+                                                    <textarea id="new_project_remark" name="new_project_remark" class="form-control" rows="2"></textarea>
                                                 </div>
                                             </div>
                                         </div>
@@ -972,8 +972,7 @@
                                                 <label for="username" class="form-label fw-medium">ชื่อผู้ใช้งานสำหรับเข้าสู่ระบบ (Username)</label>
                                                 <div class="input-group">
                                                     <span class="input-group-text bg-light text-muted"><i class="fas fa-id-card"></i></span>
-                                                    <input type="text" id="username" class="form-control bg-light text-muted"
-                                                        placeholder="ระบบใช้รหัสนักศึกษาล็อกอินอัตโนมัติ" readonly>
+                                                    <input type="text" id="username" class="form-control bg-light text-muted" readonly>
                                                 </div>
                                                 <div class="form-text small text-muted mt-1">
                                                     <i class="fas fa-info-circle me-1"></i>ระบบจะใช้ <strong>รหัสนักศึกษา</strong> เป็นชื่อบัญชีล็อกอินเข้าใช้งานโดยตรง
@@ -1089,7 +1088,7 @@
                                     <label for="exist_new_project_title_th" class="form-label fw-medium">
                                         ชื่อโครงงาน (ภาษาไทย) <span class="text-danger">*</span>
                                     </label>
-                                    <input type="text" id="exist_new_project_title_th" name="new_project_title_th" class="form-control" placeholder="เช่น ระบบจัดการคลังสินค้าอัจฉริยะ" maxlength="255" required>
+                                    <input type="text" id="exist_new_project_title_th" name="new_project_title_th" class="form-control" maxlength="255" required>
                                 </div>
 
                                 <!-- ชื่อโครงงาน (ภาษาอังกฤษ) -->
@@ -1097,7 +1096,7 @@
                                     <label for="exist_new_project_title_en" class="form-label fw-medium">
                                         ชื่อโครงงาน (ภาษาอังกฤษ)
                                     </label>
-                                    <input type="text" id="exist_new_project_title_en" name="new_project_title_en" class="form-control" placeholder="เช่น Smart Inventory Management System" maxlength="255">
+                                    <input type="text" id="exist_new_project_title_en" name="new_project_title_en" class="form-control" maxlength="255">
                                 </div>
 
                                 <!-- ข้อมูลสถานที่ฝึก/บริษัท (กรณีเลือกสหกิจ) -->
@@ -1105,13 +1104,13 @@
                                     <label for="exist_new_company_name" class="form-label fw-medium text-success">
                                         <i class="fas fa-building me-1"></i> สถานที่ฝึก / บริษัท / หน่วยงาน (สำหรับสหกิจศึกษา) <span class="text-danger">*</span>
                                     </label>
-                                    <input type="text" id="exist_new_company_name" name="new_company_name" class="form-control" placeholder="เช่น บริษัท บีทีเอส กรุ๊ป โฮลดิ้งส์ จำกัด (มหาชน)">
+                                    <input type="text" id="exist_new_company_name" name="new_company_name" class="form-control">
                                 </div>
 
                                 <!-- หมายเหตุโครงงาน -->
                                 <div class="col-12">
                                     <label for="exist_new_project_remark" class="form-label fw-medium">หมายเหตุโครงงาน</label>
-                                    <textarea id="exist_new_project_remark" name="new_project_remark" class="form-control" rows="2" placeholder="ระบุหมายเหตุเพิ่มเติมของกลุ่มโครงงาน (ถ้ามี)"></textarea>
+                                    <textarea id="exist_new_project_remark" name="new_project_remark" class="form-control" rows="2"></textarea>
                                 </div>
                             </div>
 

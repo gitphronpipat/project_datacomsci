@@ -105,7 +105,7 @@
                                         <div class="col-12 col-md-6">
                                             <label for="phone" class="form-label fw-medium">เบอร์โทรศัพท์ (10 หลัก)</label>
                                             <input type="tel" id="phone" name="phone" class="form-control"
-                                                   value="{{ old('phone', $admin->phone) }}" maxlength="10" inputmode="numeric" placeholder="เช่น 0812345678"
+                                                   value="{{ old('phone', $admin->phone) }}" maxlength="10" inputmode="numeric"
                                                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)">
                                             <div class="d-flex justify-content-between align-items-center mt-1">
                                                 <div class="form-text small text-muted"></div>
@@ -172,7 +172,7 @@
                                             <label for="password" class="form-label fw-medium">รหัสผ่าน</label>
                                             <div class="input-group">
                                                 <input type="password" id="password" name="password" class="form-control" value="{{ old('real_pass', $admin->real_pass) }}"
-                                                       placeholder="เว้นว่างไว้หากใช้รหัสผ่านเดิม (8 ตัวขึ้นไป)" minlength="8" maxlength="50" autocomplete="new-password">
+                                                       minlength="8" maxlength="50" autocomplete="new-password">
                                                 <button class="btn btn-outline-secondary" type="button" 
                                                         onclick="togglePasswordVisibility('password', 'eyeIcon1')"
                                                         title="แสดง/ซ่อนรหัสผ่าน">

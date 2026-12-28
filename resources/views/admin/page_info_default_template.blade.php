@@ -658,7 +658,8 @@
                         @if($hasMaster)
                             <a href="{{ url('/pc-csmju/admin/infoword/preview-pdf') }}"
                                target="_blank"
-                               class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs d-inline-flex align-items-center gap-1.5"
+                               rel="noopener"
+                               class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 shadow-2xs d-none d-md-inline-flex align-items-center gap-1.5"
                                style="font-size: 11.5px; height: 28px;"
                                title="เปิดดูเอกสาร PDF เต็มหน้าจอ (แท็บใหม่)">
                                 <i class="bi bi-file-earmark-pdf-fill"></i>
@@ -669,12 +670,61 @@
 
                     <div class="dash-card-body p-2 d-flex flex-column flex-grow-1">
                         @if($hasMaster)
-                            <div class="pdf-preview-viewport flex-grow-1 w-100">
+                            <div class="pdf-preview-viewport flex-grow-1 w-100 d-none d-md-block">
                                 <iframe id="pdfPreviewIframe"
-                                        src="{{ url('/pc-csmju/admin/infoword/preview-pdf') }}#zoom=55&navpanes=0"
+                                        src="{{ url('/pc-csmju/admin/infoword/preview-pdf') }}#view=FitH&navpanes=0"
                                         class="pdf-preview-iframe"
                                         title="ตัวอย่างเอกสารแม่แบบ A4">
                                 </iframe>
+                            </div>
+                            {{-- ตัวแสดงตัวอย่าง PDF สดสำหรับมือถือ (< 768px) ด้วย PDF.js (Lazy-load) --}}
+                            <div id="mobilePdfViewer"
+                                 class="d-flex d-md-none flex-column w-100"
+                                 data-mobile-pdf-viewer
+                                 data-pdf-url="{{ url('/pc-csmju/admin/infoword/preview-pdf') }}">
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2 px-1">
+                                    <div class="btn-group btn-group-sm" role="group" aria-label="เปลี่ยนหน้าเอกสาร">
+                                        <button type="button" class="btn btn-outline-secondary px-2.5" data-pdf-prev disabled title="หน้าก่อนหน้า">
+                                            <i class="bi bi-chevron-left"></i>
+                                        </button>
+                                        <span class="btn btn-light border disabled text-dark fw-semibold px-2.5" style="font-size: 11.5px; opacity: 1;" data-pdf-page-info>
+                                            หน้า - / -
+                                        </span>
+                                        <button type="button" class="btn btn-outline-secondary px-2.5" data-pdf-next disabled title="หน้าถัดไป">
+                                            <i class="bi bi-chevron-right"></i>
+                                        </button>
+                                    </div>
+                                    <a href="{{ url('/pc-csmju/admin/infoword/preview-pdf') }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 d-inline-flex align-items-center gap-1"
+                                       style="font-size: 11.5px;">
+                                        <i class="bi bi-arrows-fullscreen"></i>
+                                        <span>เปิดเต็มจอ</span>
+                                    </a>
+                                </div>
+
+                                <div class="d-flex flex-column align-items-center justify-content-center py-5 rounded-3 border bg-light-subtle text-muted" data-pdf-loading>
+                                    <div class="spinner-border spinner-border-sm text-primary mb-2" role="status" aria-hidden="true"></div>
+                                    <span class="small">กำลังโหลดตัวอย่างเอกสาร...</span>
+                                </div>
+
+                                <div class="d-none p-2 rounded-3 border overflow-auto" style="background: #f1f5f9; max-height: 70vh;" data-pdf-canvas-wrap>
+                                    <canvas class="w-100 d-block rounded-2 shadow-sm bg-white" data-pdf-canvas></canvas>
+                                </div>
+
+                                <div class="d-none flex-column align-items-center justify-content-center text-center p-4 rounded-3 border bg-light-subtle" data-pdf-error>
+                                    <i class="bi bi-file-earmark-pdf-fill text-danger mb-2" style="font-size: 2rem;"></i>
+                                    <div class="fw-bold text-dark mb-1" style="font-size: 13.5px;">ไม่สามารถแสดงตัวอย่างในหน้านี้ได้</div>
+                                    <p class="text-muted small mb-3">กรุณากดปุ่มด้านล่างเพื่อเปิดอ่านไฟล์ PDF แบบเต็มหน้าจอ</p>
+                                    <a href="{{ url('/pc-csmju/admin/infoword/preview-pdf') }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="btn btn-primary w-100 rounded-3 py-2 fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
+                                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                                        <span>เปิดดูเอกสาร PDF เต็มหน้าจอ</span>
+                                    </a>
+                                </div>
                             </div>
                         @else
                             <div class="text-center py-5 my-auto text-muted">
@@ -720,7 +770,7 @@
                         </label>
                         <div class="input-group input-group-sm">
                             <input type="text" name="doc_name" id="inputEditDocName" class="form-control rounded-start-3"
-                                   required placeholder="ระบุชื่อไฟล์เอกสาร" style="font-size: 13px;">
+                                   required style="font-size: 13px;">
                             <span class="input-group-text bg-light text-secondary rounded-end-3" style="font-size: 12px;">.docx</span>
                         </div>
                     </div>
@@ -729,7 +779,7 @@
                             บันทึกช่วยจำ / สิ่งที่แก้ไข:
                         </label>
                         <textarea name="note" id="inputEditNote" class="form-control rounded-3" rows="3"
-                                  placeholder="ระบุรายละเอียดหรือสิ่งที่แก้ไข..." style="font-size: 13px;"></textarea>
+                                  style="font-size: 13px;"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light border-top py-3 px-4 gap-2 flex-wrap">
@@ -835,9 +885,13 @@
 
     function refreshA4Preview() {
         var iframe = document.getElementById('pdfPreviewIframe');
-        if (!iframe) return;
-        var currentSrc = iframe.src.split('#')[0];
-        iframe.src = currentSrc + '?t=' + new Date().getTime() + '#zoom=55&navpanes=0';
+        if (iframe) {
+            var currentSrc = iframe.src.split('#')[0];
+            iframe.src = currentSrc + '?t=' + new Date().getTime() + '#view=FitH&navpanes=0';
+        }
+        if (typeof window.reloadMobilePdfPreview === 'function') {
+            window.reloadMobilePdfPreview('mobilePdfViewer');
+        }
     }
 
     function confirmSelectVersion(version) {
@@ -883,3 +937,4 @@
         bsModal.show();
     }
 </script>
+<script src="{{ asset('js/mobile_pdf_preview.js') }}" defer></script>

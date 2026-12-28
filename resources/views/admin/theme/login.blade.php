@@ -4,9 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เข้าสู่ระบบผู้ดูแลระบบ | Admin Login</title>
+    <meta name="description" content="เข้าสู่ระบบผู้ดูแลระบบ (Admin) ระบบฐานข้อมูลโครงงานและจัดทำรูปเล่ม สาขาวิชาวิทยาการคอมพิวเตอร์ มหาวิทยาลัยแม่โจ้">
 
-    <!-- เรียกใช้ Asset และไลบรารีกลางของระบบ (Font Awesome, Bootstrap 5, ฟอนต์ Sarabun, eyepass.js) -->
-    @include('theme.component')
+    <!-- เรียกใช้ Asset และไลบรารีกลางของระบบ (โหมดเบาสำหรับหน้า Auth) -->
+    @include('theme.component', ['minimal' => true])
 
     <style>
         /* =========================================================
@@ -106,8 +107,11 @@
             box-shadow: 0 12px 28px rgba(25, 45, 65, 0.26);
         }
 
-        .avatar-circle i {
+        .avatar-circle i,
+        .avatar-circle svg {
             font-size: 64px;
+            width: 64px;
+            height: 64px;
             color: #ffffff;
             margin-top: 14px;
             filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.18));
@@ -315,12 +319,14 @@
 <body>
 
     <!-- กล่องครอบการ์ดเข้าสู่ระบบ -->
-    <div class="login-card-wrapper">
+    <main class="login-card-wrapper">
         <div class="login-card">
             
-            <!-- วงกลมไอคอนโปรไฟล์ด้านบนกึ่งกลาง -->
+            <!-- วงกลมไอคอนโปรไฟล์ด้านบนกึ่งกลาง (ใช้ Inline SVG เพื่อให้วาดทันทีโดยไม่ต้องรอโหลด Font Awesome) -->
             <div class="avatar-circle">
-                <i class="fa-solid fa-user"></i>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" fill="currentColor" aria-hidden="true">
+                    <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304H178.3z"/>
+                </svg>
             </div>
 
             <!-- หัวข้อ LOGIN -->
@@ -337,7 +343,7 @@
                            name="username" 
                            id="username"
                            autocomplete="username"
-                           placeholder="Username" 
+                           aria-label="Username"
                            value="{{ old('username', Cookie::get('admin_remember_username')) }}" 
                            required 
                            autofocus>
@@ -350,7 +356,7 @@
                            name="password" 
                            id="password"
                            autocomplete="current-password"
-                           placeholder="Password" 
+                           aria-label="Password"
                            value="{{ old('password', Cookie::get('admin_remember_password')) }}"
                            required>
                     <i class="fa-solid fa-eye-slash toggle-password" id="togglePasswordBtn" onclick="togglePasswordVisibility('password', 'togglePasswordBtn')" title="แสดง/ซ่อนรหัสผ่าน"></i>
@@ -377,7 +383,7 @@
                 </div> --}}
             </form>
         </div>
-    </div>
+    </main>
 
     <!-- ใช้งานระบบแจ้งเตือนกลาง iziToast (ที่มีการปรับแต่งไว้แล้ว) -->
     @include('theme.notify')

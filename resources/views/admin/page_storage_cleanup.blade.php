@@ -524,8 +524,8 @@
             return true;
         });
 
-        // รีเซ็ตตัวกรองเสริมเมื่อกดปุ่ม ↺ (รีเซ็ตค่า) ของ table.js
-        $(document).on('click', '.btn-reset-table', function () {
+        // รีเซ็ตตัวกรองเสริมเมื่อกดปุ่มคืนค่ารายการ (.btn-reset-filter) ของ table.js
+        $(document).on('click', '.btn-reset-filter, .btn-reset-table', function () {
             const $wrap = $(this).closest('.dataTables_wrapper');
             $wrap.find('select.custom-select-smooth').each(function () {
                 const firstVal = $(this).find('option:first').val();
