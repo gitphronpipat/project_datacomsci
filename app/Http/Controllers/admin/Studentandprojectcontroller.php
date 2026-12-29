@@ -679,9 +679,15 @@ class Studentandprojectcontroller extends Controller
                             $cleanName = trim($rawName ?? '');
                             if (empty($cleanName) || $cleanName === '-' || $cleanName === 'ไม่มี') continue;
 
-                            $adminIdVal = !empty($saIds[$k]) && is_numeric($saIds[$k]) ? intval($saIds[$k]) : null;
-                            if (!$adminIdVal) {
-                                $adminIdVal = $this->findAdminIdByName($cleanName, ['teacher', 'officer']);
+                            $saRole = trim((string)($saRoles[$k] ?? ''));
+                            if ($saRole === 'external') {
+                                // บุคคลภายนอก: ห้ามเชื่อมโยงกับบัญชีอาจารย์/เจ้าหน้าที่ในระบบอัตโนมัติ
+                                $adminIdVal = null;
+                            } else {
+                                $adminIdVal = !empty($saIds[$k]) && is_numeric($saIds[$k]) ? intval($saIds[$k]) : null;
+                                if (!$adminIdVal) {
+                                    $adminIdVal = $this->findAdminIdByName($cleanName, ['teacher', 'officer']);
+                                }
                             }
                             if (!$firstSpecialAdminId && $adminIdVal) {
                                 $firstSpecialAdminId = $adminIdVal;
@@ -845,9 +851,15 @@ class Studentandprojectcontroller extends Controller
                     $cleanName = trim($rawName ?? '');
                     if (empty($cleanName) || $cleanName === '-' || $cleanName === 'ไม่มี') continue;
 
-                    $adminIdVal = !empty($saIds[$k]) && is_numeric($saIds[$k]) ? intval($saIds[$k]) : null;
-                    if (!$adminIdVal) {
-                        $adminIdVal = $this->findAdminIdByName($cleanName, ['teacher', 'officer']);
+                    $saRole = trim((string)($saRoles[$k] ?? ''));
+                    if ($saRole === 'external') {
+                        // บุคคลภายนอก: ห้ามเชื่อมโยงกับบัญชีอาจารย์/เจ้าหน้าที่ในระบบอัตโนมัติ
+                        $adminIdVal = null;
+                    } else {
+                        $adminIdVal = !empty($saIds[$k]) && is_numeric($saIds[$k]) ? intval($saIds[$k]) : null;
+                        if (!$adminIdVal) {
+                            $adminIdVal = $this->findAdminIdByName($cleanName, ['teacher', 'officer']);
+                        }
                     }
                     if (!$firstSpecialAdminId && $adminIdVal) {
                         $firstSpecialAdminId = $adminIdVal;
@@ -1348,7 +1360,13 @@ class Studentandprojectcontroller extends Controller
                         $saName = trim($sa['name'] ?? '');
                         if (empty($saName) || $saName === '-' || $saName === 'ไม่มี') continue;
 
-                        $saAdminId = !empty($sa['admin_id']) ? $sa['admin_id'] : $this->findAdminIdByName($saName, ['teacher', 'officer']);
+                        $saRole = trim((string)($sa['role'] ?? ''));
+                        if ($saRole === 'external') {
+                            // บุคคลภายนอก: ห้ามเชื่อมโยงกับบัญชีอาจารย์/เจ้าหน้าที่ในระบบอัตโนมัติ
+                            $saAdminId = null;
+                        } else {
+                            $saAdminId = !empty($sa['admin_id']) ? $sa['admin_id'] : $this->findAdminIdByName($saName, ['teacher', 'officer']);
+                        }
 
                         DB::table('project_special_advisors')->insert([
                             'project_id' => $id,
@@ -1381,16 +1399,6 @@ class Studentandprojectcontroller extends Controller
 
                 $removedSids = array_values(array_diff($existingMemberSids, $submittedMemberSids));
                 $addedSids   = array_values(array_diff($submittedMemberSids, $existingMemberSids));
-
-                // [บล็อก: ป้องกันการปลดสมาชิกออกจากโครงงานที่ยกเลิก]
-                // นักศึกษาในโครงงานที่ยกเลิก จะไม่สามารถออกจากโครงงานที่ยกเลิกได้ เว้นแต่โครงงานจะถูกปรับเป็นสถานะอื่น
-                if (($project->status_project ?? '') === 'cancel' && $newStatus === 'cancel' && !empty($removedSids)) {
-                    DB::rollBack();
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'ไม่สามารถปลดนักศึกษาออกจากโครงงานที่ถูกยกเลิกได้ เว้นแต่จะปรับสถานะโครงงานเป็นสถานะอื่นก่อน'
-                    ], 422);
-                }
 
                 // [บล็อก: บันทึกประวัติสมาชิกที่เคยถูกปลดออก (projects.former_members)]
                 // ทำงานก่อน: ได้รายการ $removedSids และ $submittedMemberSids

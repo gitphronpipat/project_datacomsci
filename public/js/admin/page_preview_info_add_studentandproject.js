@@ -750,6 +750,13 @@ function onNewSpecialAdvisorNameInput(inputEl) {
     const $roleInput = $row.find('.new-special-advisor-role');
     const $select = $row.find('.new-special-advisor-select');
 
+    // [บล็อก: ป้องกันการจับคู่กับอาจารย์/เจ้าหน้าที่ในระบบ เมื่อผู้ใช้เลือก "บุคคลภายนอก" (_EXTERNAL_) ไว้]
+    if ($select.val() === '_EXTERNAL_') {
+        $idInput.val('');
+        $roleInput.val('external');
+        return;
+    }
+
     if (!nameVal) {
         $idInput.val('');
         $roleInput.val('external');

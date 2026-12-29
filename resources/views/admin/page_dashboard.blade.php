@@ -555,9 +555,17 @@
                                             <a href="{{ route('admin.projects.index', array_filter(['officer_id' => $off->id, 'year' => $selectedStaffYear !== 'all' ? $selectedStaffYear : null])) }}"
                                                 class="text-decoration-none text-dark fw-medium">
                                                 {{ $off->name }}
+                                                @if (!empty($off->is_admin))
+                                                    <span class="text-muted small fw-normal">(แอดมิน)</span>
+                                                @endif
                                             </a>
                                         @else
-                                            <span class="text-muted">{{ $off->name }}</span>
+                                            <span class="text-muted">
+                                                {{ $off->name }}
+                                                @if (!empty($off->is_admin))
+                                                    <span class="small fw-normal">(แอดมิน)</span>
+                                                @endif
+                                            </span>
                                         @endif
                                     </td>
                                     <td class="text-center">

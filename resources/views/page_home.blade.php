@@ -14,6 +14,16 @@
 --}}
 
 <style>
+    /* ล็อกความสูงขั้นต่ำของ Dropdown ก่อน custom_select.js แปลง DOM เพื่อลดการขยับหน้าจอ (CLS) */
+    .filter-input-group,
+    .home-sort-wrap {
+        min-height: 38px;
+    }
+    select.custom-select-smooth {
+        height: 38px;
+        min-height: 38px;
+    }
+
     /* ══════════════ HERO SECTION ══════════════ */
     .hero-search-wrapper {
         background: radial-gradient(circle at 50% 0%, #eff6ff 0%, #f8fafc 70%, #f8fafc 100%);
@@ -386,12 +396,12 @@
 
     <!-- แถบสรุปจำนวนผลลัพธ์และการเรียงลำดับ -->
     <div class="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2 mb-3">
-        <h5 class="fw-bold text-dark mb-0 fs-6">
+        <h2 class="fw-bold text-dark mb-0 fs-6">
             พบโครงงานทั้งหมด <span class="text-primary fw-bold">{{ number_format($projects->total()) }}</span> รายการ
             @if(!empty($search))
                 <span class="text-muted fw-normal" style="font-size: 0.85rem;">(คำค้น: "{{ $search }}")</span>
             @endif
-        </h5>
+        </h2>
 
         <!-- ตัวเลือกเรียงลำดับ -->
         <div class="d-flex align-items-center gap-2 home-sort-wrap">
@@ -514,13 +524,13 @@
                 <i class="fas fa-folder-open"></i>
             </div>
             @if($hasActiveFilter)
-                <h5 class="fw-bold text-dark mb-1">ไม่พบข้อมูลโครงงานตามเงื่อนไขที่ค้นหา</h5>
+                <h3 class="fw-bold text-dark mb-1 fs-5">ไม่พบข้อมูลโครงงานตามเงื่อนไขที่ค้นหา</h3>
                 <p class="text-muted small mb-3">ลองเปลี่ยนคำค้นหา หรือกดปุ่ม "ล้างตัวกรอง" เพื่อดูรายการโครงงานทั้งหมด</p>
                 <a href="{{ url('/') }}" class="btn btn-outline-primary btn-sm rounded-3 px-3">
                     <i class="fas fa-redo-alt me-1"></i> ล้างตัวกรองทั้งหมด
                 </a>
             @else
-                <h5 class="fw-bold text-dark mb-1">ยังไม่มีโครงงานที่เผยแพร่ในขณะนี้</h5>
+                <h3 class="fw-bold text-dark mb-1 fs-5">ยังไม่มีโครงงานที่เผยแพร่ในขณะนี้</h3>
                 <p class="text-muted small mb-0">โครงงานและสหกิจศึกษาที่ได้รับการเผยแพร่แล้วจะปรากฏในหน้านี้</p>
             @endif
         </div>
@@ -547,16 +557,16 @@
             </div>
 
             <div class="col-12 col-sm-6 col-md-3">
-                <h6 class="fw-bold text-dark small text-uppercase mb-2">เว็บไซต์ที่เกี่ยวข้อง</h6>
-                <ul class="list-unstyled text-muted small d-flex flex-column gap-1 mb-0">
-                    <li><a href="https://csmju.jowave.com" target="_blank" class="text-secondary text-decoration-none hover-primary">สาขาวิชาวิทยาการคอมพิวเตอร์</a></li>
-                    <li><a href="https://science.mju.ac.th" target="_blank" class="text-secondary text-decoration-none hover-primary">คณะวิทยาศาสตร์</a></li>
-                    <li><a href="https://www.mju.ac.th" target="_blank" class="text-secondary text-decoration-none hover-primary">มหาวิทยาลัยแม่โจ้</a></li>
+                <h2 class="fw-bold text-dark small text-uppercase mb-2">เว็บไซต์ที่เกี่ยวข้อง</h2>
+                <ul class="list-unstyled text-muted small d-flex flex-column gap-2 mb-0">
+                    <li><a href="https://csmju.jowave.com" target="_blank" rel="noopener noreferrer" class="text-secondary text-decoration-none hover-primary d-inline-block py-1">สาขาวิชาวิทยาการคอมพิวเตอร์</a></li>
+                    <li><a href="https://science.mju.ac.th" target="_blank" rel="noopener noreferrer" class="text-secondary text-decoration-none hover-primary d-inline-block py-1">คณะวิทยาศาสตร์</a></li>
+                    <li><a href="https://www.mju.ac.th" target="_blank" rel="noopener noreferrer" class="text-secondary text-decoration-none hover-primary d-inline-block py-1">มหาวิทยาลัยแม่โจ้</a></li>
                 </ul>
             </div>
 
             <div class="col-12 col-sm-6 col-md-3">
-                <h6 class="fw-bold text-dark small text-uppercase mb-2">ที่อยู่</h6>
+                <h2 class="fw-bold text-dark small text-uppercase mb-2">ที่อยู่</h2>
                 <p class="text-muted small mb-0 leading-relaxed">
                     สาขาวิชาวิทยาการคอมพิวเตอร์<br>
                     คณะวิทยาศาสตร์ มหาวิทยาลัยแม่โจ้<br>
@@ -566,11 +576,11 @@
             </div>
 
             <div class="col-12 col-md-2">
-                <h6 class="fw-bold text-dark small text-uppercase mb-2">ติดต่อเรา</h6>
+                <h2 class="fw-bold text-dark small text-uppercase mb-2">ติดต่อเรา</h2>
                 <div class="text-muted small d-flex flex-column gap-1">
                     <div><i class="fas fa-envelope text-secondary me-1"></i> cs@mju.ac.th</div>
                     <div><i class="fas fa-phone-alt text-secondary me-1"></i> 053-873820-22</div>
-                    <div><i class="fab fa-facebook text-primary me-1"></i> CS Maejo</div>
+                    <div><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 512 512" fill="#2563eb" class="me-1 align-text-bottom" aria-hidden="true"><path d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256C0 376 82.7 476.8 194.2 504.5V334.2H141.4V256h52.8V222.3c0-87.1 39.4-127.5 125-127.5c16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1c-42 0-58.2 15.9-58.2 57.2V256h83.6l-14.4 78.2H287V510.1C413.8 494.8 512 386.9 512 256z"/></svg> CS Maejo</div>
                 </div>
             </div>
         </div>

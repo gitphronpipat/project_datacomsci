@@ -324,7 +324,7 @@ class Dashboardcontroller extends Controller
         $officersList = Schema::hasTable('admins')
             ? DB::table('admins')
                 ->where('role', 'officer')
-                ->select('id', 'name', 'officer_duty', 'status')
+                ->select('id', 'name', 'officer_duty', 'status', 'is_admin')
                 ->orderBy('name', 'asc')
                 ->get()
                 ->map(function ($off) use ($yearProjectCourseCount, $yearCoopCourseCount, $officerSpecCounts, $officerCrossSpecCounts) {
@@ -343,6 +343,7 @@ class Dashboardcontroller extends Controller
                         'special' => $spec,
                         'total' => $spec,
                         'status' => $off->status,
+                        'is_admin' => !empty($off->is_admin),
                     ];
                 })
             : collect();
@@ -359,11 +360,16 @@ class Dashboardcontroller extends Controller
             }
 
             $externalAdvisors = $extQuery
-                ->select('project_special_advisors.name', 'projects.project_year', DB::raw('COUNT(DISTINCT project_special_advisors.project_id) as total'))
-                ->groupBy('project_special_advisors.name', 'projects.project_year')
+                ->whereRaw("TRIM(project_special_advisors.name) != ''")
+                ->select(
+                    DB::raw('TRIM(project_special_advisors.name) as name'),
+                    'projects.project_year',
+                    DB::raw('COUNT(DISTINCT project_special_advisors.project_id) as total')
+                )
+                ->groupBy(DB::raw('TRIM(project_special_advisors.name)'), 'projects.project_year')
                 ->orderByDesc('projects.project_year')
                 ->orderByDesc('total')
-                ->orderBy('project_special_advisors.name', 'asc')
+                ->orderBy(DB::raw('TRIM(project_special_advisors.name)'), 'asc')
                 ->get();
         }
 

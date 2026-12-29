@@ -353,6 +353,11 @@
 
     /**
      * เมื่อผู้ใช้พิมพ์ชื่อที่ปรึกษาพิเศษเองในช่อง Input
+     * [บล็อก: ป้องกันการจับคู่กับอาจารย์/เจ้าหน้าที่ในระบบ เมื่อผู้ใช้เลือก "บุคคลภายนอก" (_EXTERNAL_) ไว้]
+     * • ก่อนหน้า: ผู้ใช้พิมพ์ข้อความลงในช่องชื่อที่ปรึกษาพิเศษ
+     * • การทำงาน: หาก Dropdown ถูกตั้งค่าเป็น _EXTERNAL_ ให้คงสถานะ external (admin_id ว่าง) และข้ามการค้นหาชื่อในระบบทันที
+     *             หากยังไม่ได้ล็อกเป็น _EXTERNAL_ จึงจะค้นหาชื่อในระบบเพื่อจับคู่อัตโนมัติ
+     * • ถัดไป: ซิงค์ Dropdown ตามผลลัพธ์
      */
     function onSpecialAdvisorNameInput(inputEl) {
         const $row = $(inputEl).closest('.special-advisor-row');
@@ -360,6 +365,13 @@
         const $idInput = $row.find('.special-advisor-id');
         const $roleInput = $row.find('.special-advisor-role');
         const $select = $row.find('.special-advisor-select');
+
+        // ถ้าผู้ใช้เลือก "บุคคลภายนอก" ไว้โดยตรง ห้าม auto-link กับอาจารย์/เจ้าหน้าที่ในระบบเด็ดขาด
+        if ($select.val() === '_EXTERNAL_') {
+            $idInput.val('');
+            $roleInput.val('external');
+            return;
+        }
 
         if (nameVal) {
             const found = findTeacherMatch(nameVal, ['teacher', 'officer'], null, $select);
@@ -683,36 +695,22 @@
     }
 
     /**
-     * อัปเดตสถานะปุ่มปลดสมาชิกตามสถานะโครงงานที่เลือก
+     * อัปเดตสถานะปุ่มปลดสมาชิก (อนุญาตให้ปลดสมาชิกได้ทุกสถานะ รวมถึงโครงงานที่ยกเลิก)
      */
     function updateRemoveButtonsStateByStatus() {
-        const isCancel = ($('#editProjectStatus').val() === 'cancel');
         const $removeBtns = $('#projectMembersContainer .btn-member-remove');
-        if (isCancel) {
-            $removeBtns.addClass('opacity-50').attr('title', 'ไม่สามารถปลดสมาชิกออกจากโครงงานที่ยกเลิกได้ (ต้องปรับสถานะโครงงานเป็นสถานะอื่นก่อน)');
-        } else {
-            $removeBtns.removeClass('opacity-50').attr('title', 'ปลดออกจากกลุ่ม');
-        }
+        $removeBtns.removeClass('opacity-50').attr('title', 'ปลดออกจากกลุ่ม');
     }
 
     /**
-     * ปลดนักศึกษาออกจากกลุ่มใน Modal
-     * หมายเหตุ: ยังไม่เปลี่ยนสถานะจริงในฐานข้อมูลหรือระบบ จนกว่าจะกดปุ่ม 'บันทึกการแก้ไข'
+     * [บล็อก: ดำเนินการปลดแถวสมาชิกออกจากรายการใน Modal (ยังไม่บันทึก DB จนกว่าจะกดบันทึก)]
+     * • ก่อนหน้า: ผู้ใช้กดปลดสมาชิก (และยืนยันผ่าน Modal หากเป็นสมาชิกคนสุดท้าย)
+     * • การทำงาน: ลบแถว, อัปเดตตัวนับจำนวนสมาชิก, แสดงข้อความเมื่อเหลือ 0 คน, เก็บเข้า window.removedProjectMembers
+     * • ถัดไป: อัปเดตรายการอดีตสมาชิกและ Dropdown เพิ่มสมาชิก
      */
-    function removeProjectMemberRow(btn) {
-        // [บล็อก: ป้องกันการปลดสมาชิกออกจากโครงงานที่ยกเลิก]
-        const currentProjectStatus = $('#editProjectStatus').val();
-        if (currentProjectStatus === 'cancel') {
-            const warningMsg = 'ไม่สามารถปลดนักศึกษาออกจากโครงงานที่ถูกยกเลิกได้ เว้นแต่จะปรับสถานะโครงงานเป็นสถานะอื่นก่อน';
-            if (typeof iziToast !== 'undefined') {
-                iziToast.warning({ title: 'ไม่อนุญาต', message: warningMsg, position: 'topRight' });
-            } else {
-                alert(warningMsg);
-            }
-            return;
-        }
+    function executeRemoveProjectMemberRow($row) {
+        if (!$row || $row.length === 0) return;
 
-        const $row = $(btn).closest('.project-member-row');
         const removedSid = $row.attr('data-student-id');
         const removedName = $row.find('.member-name').text().trim() || $row.find('strong').text().trim() || removedSid;
 
@@ -743,6 +741,118 @@
 
             // ซิงค์ตัวเลือกใน Dropdown
             populateAddMemberDropdown();
+        }
+    }
+
+    /**
+     * [บล็อก: ผูก Event ให้ Modal ยืนยันปลดสมาชิกคนสุดท้าย (#modalConfirmLastMemberRemove)]
+     * • ก่อนหน้า: มีการเรียกเปิด Modal ยืนยันปลดสมาชิกคนสุดท้ายจากหน้าแก้ไขโครงงาน
+     * • การทำงาน: จัดการ z-index ของ backdrop ซ้อน Modal, คืนค่า modal-open ให้ body เมื่อปิด และผูกปุ่มยืนยันทั้ง 2 รูปแบบ
+     * • ถัดไป: ปรับแถวสมาชิกและสถานะโครงงานใน #modalEditProject ตามตัวเลือกที่ผู้ใช้กด
+     */
+    function bindLastMemberConfirmModalEvents() {
+        const modalEl = document.getElementById('modalConfirmLastMemberRemove');
+        if (!modalEl || modalEl.dataset.bound === '1') return;
+        modalEl.dataset.bound = '1';
+
+        $(modalEl).on('shown.bs.modal', function () {
+            const $backdrops = $('.modal-backdrop');
+            if ($backdrops.length > 1) {
+                $backdrops.last().css('z-index', 1060);
+            }
+        });
+
+        $(modalEl).on('hidden.bs.modal', function () {
+            window._pendingLastMemberRow = null;
+            if ($('#modalEditProject').hasClass('show')) {
+                document.body.classList.add('modal-open');
+            }
+        });
+
+        $('#btnLastMemberKeepStatus').on('click', function () {
+            const $row = window._pendingLastMemberRow;
+            executeRemoveProjectMemberRow($row);
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            } else {
+                $(modalEl).modal('hide');
+            }
+        });
+
+        $('#btnLastMemberAndCancel').on('click', function () {
+            const $row = window._pendingLastMemberRow;
+            executeRemoveProjectMemberRow($row);
+
+            const statusEl = document.getElementById('editProjectStatus');
+            if (statusEl) {
+                $(statusEl).val('cancel').trigger('change');
+                if (window.syncCustomSelect) {
+                    window.syncCustomSelect(statusEl);
+                }
+            }
+
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            } else {
+                $(modalEl).modal('hide');
+            }
+        });
+    }
+
+    /**
+     * ปลดนักศึกษาออกจากกลุ่มใน Modal
+     * • กรณีสมาชิกเหลือ > 1 คน: ปลดออกทันที
+     * • กรณีสมาชิกเหลือ 1 คน (คนสุดท้าย): เปิด Modal ยืนยันเพื่อเลือกคงสถานะเดิม หรือยกเลิกโครงงาน
+     */
+    function removeProjectMemberRow(btn) {
+        const $row = $(btn).closest('.project-member-row');
+        const currentCount = $('#projectMembersContainer .project-member-row').length;
+
+        if (currentCount > 1) {
+            executeRemoveProjectMemberRow($row);
+            return;
+        }
+
+        // สมาชิกคนสุดท้าย (1 -> 0): เปิด Modal ยืนยันตามสถานะปัจจุบันของโครงงาน
+        bindLastMemberConfirmModalEvents();
+        window._pendingLastMemberRow = $row;
+
+        const targetSid = $row.attr('data-student-id') || '';
+        const targetName = $row.find('.member-name').text().trim() || $row.find('strong').text().trim() || targetSid;
+        const currentStatus = $('#editProjectStatus').val() || 'wait';
+
+        $('#lastMemberRemoveTargetText').text(
+            targetSid && targetName !== targetSid ? `${targetSid} — ${targetName}` : (targetName || '-')
+        );
+
+        const $btnKeep = $('#btnLastMemberKeepStatus');
+        const $btnAndCancel = $('#btnLastMemberAndCancel');
+
+        if (currentStatus === 'cancel') {
+            $('#lastMemberRemoveDesc').html(
+                'นักศึกษาท่านนี้เป็น<strong>สมาชิกคนสุดท้าย</strong>ของโครงงานที่ถูกยกเลิกอยู่แล้ว หากปลดออก โครงงานนี้จะเหลือสมาชิก 0 คน (คงสถานะยกเลิกโครงงาน) และนักศึกษาจะถูกปรับเป็นไม่มีกลุ่ม'
+            );
+            $btnKeep.text('ยืนยันปลดออก').removeClass('btn-primary').addClass('btn-danger');
+            $btnAndCancel.addClass('d-none');
+        } else if (currentStatus === 'success' || currentStatus === 'publish') {
+            $('#lastMemberRemoveDesc').html(
+                'นักศึกษาท่านนี้เป็น<strong>สมาชิกคนสุดท้าย</strong>ของโครงงานที่ผ่าน/เผยแพร่แล้ว หากปลดออก โครงงานจะยังคงสถานะเดิมไว้ (ไม่แนะนำให้ยกเลิกโครงงานที่เสร็จสมบูรณ์แล้ว)'
+            );
+            $btnKeep.text('ยืนยันปลดออก (คงสถานะเดิม)').removeClass('btn-danger').addClass('btn-primary');
+            $btnAndCancel.addClass('d-none');
+        } else {
+            $('#lastMemberRemoveDesc').html(
+                'นักศึกษาท่านนี้เป็น<strong>สมาชิกคนสุดท้าย</strong>ของโครงงาน หากปลดออก โครงงานจะไม่เหลือสมาชิกในกลุ่ม กรุณาเลือกว่าต้องการ<strong>คงสถานะโครงงานเดิม</strong>ไว้ หรือ<strong>ยกเลิกโครงงานนี้</strong>ด้วย'
+            );
+            $btnKeep.text('ปลดออก (คงสถานะเดิม)').removeClass('btn-danger').addClass('btn-primary');
+            $btnAndCancel.removeClass('d-none');
+        }
+
+        const modalEl = document.getElementById('modalConfirmLastMemberRemove');
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        } else {
+            $(modalEl).modal('show');
         }
     }
 
@@ -931,20 +1041,6 @@
                 projectMembers.push({ student_id: sid, name: sname });
             }
         });
-
-        // [บล็อก: ป้องกันการปลดสมาชิกออกจากโครงงานที่ยกเลิก]
-        const origStatus = $('#modalEditProject').data('original-status') || '';
-        if (origStatus === 'cancel' && newStatus === 'cancel') {
-            if (window.removedProjectMembers && window.removedProjectMembers.length > 0) {
-                const warningMsg = 'ไม่สามารถปลดนักศึกษาออกจากโครงงานที่ถูกยกเลิกได้ เว้นแต่จะปรับสถานะโครงงานเป็นสถานะอื่นก่อน';
-                if (typeof iziToast !== 'undefined') {
-                    iziToast.warning({ title: 'ไม่อนุญาต', message: warningMsg, position: 'topRight' });
-                } else {
-                    alert(warningMsg);
-                }
-                return;
-            }
-        }
 
         const projectData = {
             id: rawIdx,

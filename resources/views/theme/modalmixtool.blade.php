@@ -244,15 +244,15 @@
 
                         <!-- เพิ่มสมาชิกใหม่เข้ากลุ่ม -->
                         <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 mb-4">
-                            <div class="flex-grow-1 min-w-0">
-                                <select id="selectAddProjectMember" class="custom-select-smooth"
+                            <div class="flex-grow-1" style="min-width: 0; overflow: visible;">
+                                <select id="selectAddProjectMember" class="custom-select-smooth w-100"
                                     title="เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม">
                                     <option value="">เพิ่มนักศึกษาที่ไม่มีโครงงานเข้ากลุ่ม</option>
                                 </select>
                             </div>
                             <button type="button"
-                                class="btn btn-sm btn-outline-primary rounded-3 shadow-sm text-nowrap flex-shrink-0 w-100 w-sm-auto"
-                                style="min-height: 38px;"
+                                class="btn btn-sm btn-outline-primary rounded-3 shadow-sm text-nowrap flex-shrink-0 px-3"
+                                style="height: 38px;"
                                 onclick="addSelectedProjectMember()">
                                 <i class="fas fa-plus me-1"></i>เพิ่มเข้ากลุ่ม
                             </button>
@@ -354,6 +354,45 @@
                 <button type="button" class="btn btn-success px-4 shadow-sm" onclick="saveEditProject()">
                     <i class="fas fa-save me-1"></i> บันทึกการแก้ไข
                 </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     1.1 Modal ยืนยันเมื่อปลดสมาชิกคนสุดท้ายออกจากโครงงาน
+     ========================================================= -->
+<div class="modal fade" id="modalConfirmLastMemberRemove" tabindex="-1"
+    aria-labelledby="modalConfirmLastMemberRemoveLabel" aria-hidden="true" style="z-index: 1065;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header bg-white py-3 px-3 px-sm-4 border-bottom" style="border-color: #e2e8f0 !important;">
+                <h5 class="modal-title fs-6 fw-bold text-dark d-flex align-items-center gap-2"
+                    id="modalConfirmLastMemberRemoveLabel">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 text-danger"
+                        style="width: 32px; height: 32px;">
+                        <i class="fas fa-user-minus"></i>
+                    </span>
+                    <span>ยืนยันการปลดสมาชิกคนสุดท้ายออกจากโครงงาน</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-sm-4">
+                <div class="p-3 rounded-3 border bg-light mb-3" style="border-color: #e2e8f0 !important;">
+                    <div class="small text-secondary mb-1">นักศึกษาที่จะถูกปลดออกจากกลุ่ม:</div>
+                    <div class="fw-semibold text-dark" id="lastMemberRemoveTargetText">-</div>
+                </div>
+                <p class="mb-2 text-dark small" id="lastMemberRemoveDesc" style="line-height: 1.65;"></p>
+                <div class="text-secondary" style="font-size: 12px;">
+                    <i class="fas fa-info-circle me-1"></i>การเปลี่ยนแปลงจะมีผลในฐานข้อมูลเมื่อกดปุ่ม <strong>"บันทึกการแก้ไข"</strong>
+                </div>
+            </div>
+            <div class="modal-footer bg-white border-top px-3 px-sm-4 py-3 d-flex flex-column flex-sm-row flex-sm-nowrap align-items-stretch gap-2"
+                style="border-color: #e2e8f0 !important;">
+                <button type="button" class="btn btn-primary px-3 m-0 w-100"
+                    id="btnLastMemberKeepStatus">ปลดออก (คงสถานะเดิม)</button>
+                <button type="button" class="btn btn-danger px-3 m-0 w-100"
+                    id="btnLastMemberAndCancel">ปลดออกและยกเลิกโครงงาน</button>
             </div>
         </div>
     </div>

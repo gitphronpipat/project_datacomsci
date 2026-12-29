@@ -2,6 +2,8 @@
         $isMinimal = !empty($minimal);
         $loadBootstrapJs = !$isMinimal || !empty($needBootstrapJs);
         $loadBootstrapIcons = !$isMinimal || !empty($needBootstrapIcons);
+        $loadCustomSelect = !$isMinimal || !empty($needCustomSelect);
+        $loadEyepass = !$isMinimal || ($needEyepass ?? true);
     @endphp
 
     {{-- Preconnect ไปยัง CDN หลักเพื่อลดความหน่วงบนเครือข่ายมือถือ --}}
@@ -52,12 +54,18 @@
         <script src="{{ asset('js/eyepass.js') }}"></script>
         <script src="{{ asset('js/steppage.js') }}"></script>
     @else
-        {{-- โหมดเบาสำหรับหน้า Auth (Login / Reset Password) เพื่อลดสคริปต์บล็อกการแสดงผลบนมือถือ --}}
+        {{-- โหมดเบาสำหรับหน้า Auth และหน้าแรก (Guest) เพื่อลดสคริปต์บล็อกการแสดงผลบนมือถือ --}}
+        @if ($loadCustomSelect)
+            <script src="https://code.jquery.com/jquery-3.7.0.min.js" defer></script>
+            <script src="{{ asset('js/custom_select.js') }}" defer></script>
+        @endif
         @if ($loadBootstrapJs)
             <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" defer></script>
         @endif
         <script src="https://cdn.jsdelivr.net/npm/izitoast@1.4.0/dist/js/iziToast.min.js" defer></script>
-        <script src="{{ asset('js/eyepass.js') }}" defer></script>
+        @if ($loadEyepass)
+            <script src="{{ asset('js/eyepass.js') }}" defer></script>
+        @endif
     @endif
 
 

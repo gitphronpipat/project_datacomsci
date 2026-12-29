@@ -809,7 +809,7 @@
                                             </h6>
                                             <div class="row g-3">
                                                 <!-- ปีที่ทำโครงงาน (เลือกได้อิสระ ไม่ผูกกับรหัสนักศึกษา รองรับนักศึกษาตกค้าง) -->
-                                                <div class="col-12 col-md-4">
+                                                <div class="col-12 col-md-6">
                                                     <label for="filter_project_year" class="form-label fw-medium">
                                                         ปีที่ทำโครงงาน <span class="text-danger">*</span>
                                                     </label>
@@ -826,7 +826,7 @@
                                                 </div>
 
                                                 <!-- ประเภทวิชา -->
-                                                <div class="col-12 col-md-5">
+                                                <div class="col-12 col-md-6">
                                                     <label class="form-label fw-medium d-block">ประเภทรายวิชา <span class="text-danger">*</span></label>
                                                     <div class="d-flex gap-2 w-100" role="group">
                                                         <input type="radio" class="btn-check" name="filter_project_type" id="filterTypeProject" value="project" checked autocomplete="off">
